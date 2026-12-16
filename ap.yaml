@@ -1,0 +1,7 @@
+# How `ap deploy` runs this service. No tag on the image: the checked-out commit.
+name: nightsky
+image: ghcr.io/deep-in-apeirophobia/nightsky
+port: 8080
+size: small
+health_path: /healthz
+public_host: nightsky.atrin.dev
