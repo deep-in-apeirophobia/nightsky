@@ -13,7 +13,8 @@ func TestHandler(t *testing.T) {
 	}
 	for path, want := range map[string]string{
 		"/": "text/html", "/sw.js": "text/javascript", "/manifest.webmanifest": "application/manifest+json",
-		"/icon-192.png": "image/png", "/healthz": "text/plain",
+		"/icon-192.png": "image/png", "/guide/": "text/html", "/robots.txt": "text/plain",
+		"/sitemap.xml": "", "/social.jpg": "image/jpeg", "/healthz": "text/plain",
 	} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
