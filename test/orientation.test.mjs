@@ -95,3 +95,27 @@ test('blending turns the short way and lands on the goal', () => {
     pose.forward.forEach((v, i) => near(v, goal.forward[i]));
   }
 });
+
+test('one compass reading followed by silence does not freeze the map', () => {
+  const reading = html.slice(html.indexOf('function orientationReading'), html.indexOf('function motionHelp'));
+  const sensor = runInNewContext(
+    math +
+      axes +
+      `
+      let latest = null, source = '', compassOffset = null, northCorrection = 0, now = 0;
+      let tracking = true, aligning = false, motionTimeout, alignmentTimer;
+      const performance = { now: () => now }, clearTimeout = () => {};
+      ${reading}
+      ({ send(time, type, alpha) {
+        now = time;
+        orientationReading({ type, alpha, beta: 100, gamma: 0, absolute: type.endsWith('absolute') });
+        return latest.alpha;
+      }})
+    `,
+    {},
+  );
+  near(sensor.send(0, 'deviceorientationabsolute', 10), 10);
+  near(sensor.send(16, 'deviceorientation', 200), 10);
+  near(sensor.send(900, 'deviceorientation', 230), 40);
+  near(sensor.send(916, 'deviceorientationabsolute', 42), 42);
+});
