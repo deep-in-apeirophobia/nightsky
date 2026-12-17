@@ -718,7 +718,8 @@ progress {
   justify-content: center;
   gap: 0 10px;
 }
-#tonight {
+#tonight,
+#hint {
   min-height: 54px;
   border-radius: 32px;
   padding: 12px 22px;
@@ -898,7 +899,8 @@ progress {
   }
 }
 @media (max-height: 740px) {
-  #tonight {
+  #tonight,
+  #hint {
     min-height: 48px;
     margin-top: 12px;
   }
@@ -914,7 +916,8 @@ progress {
   #launch {
     flex-shrink: 0;
   }
-  #tonight {
+  #tonight,
+  #hint {
     margin: 0;
     min-height: 46px;
     font-size: 14px;
@@ -960,7 +963,8 @@ progress {
     font-size: clamp(54px, 8.5vmin, 80px);
   }
   #aim,
-  #tonight {
+  #tonight,
+  #hint {
     margin-top: 20px;
   }
 }
@@ -987,11 +991,10 @@ progress {
 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="14" stroke-width="1.3"/><path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/><path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="var(--background)"/></svg><b>Nightsky</b></div>
 <button id="menu" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5h16M4 15.5h16"/></svg></button></div>
 <div id="reticle" hidden></div>
-<div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="tonight" hidden>Tonight’s tour</button></div></div>
+<div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="hint"></button><button id="tonight" hidden>Tonight’s tour</button></div></div>
 <div id="readout" role="status" hidden></div>
 <div id="stash" hidden><div id="tray">
 <nav id="dock"></nav>
-<button id="hint"></button>
 <button id="realign" hidden>Align to north</button>
 <button id="pointMenu" hidden>Point at sky</button>
 <div id="status"></div><div id="tools"></div><div id="zoom"></div><div id="bar"></div>
@@ -1861,7 +1864,6 @@ function render(dt = 0) {
         [0, 0, W, 96],
         [0, deckY - 22, W, H],
       ];
-    if (tour?.mark) taken.push(tour.mark);
     if (!$('readout').hidden) taken.push([0, 96, W, 150]);
     for (const { s, x, y } of view)
       if (s.group || s.m < 1.6 || s.id === 11767) taken.push([x - 6, y - 6, x + 6, y + 6]);
@@ -3250,34 +3252,60 @@ function ray(a, b, lit = true, reach = 1) {
     lit ? [] : [3, 6],
   );
 }
-// A light that runs the way you should look, so the line has a clear start and end.
-function comet(path, seconds = 2.6) {
-  if (reduce) return;
+// A shooting star that shows which way to look. It crosses once, `age` seconds after launch.
+function shootingStar(path, age) {
+  if (reduce || age < 0 || age > 2.2) return;
   const lengths = path.slice(1).map((p, i) => hypot(p[0] - path[i][0], p[1] - path[i][1])),
-    total = lengths.reduce((a, b) => a + b, 0),
-    t = (beat / 1000 / seconds) % 1.25;
-  const at = (d) => {
-    for (let i = 0; i < lengths.length; i++) {
-      if (d <= lengths[i] || i === lengths.length - 1) {
-        const k = limit(d / (lengths[i] || 1), 0, 1);
-        return path[i].map((v, j) => v + (path[i + 1][j] - v) * k);
-      }
-      d -= lengths[i];
-    }
+    total = lengths.reduce((a, b) => a + b, 0);
+  const at = (k) => {
+    let d = limit(k, 0, 1) * total,
+      i = 0;
+    while (i < lengths.length - 1 && d > lengths[i]) d -= lengths[i++];
+    return path[i].map((v, j) => v + (path[i + 1][j] - v) * (d / (lengths[i] || 1)));
   };
-  for (let i = 0; i < 14; i++) {
-    const u = ease(t) - i * 0.013;
-    if (u <= 0 || t >= 1.2) continue;
-    ctx.globalAlpha = (1 - i / 14) ** 2 * limit((1.2 - t) * 5, 0, 1) * limit(u * 12, 0, 1);
-    if (!i) glow(ctx, ...at(u * total), 13, amber, 0.8);
-    dot(ctx, ...at(u * total), 2.6 - i * 0.13, i ? amber : white);
+  // The tail keeps moving after the head lands, so the streak closes up on the target.
+  const tail = 0.5,
+    head = ease(limit(age / 1.5, 0, 1)) * (1 + tail),
+    steps = 36,
+    gold = mix(amber, white, 0.45);
+  for (let i = steps; i > 0; i--) {
+    const k = head - (tail * i) / steps,
+      next = k + tail / steps;
+    if (next <= 0 || k >= 1) continue;
+    const near = 1 - i / steps;
+    ctx.globalAlpha = near ** 1.6;
+    line(ctx, [at(k), at(next)], gold, 0.6 + 3.4 * near);
+  }
+  if (head > 0 && head < 1) {
+    ctx.globalAlpha = limit(head * 14, 0, 1);
+    glow(ctx, ...at(head), 24, amber, 0.9);
+    sparkle(ctx, ...at(head), 4.6, white, true);
+  }
+  const burst = limit((age - 0.85) / 1.2, 0, 1);
+  if (burst > 0 && burst < 1) {
+    ctx.globalAlpha = (1 - burst) ** 2;
+    glow(ctx, ...at(1), 48, amber, 0.8);
+    ring(...at(1), 10 + 30 * burst, amber);
   }
   ctx.globalAlpha = 1;
 }
-const extend = (a, b, k) => a.map((v, i) => b[i] + (b[i] - v) * k);
-function startMark(id, dx, dy) {
-  const [x, y] = scenePoint(id);
-  label(x + dx, y + dy, 'START', amber, 'bold 11px');
+// Seconds since the hint was asked for, and how strongly its marks still show.
+let hintAt = null,
+  hintRoute = [];
+const hintAge = () => (beat - (hintAt ??= beat)) / 1000;
+const hintGlow = () => (!hint || victory ? 0 : reduce ? 1 : limit((hintAge() - 0.7) * 3, 0, 1) * limit((4.5 - hintAge()) / 1.2, 0, 1));
+function hintRay(a, b) {
+  ctx.globalAlpha = victory ? 1 : hintGlow();
+  if (ctx.globalAlpha) ray(a, b, false);
+  ctx.globalAlpha = 1;
+}
+function hintPath(ids) {
+  if (level === 1) return [53910, 54061, ...ids];
+  if (level === 6) return [cross[0], cross[1], ...ids];
+  if (level === 2 || level === 7) return [level === 2 ? 11767 : -2, ...ids];
+  if (level === 4) return [25930, 26727, ...ids];
+  // Carry on from the last star that was lit.
+  return [...ids.filter((id) => found.has(id)).slice(-1), ...ids.filter((id) => !found.has(id))];
 }
 const foundAt = new Map(),
   litFor = (id) => (reduce ? 1 : ease((beat - (foundAt.get(id) ?? -1e6)) / 600));
@@ -3312,16 +3340,13 @@ function drawQuest() {
     ray(a, b);
     caption(a, star(a).name, 0, 20);
     caption(b, star(b).name, 0, -20);
-    if (hint || victory) ray(b, ids[0], false);
-    startMark(a, 0, 35);
-    const path = [scenePoint(a), scenePoint(b)];
-    if (!victory) comet([...path, hint ? scenePoint(ids[0]) : extend(...path, level === 1 ? 1.3 : 0.7)]);
+    hintRay(b, ids[0]);
   }
   if (level === 2 || level === 7) {
     let id = level === 2 ? 11767 : -2;
     caption(id, level === 2 ? 'Polaris' : 'South pole');
     ring(...scenePoint(id), 10);
-    if (hint || victory) ray(id, ids[0], false);
+    hintRay(id, ids[0]);
     let y = questHorizon();
     line(
       ctx,
@@ -3352,15 +3377,12 @@ function drawQuest() {
       ray(25930, 26311);
       ray(26311, 26727);
       caption(25930, 'Mintaka', 24, -19);
-      startMark(26727, -34, -14);
       caption(26727, 'Alnitak', -20, 21);
       if (H > 480) {
         caption(27989, 'Betelgeuse');
         caption(24436, 'Rigel', 0, 21);
       }
-      if (hint || victory) ray(26727, 32349, false);
-      const path = [scenePoint(25930), scenePoint(26727)];
-      if (!victory) comet([...path, hint ? scenePoint(32349) : extend(...path, 1.6)]);
+      hintRay(26727, 32349);
     }
   }
   if (level === 5 || level === 6) {
@@ -3376,10 +3398,12 @@ function drawQuest() {
       [x, y] = scenePoint(id),
       lit = found.has(id),
       pulse = reduce ? 0.5 : 0.5 + 0.5 * sin(beat * 0.003 - i * 0.65),
-      start = level === 0 && !found.size && i === 0,
-      mark = start || (hint && !lit) || focusIndex === i;
+      shown = lit || focusIndex === i ? 1 : hintGlow(),
+      mark = (shown > 0 && !lit) || focusIndex === i;
     if (!lit && !mark && [1, 2, 3, 4, 6, 7].includes(level)) continue;
     let col = lit || mark ? amber : glint;
+    const faint = [1, 2, 3, 4, 6, 7].includes(level) ? shown : 1;
+    ctx.globalAlpha = faint;
     glow(ctx, x, y, lit ? 42 : 25 + pulse * 10, col, lit ? 0.54 : 0.3);
     if (lit && litFor(id) < 1) {
       const k = litFor(id);
@@ -3388,15 +3412,10 @@ function drawQuest() {
       glow(ctx, x, y, 80, amber, 0.5);
       ctx.globalAlpha = 1;
     }
+    ctx.globalAlpha = faint;
     if (id > 0 || lit) sparkle(ctx, x, y, lit ? 4.8 : 3.6, col, true);
-    ctx.globalAlpha = lit || mark ? 1 : 0.35 + pulse * 0.36;
+    ctx.globalAlpha = lit || mark ? shown : 0.35 + pulse * 0.36;
     if (level !== 0 || mark) ring(x, y, lit ? 11 : mark ? 16 + pulse * 5 : 10 + pulse * 3, col);
-    if (start) {
-      ctx.globalAlpha = 0.4 * (1 - pulse);
-      ring(x, y, 24 + 10 * pulse, col);
-      ctx.globalAlpha = 1;
-      label(x, y + 39, 'START', col, 'bold 11px');
-    }
     ctx.globalAlpha = 1;
     if (
       (level === 0 || level === 5) &&
@@ -3410,6 +3429,11 @@ function drawQuest() {
         0,
         level === 0 ? [26, -25, 27, -26, 27, 27, -25][i] : [-25, 27, -25, 25][i],
       );
+  }
+  if (hint && !victory) {
+    // Keep the route it set off on, even if a star is tapped while it flies.
+    if (hintAge() === 0) hintRoute = hintPath(ids);
+    shootingStar(hintRoute.map(scenePoint), hintAge());
   }
 }
 function gameTap(x, y, moving = false) {
@@ -3495,14 +3519,13 @@ function mission() {
   let flash = mode === 2,
     task = challenges[level],
     active = hint && !victory;
-  $('hint').hidden = victory || finished;
-  $('hint').setAttribute('aria-pressed', active);
+  $('hint').hidden = victory || finished || (flash && hint);
   $('skyList').hidden = flash || victory;
   $('points').setAttribute(
     'aria-label',
     'Open sky journal, ' + won.size + ' of ' + names.length + ' discoveries',
   );
-  $('hint').innerHTML = icon('hint') + (hint ? 'Hide hint' : 'Hint');
+  $('hint').innerHTML = icon('hint') + 'Hint';
   let title = victory
     ? flash
       ? films[order[film]][0]
@@ -4756,7 +4779,7 @@ function endTour() {
 }
 function goToStop(i) {
   const stop = tour.stops[i];
-  Object.assign(tour, { i, stop, on: false, held: 0, drawn: 0, near: 0 });
+  Object.assign(tour, { i, stop, on: false, held: 0, drawn: 0, near: 0, shot: null });
   tourCard(true);
   if (!stop) return draw();
   if (!tracking) showStop();
@@ -4876,7 +4899,6 @@ function steerTour() {
 // Returns true while something is still changing.
 function drawTour(dt) {
   const { stop } = tour;
-  tour.mark = null;
   if (!stop) return false;
   const goal = stopSpot(stop),
     gap = angleOf(goal, pose.forward),
@@ -4906,18 +4928,10 @@ function drawTour(dt) {
     const whole = [projectVector(a), ...sweep];
     line(ctx, whole, faded(gold, 0.45), 1.3, [2, 6]);
     line(ctx, whole.slice(0, 2), gold, 2.4);
-    // From the belt, start at the end nearest the target. That’s the end you pick outside.
-    const belted = stop.after === 'belt';
-    comet(belted ? whole.slice(1) : whole, 3);
+    // On arrival, then now and again for anyone looking back down at the phone.
+    if (tour.on) tour.shot = ((tour.shot ?? -dt) + dt) % 8;
+    if (tour.on) shootingStar(whole, tour.shot);
     ctx.globalAlpha = tour.near;
-    const [x, y] = whole[belted ? 1 : 0],
-      [u, v] = whole[belted ? 0 : 1],
-      n = hypot(u - x, v - y) || 1;
-    ring(x, y, 9, amber);
-    const X = x - (belted ? -(v - y) : u - x) / n * 34,
-      Y = y - (belted ? u - x : v - y) / n * 24;
-    label(X, Y, 'START', amber, 'bold 11px');
-    tour.mark = [X - 24, Y - 9, X + 24, Y + 9];
     const [p, q] = whole.at(-1),
       pulse = reduce ? 0.5 : 0.5 + 0.5 * sin(beat * 0.003);
     glow(ctx, p, q, 30, amber, 0.4 * grow);
@@ -5024,7 +5038,7 @@ function figure(kind, lat = 90) {
   const body = shapes.flatMap((i) => patterns[i].slice(1).map((ids) => path(ids, 'shape'))).join('');
   const extra = dippers
     ? path([53910, 54061, 11767], 'go', 0.6) +
-      ink(53910, 'Start: Merak', 26, 17, 'gold') +
+      ink(53910, 'Merak', 26, 17, 'gold') +
       ink(54061, 'Dubhe', 24, 2) +
       ink(11767, 'Polaris', 0, -11, 'gold') +
       ink(65378, 'Big Dipper', 62, 14, 'big') +
@@ -5037,12 +5051,11 @@ function figure(kind, lat = 90) {
         ink(17702, 'Pleiades', -8, -12) +
         ink(27989, 'Betelgeuse', -34, -8) +
         ink(24436, 'Rigel', 22, 14) +
-        ink(26727, 'START HERE', -52, -18, 'gold') +
         fists
       : path([61084, 60718, 'pole'], 'go', 0.6) +
         path([41037, 45941], 'no') +
         path([42913, 45556], 'no') +
-        ink(61084, 'Start: Gacrux', 0, -10, 'gold') +
+        ink(61084, 'Gacrux', 0, -10, 'gold') +
         ink(60718, 'Acrux', 24, 8) +
         ink('pole', 'South pole', 0, 16, 'gold') +
         ink(71683, 'Pointers', 8, 20) +
@@ -5099,8 +5112,9 @@ $('expand').onclick = async () => {
   }
 };
 $('hint').onclick = () => {
-  hint = !hint;
-  if (hint) usage.track('hint used', level + 1);
+  if (!hint) usage.track('hint used', level + 1);
+  hint = true;
+  hintAt = null;
   message = '';
   mission();
   draw();
@@ -5144,7 +5158,6 @@ $('tray').addEventListener(
       [
         'game',
         'explore',
-        'hint',
         'expand',
         'live',
         'play',

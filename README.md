@@ -5,7 +5,7 @@ Learn the night sky by eye: a live star chart that can follow your phone, a tour
 <https://nightsky.atrin.dev>
 
 <p>
-  <img src="docs/tour.jpg" width="24%" alt="The tour, with a line from Orion's Belt to Sirius and a START mark on the belt">
+  <img src="docs/tour.jpg" width="24%" alt="The tour, with a line from Orion's Belt to Sirius">
   <img src="docs/sky.jpg" width="24%" alt="The live star chart facing south, with Orion and Sirius">
   <img src="docs/challenge.jpg" width="24%" alt="The Big Dipper challenge over a mountain lake">
   <img src="docs/guide.jpg" width="24%" alt="The guide's diagram comparing the two Dippers">
