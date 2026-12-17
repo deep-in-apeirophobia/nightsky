@@ -1501,27 +1501,71 @@ function paintHeavens() {
   ctx.fillStyle = grain;
   ctx.fillRect(0, 0, W, H);
 }
+// The outline of the land on screen. Points behind the viewer project toward infinity, so they
+// slide along a circle well outside the screen instead, and the line never cuts across the view.
+function landOutline(n, step) {
+  const far = 6 * F,
+    points = [];
+  let last = null;
+  for (let a = 0; a <= 360; a += step) {
+    const v = horizonVector(a, hillHeight(n, a)),
+      x = dot3(pose.right, v),
+      y = -dot3(pose.up, v),
+      side = hypot(x, y) || 1e-9,
+      near = 1 + dot3(pose.forward, v),
+      reach = near < 0.001 ? Infinity : (2 * F * side) / near,
+      out = reach > far,
+      turn = atan2(y, x),
+      k = min(reach, far) / side;
+    if (out && last !== null) {
+      const gap = atan2(sin(turn - last), cos(turn - last)),
+        parts = Math.ceil(abs(gap) / 0.4);
+      for (let i = 1; i < parts; i++) {
+        const t = last + (gap * i) / parts;
+        points.push([W / 2 + far * cos(t), cy + far * sin(t)]);
+      }
+    }
+    points.push([W / 2 + x * k, cy + y * k]);
+    last = out ? turn : null;
+  }
+  return points;
+}
+// Straight up is always sky and straight down is always land. Whichever is in front settles
+// which side of the outline to fill.
+function landOutside(points) {
+  const sky = pose.forward[2] >= 0,
+    [x, y] = projectVector([0, 0, sky ? 1 : -1]);
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [a, b] = points[i],
+      [c, d] = points[j];
+    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) inside = !inside;
+  }
+  return inside === sky;
+}
 function paintEarth() {
   const step = zoom > 3 ? 0.25 : 0.5;
   hills.forEach(({ trees }, n) => {
     ctx.fillStyle = earth[n];
     ctx.beginPath();
-    for (let a = 0; a < 360; a += step) ctx.lineTo(...project(a, hillHeight(n, a)));
+    const outline = landOutline(n, step);
+    for (const point of outline) ctx.lineTo(...point);
     ctx.closePath();
-    // The point behind the viewer is usually ground, which puts the land outside the curve.
-    if (-pitch < hillHeight(n, az + 180)) ctx.rect(-9, -9, W + 18, H + 18);
+    if (landOutside(outline)) ctx.rect(W / 2 - 9 * F, cy - 9 * F, 18 * F, 18 * F);
     ctx.fill('evenodd');
     ctx.beginPath();
     for (const [a, tall, wide] of trees) {
       const base = hillHeight(n, a) - 0.12,
         [x, y] = project(a, base);
-      if (x < -60 || x > W + 60 || y < -60 || y > H + 90) continue;
-      const [u, v] = project(a, base + tall * (0.45 + 0.55 * relief)),
+      // Judge by zoom alone, so detail doesn't flicker as a tree crosses the view.
+      const full = tall * (0.45 + 0.55 * relief),
+        scale = full * D * F,
+        edge = 40 + scale * 2;
+      if (scale < 1.2 || x < -edge || x > W + edge || y < -edge || y > H + edge) continue;
+      const [u, v] = project(a, base + full),
         dx = u - x,
-        dy = v - y,
-        size = hypot(dx, dy);
-      if (size < 1.5) continue;
-      const tiers = size < 7 ? 1 : size < 22 ? 4 : 8,
+        dy = v - y;
+      const tiers = scale < 6 ? 1 : scale < 18 ? 4 : 8,
         w = 0.2 * wide;
       ctx.moveTo(u, v);
       for (const side of [1, -1])
