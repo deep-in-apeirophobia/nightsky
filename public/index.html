@@ -1294,6 +1294,7 @@ function dissolve(ms = 1100) {
   c.after(ghost);
   ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out' }).onfinish = () =>
     ghost.remove();
+  setTimeout(() => ghost.remove(), ms + 400);
 }
 function separation(a, b) {
   return acos(limit(a.v * b.v + a.u * b.u * cos((a.ra - b.ra) * D), -1, 1)) / D;
@@ -1500,27 +1501,71 @@ function paintHeavens() {
   ctx.fillStyle = grain;
   ctx.fillRect(0, 0, W, H);
 }
+// The outline of the land on screen. Points behind the viewer project toward infinity, so they
+// slide along a circle well outside the screen instead, and the line never cuts across the view.
+function landOutline(n, step) {
+  const far = 6 * F,
+    points = [];
+  let last = null;
+  for (let a = 0; a <= 360; a += step) {
+    const v = horizonVector(a, hillHeight(n, a)),
+      x = dot3(pose.right, v),
+      y = -dot3(pose.up, v),
+      side = hypot(x, y) || 1e-9,
+      near = 1 + dot3(pose.forward, v),
+      reach = near < 0.001 ? Infinity : (2 * F * side) / near,
+      out = reach > far,
+      turn = atan2(y, x),
+      k = min(reach, far) / side;
+    if (out && last !== null) {
+      const gap = atan2(sin(turn - last), cos(turn - last)),
+        parts = Math.ceil(abs(gap) / 0.4);
+      for (let i = 1; i < parts; i++) {
+        const t = last + (gap * i) / parts;
+        points.push([W / 2 + far * cos(t), cy + far * sin(t)]);
+      }
+    }
+    points.push([W / 2 + x * k, cy + y * k]);
+    last = out ? turn : null;
+  }
+  return points;
+}
+// Straight up is always sky and straight down is always land. Whichever is in front settles
+// which side of the outline to fill.
+function landOutside(points) {
+  const sky = pose.forward[2] >= 0,
+    [x, y] = projectVector([0, 0, sky ? 1 : -1]);
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [a, b] = points[i],
+      [c, d] = points[j];
+    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) inside = !inside;
+  }
+  return inside === sky;
+}
 function paintEarth() {
   const step = zoom > 3 ? 0.25 : 0.5;
   hills.forEach(({ trees }, n) => {
     ctx.fillStyle = earth[n];
     ctx.beginPath();
-    for (let a = 0; a < 360; a += step) ctx.lineTo(...project(a, hillHeight(n, a)));
+    const outline = landOutline(n, step);
+    for (const point of outline) ctx.lineTo(...point);
     ctx.closePath();
-    // The point behind the viewer is usually ground, which puts the land outside the curve.
-    if (-pitch < hillHeight(n, az + 180)) ctx.rect(-9, -9, W + 18, H + 18);
+    if (landOutside(outline)) ctx.rect(W / 2 - 9 * F, cy - 9 * F, 18 * F, 18 * F);
     ctx.fill('evenodd');
     ctx.beginPath();
     for (const [a, tall, wide] of trees) {
       const base = hillHeight(n, a) - 0.12,
         [x, y] = project(a, base);
-      if (x < -60 || x > W + 60 || y < -60 || y > H + 90) continue;
-      const [u, v] = project(a, base + tall * (0.45 + 0.55 * relief)),
+      // Judge by zoom alone, so detail doesn't flicker as a tree crosses the view.
+      const full = tall * (0.45 + 0.55 * relief),
+        scale = full * D * F,
+        edge = 40 + scale * 2;
+      if (scale < 1.2 || x < -edge || x > W + edge || y < -edge || y > H + edge) continue;
+      const [u, v] = project(a, base + full),
         dx = u - x,
-        dy = v - y,
-        size = hypot(dx, dy);
-      if (size < 1.5) continue;
-      const tiers = size < 7 ? 1 : size < 22 ? 4 : 8,
+        dy = v - y;
+      const tiers = scale < 6 ? 1 : scale < 18 ? 4 : 8,
         w = 0.2 * wide;
       ctx.moveTo(u, v);
       for (const side of [1, -1])
@@ -2307,6 +2352,7 @@ function closePanel() {
     for (const el of ghost.querySelectorAll('[id]')) if (!el.closest('#tray')) el.removeAttribute('id');
     ghost.animate([{}, { opacity: 0, translate: '0 36px' }], { duration: 260, easing: 'ease-in' }).onfinish =
       () => ghost.remove();
+    setTimeout(() => ghost.remove(), 600);
   }
   parkMenu();
   $('panel').hidden = true;
@@ -4185,6 +4231,8 @@ function turnAxes(from, to, k) {
     up: [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)],
   };
 }
+const newReadings = () => ({ last: null, at: 0, motion: null, gap: null, rough: false });
+let readings = newReadings();
 let shownAz = 0,
   shownPitch = 0;
 function updateBearing() {
@@ -4225,6 +4273,7 @@ function stopMotion() {
   draw();
   tracking = aligning = false;
   latest = compassOffset = null;
+  readings = newReadings();
   source = '';
   northCorrection = 0;
   motionControls();
@@ -4248,10 +4297,20 @@ function alignNorth() {
   aligning = true;
   panel(
     'Find north',
-    '<p>Aim the back of your phone at the horizon directly north. Use a known landmark or a separate compass to check true north.</p>' +
+    (source === 'relative' ? '<p>Your phone isn’t sharing a compass heading, so the map needs to know where north is.</p>' : '') +
+      '<p>Aim the back of your phone at the horizon directly north. Use a known landmark or a separate compass to check true north.</p>' +
       '<p role="status" id="levelNote"></p>' +
-      btn('setNorth', 'Set north', 'primary'),
+      btn('setNorth', 'Set north', 'primary') +
+      (tracking ? '' : ' ' + btn('noNorth', 'Use touch instead')),
   );
+  if ($('noNorth'))
+    $('noNorth').onclick = () => {
+      const wanted = tourPending;
+      stopMotion();
+      closePanel();
+      exploreSky();
+      if (wanted) beginTour(wanted.from);
+    };
   $('setNorth').onclick = () => {
     if (!latest) return;
     const v = pointing().forward;
@@ -4265,21 +4324,37 @@ function alignNorth() {
 }
 function orientationReading(e) {
   if (![e.alpha, e.beta, e.gamma].every(Number.isFinite)) return;
-  const absolute = e.type === 'deviceorientationabsolute' || e.absolute;
-  if (source === 'absolute' && !absolute) return;
+  const absolute = e.type === 'deviceorientationabsolute' || e.absolute,
+    now = performance.now();
   let alpha = e.alpha;
   if (absolute) {
     if (source !== 'absolute') northCorrection = 0;
     source = 'absolute';
+    const last = readings.last;
+    if (last && abs(last.alpha - alpha) + abs(last.beta - e.beta) + abs(last.gamma - e.gamma) < 0.01) return;
+    readings.last = { alpha, beta: e.beta, gamma: e.gamma };
+    readings.at = now;
+    if (readings.motion !== null) readings.gap = alpha - readings.motion;
+  } else if (source === 'absolute') {
+    // Some phones send one compass reading and go quiet. Carry on from it with the motion sensor.
+    readings.motion = alpha;
+    readings.gap ??= readings.last.alpha - alpha;
+    if (now - readings.at < 500) return;
+    alpha += readings.gap;
   } else {
     if (
-      compassOffset === null &&
       Number.isFinite(e.webkitCompassHeading) &&
       e.webkitCompassHeading >= 0 &&
       e.webkitCompassAccuracy !== -1
     ) {
-      compassOffset = -e.webkitCompassHeading - alpha;
-      northCorrection = 0;
+      // The compass reads the top edge of the phone, which says little once that points straight up.
+      const steady = cos(e.beta * D) > 0.35,
+        offset = -e.webkitCompassHeading - alpha;
+      if (compassOffset === null) northCorrection = 0;
+      if (compassOffset === null || (steady && readings.rough && !northCorrection)) {
+        compassOffset = offset;
+        readings.rough = !steady;
+      } else if (steady && !northCorrection) compassOffset += delta(offset - compassOffset) * 0.02;
     }
     source = compassOffset === null ? 'relative' : 'webkit';
     alpha += compassOffset || 0;
@@ -4315,6 +4390,7 @@ function motionHelp(reason) {
   $('pickSite').onclick = () => {
     exploreSky();
     settings();
+    tourPending = forTour;
   };
 }
 function startMotion() {
@@ -4337,11 +4413,14 @@ function startMotion() {
   $('enableMotion').onclick = () => connectMotion(null);
   if (saved) $('savedMotion').onclick = () => connectMotion(saved);
 }
+// The browser's own timeout doesn't cover an unanswered permission prompt, so keep one here too.
 async function currentSite() {
   try {
-    const { coords } = await new Promise((ok, fail) =>
-      navigator.geolocation.getCurrentPosition(ok, fail, { timeout: 10000, maximumAge: 300000 }),
-    );
+    const wait = recall('place', null) ? 6000 : 15000;
+    const { coords } = await new Promise((ok, fail) => {
+      setTimeout(fail, wait);
+      navigator.geolocation.getCurrentPosition(ok, fail, { timeout: wait, maximumAge: 300000 });
+    });
     return [
       'My location',
       limit(coords.latitude, -89.99, 89.99),
@@ -4356,7 +4435,18 @@ async function connectMotion(site) {
   const request = ++motionRequest;
   try {
     const permission = window.DeviceOrientationEvent.requestPermission?.(true);
-    panel('Looking for the sky', '<p role="status" id="motionStatus">Waiting for motion access…</p>');
+    panel(
+      'Looking for the sky',
+      '<p role="status" id="motionStatus">Waiting for motion access…</p>' +
+        btn('skipWait', 'Choose a place instead', 'entry'),
+    );
+    $('skipWait').onclick = () => {
+      const wanted = tourPending;
+      stopMotion();
+      exploreSky();
+      settings();
+      tourPending = wanted;
+    };
     if (permission && (await permission) !== 'granted') throw new Error();
   } catch {
     if (request === motionRequest)
@@ -4372,7 +4462,7 @@ async function connectMotion(site) {
     if (!site) {
       if (request === motionRequest)
         motionHelp(
-          'Location is unavailable. Set a nearby city or enter coordinates, then choose Point at sky and use the saved location.',
+          'Location is unavailable. Set a nearby city or enter coordinates, then point your phone from there.',
         );
       return;
     }
@@ -4889,9 +4979,9 @@ function steerTour() {
     const turn = delta(heading(goal) - az),
       rise = altOf(goal) - pitch,
       parts = [];
-    if (abs(turn) > 8 && altOf(goal) < 80) parts.push(`turn ${turn > 0 ? 'right' : 'left'}${abs(turn) > 100 ? ', behind you' : ''}`);
-    if (abs(rise) > 6) parts.push(`tilt ${rise > 0 ? 'up' : 'down'}`);
-    text = parts.join(' and ') || 'almost there';
+    if (abs(turn) * cos(altOf(goal) * D) > 5) parts.push(`turn ${turn > 0 ? 'right' : 'left'}${abs(turn) > 100 ? ', behind you' : ''}`);
+    if (abs(rise) > 5) parts.push(`tilt ${rise > 0 ? 'up' : 'down'}`);
+    text = parts.join(' and ') || 'hold it there';
     text = text[0].toUpperCase() + text.slice(1) + '.';
   }
   if (text !== tour.steer) el.textContent = tour.steer = text;
@@ -4903,12 +4993,12 @@ function drawTour(dt) {
   const goal = stopSpot(stop),
     gap = angleOf(goal, pose.forward),
     led = stop.path && stop.led !== false,
-    reach = led ? 5 : max(5, ...stopStars(stop).map((id) => angleOf(spot(id), goal) * 0.6));
+    reach = led ? 8 : max(8, ...stopStars(stop).map((id) => angleOf(spot(id), goal) * 0.6));
   // Touch mode is there when the flight lands. With a phone, hold it on target for a moment.
   const inside = tracking ? gap < (tour.on ? reach * 2.2 : reach) : !move;
   tour.held = inside ? tour.held + dt : 0;
   const was = tour.on;
-  if (!tour.on && tour.held > (tracking ? 0.6 : 0)) tour.on = true;
+  if (!tour.on && tour.held > (tracking ? 0.4 : 0)) tour.on = true;
   else if (tour.on && tracking && !inside) tour.on = false;
   if (tour.on && !was && tracking && !tour.drawn) {
     tone(4);
