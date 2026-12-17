@@ -6,7 +6,20 @@
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
-<title>Nightsky • A naked-eye field guide</title>
+<title>Nightsky: live star map and beginner’s guide to the night sky</title>
+<meta name="description" content="Point your phone at the sky and learn to find the Big Dipper, Polaris, Orion and Sirius from where you are. A free live star map, guided tour and 13 short challenges. Works offline, no account.">
+<link rel="canonical" href="https://nightsky.atrin.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nightsky">
+<meta property="og:title" content="Nightsky: learn the night sky by eye">
+<meta property="og:description" content="Point your phone at the sky and find the stars that are up where you are. Free, offline, no account.">
+<meta property="og:url" content="https://nightsky.atrin.dev/">
+<meta property="og:image" content="https://nightsky.atrin.dev/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A star map showing the line from Orion’s Belt to Sirius">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Nightsky","url":"https://nightsky.atrin.dev/","description":"A live star map, guided tour and beginner’s guide to the night sky that works offline.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","image":"https://nightsky.atrin.dev/social.jpg","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <style>/* T3 Code's stock theme (the user's theme), for pages that also open outside T3.
    Everything sits in :where(), so it has no specificity: inside a T3 frame the
    live theme wins, and in a plain browser these values apply. */
@@ -86,7 +99,8 @@ main.red {
   --info: #c31200;
   --chart-4: #ff1100;
 }
-.red #sky {
+.red #sky,
+.red #ghost {
   filter: grayscale(1) sepia(1) saturate(12) hue-rotate(320deg) brightness(0.66);
 }
 #sky {
@@ -401,6 +415,7 @@ h1 {
   overscroll-behavior: contain;
   border-radius: 28px 28px 0 0;
   background: var(--surface);
+  color: var(--paper);
   border: 1px solid var(--edge);
   scroll-padding-top: 82px;
 }
@@ -687,22 +702,269 @@ progress {
     left: 55%;
   }
 }
-#targetName {
+#ghost {
   position: absolute;
-  top: calc(50% + 28px);
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  color: var(--gold);
-  text-shadow: 0 1px 5px var(--ink);
-  font-weight: 650;
+}
+.leaving {
+  pointer-events: none;
+}
+#launch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 10px;
+}
+#tonight,
+#hint {
+  min-height: 54px;
+  border-radius: 32px;
+  padding: 12px 22px;
+  margin-top: clamp(18px, 3.8vmin, 30px);
+  background: var(--surface);
+}
+#tour {
+  margin: auto;
+  max-width: 520px;
+  text-align: left;
+}
+#tour h2 {
+  font:
+    italic 500 clamp(27px, 7.6vw, 38px)/1.08 Georgia,
+    'Times New Roman',
+    serif;
+  margin: 0 0 8px;
+}
+#tour p {
   font-size: 15px;
+  line-height: 1.42;
+  margin-top: 6px;
+}
+#tour #steer {
+  color: var(--gold);
+  font-weight: 650;
+}
+#tour .check {
+  color: var(--soft);
+  font-size: 14px;
+}
+#tour .spread {
+  flex-wrap: nowrap;
+}
+#tour .row:last-child {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+#tour .row:last-child .primary {
+  flex: 1;
+}
+#tour button {
+  border-radius: 28px;
+  background: var(--surface);
+  min-height: 48px;
+  white-space: nowrap;
+}
+#tour button.primary {
+  background: var(--gold);
+}
+#tourEnd {
+  margin: -12px 0 -8px;
+}
+.touring #bearing,
+.touring #realign {
+  display: none;
+}
+.touring #foreground {
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 82%, transparent) 46px, var(--ink) 60%);
+}
+#shade.clear {
+  background: none;
+  backdrop-filter: none;
+}
+.figure {
+  width: 100%;
+  height: auto;
+  margin: 4px 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--ink);
+}
+.figure path {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1.2;
+  opacity: 0.75;
+  stroke-dasharray: 1;
+}
+.figure .go {
+  stroke: var(--gold);
+  stroke-width: 2;
+  opacity: 1;
+}
+.figure .no {
+  stroke-dasharray: 0.02;
+  opacity: 0.6;
+}
+.figure circle {
+  fill: var(--paper);
+}
+.figure .fist {
+  fill: none;
+  stroke: var(--gold);
+  stroke-dasharray: 3 4;
+}
+.figure .warm {
+  fill: #ffab6b;
+}
+.red .figure .warm {
+  fill: var(--paper);
+}
+.figure text {
+  fill: var(--soft);
+  font-size: 11px;
+  text-anchor: middle;
+}
+.figure .gold {
+  fill: var(--gold);
+  font-weight: 650;
+}
+.figure .big {
+  fill: var(--paper);
+  font-weight: 650;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enter > * {
+    animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .enter > :nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .enter > :nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .enter > :nth-child(n + 4) {
+    animation-delay: 0.21s;
+  }
+  #panel:not(.leaving) {
+    animation: sheet 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #shade {
+    animation: appear 0.35s;
+  }
+  #readout,
+  #bearing,
+  #reticle,
+  #launch {
+    animation: appear 0.6s;
+  }
+  button {
+    transition:
+      background-color 0.25s,
+      color 0.25s,
+      transform 0.15s;
+  }
+  #meter i {
+    transition: background-color 0.4s;
+  }
+  .figure .shape,
+  .figure .go {
+    animation: trace 1.5s ease-in-out both;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes sheet {
+  from {
+    opacity: 0;
+    translate: 0 48px;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@media (max-height: 740px) {
+  #tonight,
+  #hint {
+    min-height: 48px;
+    margin-top: 12px;
+  }
+  #tour p {
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  #tour .check {
+    font-size: 13px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #launch {
+    flex-shrink: 0;
+  }
+  #tonight,
+  #hint {
+    margin: 0;
+    min-height: 46px;
+    font-size: 14px;
+  }
+  .touring #sky {
+    left: 50%;
+    width: 50%;
+  }
+  .touring #ghost {
+    display: none;
+  }
+  .touring #reticle {
+    left: 75%;
+  }
+  #tour p,
+  #tour .check {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  #tour h2 {
+    font-size: 24px;
+    margin-bottom: 4px;
+  }
+  #tour .row:last-child {
+    margin-top: 8px;
+  }
+  .touring #foreground {
+    left: 0;
+    width: 50%;
+    top: 60px;
+    overflow: auto;
+    pointer-events: auto;
+    padding-top: 8px;
+    background: var(--ink);
+  }
+  .touring #top {
+    right: auto;
+    gap: 20px;
+  }
 }
 @media (min-width: 650px) and (min-height: 520px) {
   .hero h1 {
     font-size: clamp(54px, 8.5vmin, 80px);
   }
-  #aim {
+  #aim,
+  #tonight,
+  #hint {
     margin-top: 20px;
   }
 }
@@ -720,7 +982,7 @@ progress {
   }
 }
 </style></head>
-<body><div id="sizer"></div><main>
+<body><noscript><style>main{display:none}body{padding:24px;color:#fffaf1;overflow:auto}a{color:#ffce77}</style><h1>Nightsky</h1><p>Nightsky is a live star map and beginner’s guide to the night sky. It needs JavaScript to run. The <a href="./guide/">guide to finding stars</a> works without it.</p></noscript><div id="sizer"></div><main>
 <button id="skyList">Choose sky targets from a list</button>
 <div class="sr" id="announce" role="status"></div>
 <canvas id="sky" tabindex="0" aria-label="Night sky"></canvas>
@@ -728,12 +990,11 @@ progress {
 <div id="top"><div class="brand row">
 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="14" stroke-width="1.3"/><path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/><path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="var(--background)"/></svg><b>Nightsky</b></div>
 <button id="menu" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5h16M4 15.5h16"/></svg></button></div>
-<div id="reticle" hidden></div><div id="targetName"></div>
-<div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><button id="aim"></button></div>
+<div id="reticle" hidden></div>
+<div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="hint"></button><button id="tonight" hidden>Tonight’s tour</button></div></div>
 <div id="readout" role="status" hidden></div>
 <div id="stash" hidden><div id="tray">
 <nav id="dock"></nav>
-<button id="hint"></button>
 <button id="realign" hidden>Align to north</button>
 <button id="pointMenu" hidden>Point at sky</button>
 <div id="status"></div><div id="tools"></div><div id="zoom"></div><div id="bar"></div>
@@ -879,7 +1140,16 @@ let mode = 1,
   northPole,
   film = 0,
   filmTime = 0,
-  cy = 0;
+  cy = 0,
+  dirty = true,
+  timeGoal = null,
+  move = null,
+  settling = false,
+  relief = 1.6,
+  deck = 0,
+  deckY = 0,
+  skyY = 0,
+  pace = 0;
 // Convert the fixed-offset wall clock to UTC for local sidereal time.
 const stamp = () => base + offset * 60000,
   local = () => new Date(stamp() + place[3] * 3600000);
@@ -892,25 +1162,138 @@ function coords() {
   for (let s of stars) {
     let h = (L - s.ra) * D,
       k = s.u * cos(h);
-    s.alt = asin(limit(sa * s.v + ca * k, -1, 1)) / D;
-    s.az = wrap(atan2(-s.u * sin(h), ca * s.v - sa * k) / D);
+    // Local east, north, up. Projection uses this directly.
+    s.e = [-s.u * sin(h), ca * s.v - sa * k, limit(sa * s.v + ca * k, -1, 1)];
+    s.alt = asin(s.e[2]) / D;
+    s.az = wrap(atan2(s.e[0], s.e[1]) / D);
   }
   northPole = { az: 0, alt: place[1] };
   southPole = { az: 180, alt: -place[1] };
 }
-// Stereographic view centered on the current azimuth and altitude.
+// Stereographic view through the current camera, `pose`.
 function project(a, b) {
-  if (tracking) return motionProjection(a, b);
-  let t = delta(a - az) * D,
-    u = b * D,
-    x = cos(u) * sin(t),
-    y = sin(u),
-    z = cos(u) * cos(t),
-    f = (2 * F) / max(0.015, 1 + y * SP + z * CP);
-  return [W / 2 + x * f, cy - (y * CP - z * SP) * f];
+  return motionProjection(a, b);
 }
 function pt(s) {
-  return project(s.az, s.alt);
+  return s.e ? projectVector(s.e) : project(s.az, s.alt);
+}
+// Everything that moves follows one of two curves: `chase` closes in on a goal and can be
+// retargeted at any moment, `flyTo` eases between two views.
+function chase(goal, tau) {
+  move = { goal: { ...move?.goal, ...goal }, tau: reduce ? 0.0001 : tau };
+  dirty = true;
+}
+const ease = (t) => ((t = limit(t, 0, 1)), t * t * t * (t * (6 * t - 15) + 10));
+const follow = (dt, tau) => 1 - Math.exp(-dt / tau);
+function flyTo(a, b, z = zoom, seconds = 0, from = {}) {
+  if (reduce) {
+    [az, pitch, zoom] = [wrap(a), b, z];
+    move = null;
+    return draw();
+  }
+  const far = hypot(delta(a - az) * cos(((pitch + b) / 2) * D), b - pitch);
+  move = {
+    from: { az, pitch, zoom, ...from },
+    to: { az: delta(a - az), pitch: b, zoom: z },
+    dip: mode ? 0 : min(0.32, far / 300),
+    age: 0,
+    seconds: seconds || limit(0.9 + far / 70, 1.1, 2.8),
+    done: 0,
+  };
+  dirty = true;
+}
+function stepCamera(dt) {
+  let moving = settling;
+  const before = pose?.forward;
+  if (move?.goal) {
+    const k = follow(dt, move.tau),
+      g = move.goal;
+    let left = 0;
+    if (!tracking && 'az' in g) {
+      const d = delta(g.az - az);
+      az = wrap(az + d * k);
+      left = max(left, abs(d) * zoom);
+    }
+    if (!tracking && 'pitch' in g) {
+      left = max(left, abs(g.pitch - pitch) * zoom);
+      pitch += (g.pitch - pitch) * k;
+    }
+    if ('zoom' in g) {
+      left = max(left, abs(g.zoom / zoom - 1) * 40);
+      zoom *= (g.zoom / zoom) ** k;
+    }
+    moving = true;
+    if (left < 0.004) move = null;
+  } else if (move) {
+    move.age += dt;
+    const { from, to, dip } = move,
+      t = (move.done = ease(move.age / move.seconds));
+    if (!tracking) {
+      az = wrap(from.az + to.az * t);
+      pitch = from.pitch + (to.pitch - from.pitch) * t;
+    }
+    zoom = from.zoom * (to.zoom / from.zoom) ** t * (1 - dip * sin(Math.PI * t));
+    moving = true;
+    if (move.age >= move.seconds) move = null;
+  }
+  if (tracking && latest) {
+    const next = pointing(),
+      gap = acos(limit(min(dot3(pose.forward, next.forward), dot3(pose.right, next.right)), -1, 1)) / D;
+    if (gap > 0.004) {
+      // Steady a still hand, keep up with a fast one.
+      pose = turnAxes(pose, next, follow(dt, 0.05 + 0.17 * Math.exp(-gap / 2.5)));
+      moving = true;
+    }
+    pitch = asin(limit(pose.forward[2], -1, 1)) / D;
+    if (abs(pitch) < 89.95) az = heading(pose.forward);
+  } else {
+    const flat = levelAxes(az, pitch);
+    if (settling) {
+      pose = turnAxes(pose, flat, follow(dt, 0.16));
+      if (dot3(pose.forward, flat.forward) > 0.9999999 && dot3(pose.right, flat.right) > 0.9999999)
+        settling = false;
+    } else pose = flat;
+  }
+  const goals = [
+    [relief, tracking ? 0.4 : tour ? 1 : 1.6],
+    [deckY, deck],
+    [skyY, tour ? (96 + deck) / 2 : H / 2],
+  ].map(([now, goal], i) => {
+    if (abs(goal - now) < (i ? 0.2 : 0.002)) return goal;
+    moving = true;
+    return now + (goal - now) * (reduce ? 1 : follow(dt, 0.22));
+  });
+  [relief, deckY, skyY] = goals;
+  if (before && dt)
+    pace += ((acos(limit(dot3(before, pose.forward), -1, 1)) * F) / dt - pace) * follow(dt, 0.12);
+  return moving;
+}
+function stepTime(dt) {
+  if (playing) {
+    offset = min(360, offset + dt * 45);
+    updateClock();
+    if (offset >= 360) stop();
+  } else if (timeGoal !== null) {
+    offset += (timeGoal - offset) * (reduce ? 1 : follow(dt, 0.12));
+    if (abs(timeGoal - offset) < 0.05) {
+      offset = timeGoal;
+      timeGoal = null;
+    }
+    updateClock(timeGoal !== null);
+  }
+}
+// Cross-fade from the frame on screen to whatever is drawn next.
+function dissolve(ms = 1100) {
+  if (reduce || !W || !lastPaint) return;
+  $('ghost')?.remove();
+  const ghost = document.createElement('canvas');
+  ghost.id = 'ghost';
+  ghost.width = c.width;
+  ghost.height = c.height;
+  ghost.getContext('2d').drawImage(c, 0, 0);
+  c.after(ghost);
+  ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out' }).onfinish = () =>
+    ghost.remove();
 }
 function separation(a, b) {
   return acos(limit(a.v * b.v + a.u * b.u * cos((a.ra - b.ra) * D), -1, 1)) / D;
@@ -929,7 +1312,16 @@ let white,
   black,
   paint,
   back = document.createElement('canvas'),
+  front = document.createElement('canvas'),
+  dust = document.createElement('canvas'),
+  grain,
+  tints = [],
+  heavens = [],
+  earth = [],
+  fontStack = 'sans-serif',
   cached = '';
+const sprites = new Map(),
+  texts = new Map();
 function palette() {
   const v = (k) => {
     main.style.outlineColor = 'var(--' + k + ')';
@@ -953,6 +1345,25 @@ function palette() {
   hot = v('destructive');
   main.style.outlineColor = '';
   cached = '';
+  sprites.clear();
+  texts.clear();
+  fontStack = color('font-sans');
+  tints = [white, mix(white, amber, 0.44), mix(white, cyan, 0.22)];
+  const night = mix(black, blue, 0.12),
+    sky = mix(black, cyan, 0.36);
+  heavens = [
+    [90, mix(black, blue, 0.065)],
+    [62, night],
+    [33, sky],
+    [17, mix(sky, violet, 0.26)],
+    [6, mix(violet, amber, 0.5)],
+    [0, mix(white, amber, 0.42)],
+  ];
+  earth = [mix(night, violet, 0.24), mix(night, cyan, 0.12), night, mix(black, blue, 0.03)];
+}
+function faded(col, alpha = 0) {
+  const n = col[0] === '#' ? col.match(/\w\w/g).map((v) => parseInt(v, 16)) : col.match(/[\d.]+/g);
+  return 'rgba(' + n.slice(0, 3).join() + ',' + alpha + ')';
 }
 function mix(a, b, t) {
   let rgb = (x) =>
@@ -982,7 +1393,7 @@ function dot(g, x, y, r, col) {
 function glow(g, x, y, r, col, p) {
   let gr = g.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, col);
-  gr.addColorStop(1, 'transparent');
+  gr.addColorStop(1, faded(col));
   g.save();
   g.globalAlpha *= p;
   dot(g, x, y, r, gr);
@@ -992,128 +1403,183 @@ function rng(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 function scenery() {
-  let key = [W, H, F, pitch, cy, red, mode, mag].join();
+  const key = [W, H, red].join();
   if (cached === key) return;
   cached = key;
-  back.width = c.width;
-  back.height = c.height;
-  let g = back.getContext('2d');
-  g.scale(scale, scale);
-  if (mode) return alpine(g, rng(3213));
-  const ran = rng(3321),
-    night = mix(black, blue, 0.12),
-    sky = mix(black, cyan, 0.38),
-    dusk = mix(violet, amber, 0.56),
-    light = mix(white, amber, 0.42);
-  let baseY = project(az, 0)[1],
-    b = max(H * 0.4, baseY),
-    grad = g.createLinearGradient(0, 0, 0, b);
-  for (let [t, col] of [
-    [0, mix(black, blue, 0.065)],
-    [0.38, night],
-    [0.7, sky],
-    [0.85, mix(sky, violet, 0.26)],
-    [0.96, dusk],
-    [1, light],
-  ])
-    grad.addColorStop(t, col);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  glow(g, 0.24 * W, baseY * 0.75, W * 0.56, cyan, 0.14);
-  glow(g, W * 0.78, baseY * 0.48, W * 0.45, violet, 0.092);
-  if (mag < 5) glow(g, W * 0.5, baseY, W * 0.8, light, mag < 4 ? 0.48 : 0.23);
-
-  for (let i = 0; i < 32000; i++) {
-    g.globalAlpha = ran() * 0.065;
-    g.fillStyle = ran() > 0.5 ? white : black;
-    g.fillRect(ran() * W, ran() * H, 1, 1);
+  for (const layer of [back, front, dust]) {
+    layer.width = c.width;
+    layer.height = c.height;
+    layer.getContext('2d').scale(scale, scale);
   }
-  g.globalAlpha = 1;
-  horizon = [];
-  for (let x = 0; x <= W; x++) {
-    let k = (x - W / 2) / F,
-      y =
-        (2 * SP) /
-        (1 + Math.sqrt(1 + (SP * SP * (1 + (k * k) / 4)) / max(0.0001, CP * CP))) /
-        max(0.001, CP);
-    // Invert the stereographic projection at zero altitude.
-    let q = SP > 0 ? (Math.sqrt(4 * CP * CP + SP * SP * (4 - k * k)) - 2 * CP) / SP : 0;
-    horizon[x] = cy + F * (Number.isFinite(q) ? q : y);
-  }
-  let ridge = (x, n) => {
-    let r = x / W;
-    return (
-      horizon[x] +
-      (n * 8 - 2) -
-      (0.13 + 0.86 * Math.pow(abs(2 * r - 1), 1.25)) *
-        (28 +
-          17 * sin(16 * r + n * 2) +
-          11 * cos(34 * r + 5 * n) +
-          7 * sin(65 * r) +
-          4 * cos(137 * r) +
-          2 * sin(212 * r))
-    );
-  };
-  const edge = horizon.slice();
-  for (let x = 0; x < W; x++) for (let n = 0; n < 4; n++) edge[x] = min(edge[x], ridge(x, n));
-  for (let n = 0; n < 4; n++) {
-    let col = [mix(night, violet, 0.2), mix(night, cyan, 0.11), night, mix(black, blue, 0.03)][n];
-    g.fillStyle = col;
-    for (let x = 0; x <= W; x++) {
-      let y = ridge(x, n) - ran() * 3;
-      g.fillRect(x, y, 1, H);
-      if (n >= 2 && ran() < 0.52) {
-        let t = (4 + ran() ** 3 * 16) * (n === 3 ? 1.4 : 1);
-        pine(x, y + 3, t, col);
+  alpine(back.getContext('2d'), rng(3213));
+  // The same picture with its sky cut away, so stars pass behind the peaks.
+  const g = front.getContext('2d');
+  g.drawImage(back, 0, 0, W, H);
+  g.globalCompositeOperation = 'destination-out';
+  g.beginPath();
+  g.moveTo(0, 0);
+  for (let x = 0; x <= W; x++) g.lineTo(x, horizon[x]);
+  g.lineTo(W, 0);
+  g.fill();
+}
+// The live view's hills are fixed to compass bearings, so they turn with the sky.
+const hills = (() => {
+  const random = rng(3321),
+    waves = [
+      [3.9, [2, 1.3], [5, 1.1], [11, 0.65], [23, 0.35], [47, 0.2], [96, 0.1]],
+      [2.5, [3, 0.9], [7, 0.75], [16, 0.45], [33, 0.25], [71, 0.12]],
+      [1.5, [4, 0.55], [9, 0.4], [21, 0.22], [52, 0.1]],
+      [0.5, [3, 0.35], [13, 0.2], [37, 0.08]],
+    ];
+  return waves.map(([level, ...parts], n) => {
+    const phases = parts.map(() => random() * 6.3),
+      height = Float32Array.from({ length: 1440 }, (_, i) =>
+        parts.reduce((sum, [k, a], j) => sum + a * sin((i / 4) * D * k + phases[j]), level),
+      ),
+      trees = [];
+    if (n > 1)
+      for (let a = 0; a < 360; a += (n === 2 ? 0.28 : 0.4) * (0.3 + 1.5 * random())) {
+        const grove = 0.5 + 0.5 * sin(a * D * 5 + n * 2) * sin(a * D * 12 + n);
+        const tall = (n === 2 ? 0.35 : 0.5) + random() ** 3 * (n === 2 ? 1.5 : 4) * grove;
+        trees.push([a, tall, 0.75 + random() * 0.5]);
       }
-    }
+    return { height, trees };
+  });
+})();
+function hillHeight(n, a) {
+  const at = wrap(a) * 4,
+    i = Math.floor(at),
+    t = at - i,
+    list = hills[n].height;
+  return (list[i % 1440] * (1 - t) + list[(i + 1) % 1440] * t) * relief;
+}
+const skyline = (a) => max(hillHeight(0, a), hillHeight(1, a), hillHeight(2, a), hillHeight(3, a));
+function paintHeavens() {
+  const p = max(asin(limit(pose.forward[2], -1, 1)), -1.35);
+  let dx = pose.right[2],
+    dy = -pose.up[2],
+    n = hypot(dx, dy);
+  if (n < 0.0001) [dx, dy, n] = [0, -1, 1];
+  dx /= n;
+  dy /= n;
+  const at = (a) => 2 * F * Math.tan((a * D - p) / 2),
+    point = (r) => [W / 2 + dx * r, cy + dy * r],
+    top = at(90),
+    low = at(0),
+    R = (2 * F) / sin(p);
+  // Lines of equal altitude are circles here. Near the horizon they are almost straight.
+  const gradient = () =>
+    p > 0.06
+      ? ctx.createRadialGradient(...point(top), 0, ...point(low + R), R)
+      : ctx.createLinearGradient(...point(top), ...point(low));
+  let g = gradient();
+  for (const [a, tint] of heavens) g.addColorStop(limit((top - at(a)) / (top - low), 0, 1), tint);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  if (mag < 5) {
+    const tint = heavens.at(-1)[1];
+    g = gradient();
+    g.addColorStop(limit((top - at(50)) / (top - low), 0, 1), faded(tint));
+    g.addColorStop(1, faded(tint, mag < 4 ? 0.55 : 0.28));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
   }
-  function pine(x, y, h, col) {
-    g.fillStyle = col;
-    g.fillRect(x - h * 0.012, y - h, h * 0.024, h);
-    for (let i = 1; i <= 16; i++) {
-      let t = i / 19,
-        dx = (0.09 + 0.13 * ran()) * h * t;
-      g.beginPath();
-      g.moveTo(x, y - h + h * t - h * 0.12);
-      g.lineTo(x - dx, y - h + h * t + ran() * h * 0.07);
-      g.lineTo(x, y - h + h * t);
-      g.lineTo(x + dx, y - h + h * t + ran() * h * 0.07);
-      g.fill();
+  if (!grain) {
+    const tile = document.createElement('canvas'),
+      r = rng(77);
+    tile.width = tile.height = 256;
+    const t = tile.getContext('2d'),
+      pixels = t.createImageData(256, 256);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      pixels.data.fill(r() > 0.5 ? 255 : 0, i, i + 3);
+      pixels.data[i + 3] = r() * 13;
     }
+    t.putImageData(pixels, 0, 0);
+    grain = ctx.createPattern(tile, 'repeat');
   }
-  horizon = edge;
-  if (baseY < H + 65)
-    for (let x = 0; x < W; x += 1 + ran() * 4) {
-      let t = abs((2 * x) / W - 1);
-      pine(x, H + 6, 10 + ran() * 25 + (40 + ran() * 100) * t ** 6, black);
+  ctx.fillStyle = grain;
+  ctx.fillRect(0, 0, W, H);
+}
+function paintEarth() {
+  const step = zoom > 3 ? 0.25 : 0.5;
+  hills.forEach(({ trees }, n) => {
+    ctx.fillStyle = earth[n];
+    ctx.beginPath();
+    for (let a = 0; a < 360; a += step) ctx.lineTo(...project(a, hillHeight(n, a)));
+    ctx.closePath();
+    // The point behind the viewer is usually ground, which puts the land outside the curve.
+    if (-pitch < hillHeight(n, az + 180)) ctx.rect(-9, -9, W + 18, H + 18);
+    ctx.fill('evenodd');
+    ctx.beginPath();
+    for (const [a, tall, wide] of trees) {
+      const base = hillHeight(n, a) - 0.12,
+        [x, y] = project(a, base);
+      if (x < -60 || x > W + 60 || y < -60 || y > H + 90) continue;
+      const [u, v] = project(a, base + tall * (0.45 + 0.55 * relief)),
+        dx = u - x,
+        dy = v - y,
+        size = hypot(dx, dy);
+      if (size < 1.5) continue;
+      const tiers = size < 7 ? 1 : size < 22 ? 4 : 8,
+        w = 0.2 * wide;
+      ctx.moveTo(u, v);
+      for (const side of [1, -1])
+        for (let j = 0; j < tiers; j++) {
+          const i = side > 0 ? j : tiers - 1 - j,
+            low = 1 - (i + 1) / (tiers + 0.35),
+            out = (w * (i + 1.2)) / tiers,
+            inner = out * 0.42;
+          const tip = [x + dx * low - dy * out * side, y + dy * low + dx * out * side],
+            notch = [x + dx * (low + 0.03) - dy * inner * side, y + dy * (low + 0.03) + dx * inner * side];
+          for (const spot of side > 0 ? [tip, notch] : [notch, tip]) ctx.lineTo(...spot);
+        }
+      ctx.closePath();
+    }
+    ctx.fill();
+  });
+  if (tracking || settling)
+    for (let i = 0; i < 360; i += 45) {
+      const [x, y] = project(i, -2.5);
+      if (x > -20 && x < W + 20 && y > -20 && y < H + 20)
+        label(x, y, directions[i / 45], i % 180 ? white : amber, 'bold 14px');
     }
 }
-function sparkle(g, x, y, r, tint, strong = false) {
-  if (r > 1.3) {
-    glow(g, x, y, r * 5, tint, 0.27);
-    glow(g, x, y, r * 2.6, tint, 0.48);
-  }
+// Glowing stars are drawn once per tint and size, then copied.
+function starSprite(tint, strong, small) {
+  const key = tint + strong + small;
+  let sprite = sprites.get(key);
+  if (sprite) return sprite;
+  const r = small ? 4 : 11,
+    half = r * 5;
+  sprite = document.createElement('canvas');
+  sprite.width = sprite.height = half * 2;
+  const g = sprite.getContext('2d');
+  glow(g, half, half, half, tint, 0.27);
+  glow(g, half, half, r * 2.6, tint, 0.48);
   if (strong) {
-    g.save();
-    g.globalAlpha *= 0.64;
-    for (let j of [0, Math.PI / 2]) {
-      g.translate(x, y);
-      g.rotate(j);
-      g.fillStyle = tint;
+    g.globalAlpha = 0.64;
+    g.fillStyle = tint;
+    for (const [a, b] of [
+      [4.4 * r, 0.22 * r],
+      [0.22 * r, 4.4 * r],
+    ]) {
       g.beginPath();
-      g.moveTo(-r * 4.4, 0);
-      g.lineTo(0, -0.8);
-      g.lineTo(r * 4.4, 0);
-      g.lineTo(0, 0.8);
+      g.moveTo(half - a, half);
+      g.lineTo(half, half - b);
+      g.lineTo(half + a, half);
+      g.lineTo(half, half + b);
       g.fill();
-      g.rotate(-j);
-      g.translate(-x, -y);
     }
-    g.restore();
+    g.globalAlpha = 1;
   }
-  dot(g, x, y, r, tint);
-  if (r > 1.2) dot(g, x, y, r * 0.65, white);
+  dot(g, half, half, r, tint);
+  dot(g, half, half, r * 0.65, white);
+  sprites.set(key, sprite);
+  return sprite;
+}
+function sparkle(g, x, y, r, tint, strong = false) {
+  if (r <= 1.3) return dot(g, x, y, r, tint);
+  g.drawImage(starSprite(tint, strong, r * scale < 5.5), x - r * 5, y - r * 5, r * 10, r * 10);
 }
 function ring(x, y, r = 12, col = amber) {
   ctx.strokeStyle = col;
@@ -1126,21 +1592,123 @@ function label(x, y, str, col = white, font = '500 12px', align = 'center') {
   ctx.save();
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  ctx.font = font + ' ' + color('font-sans');
+  ctx.font = font + ' ' + fontStack;
   ctx.shadowColor = black;
   ctx.shadowBlur = 5;
   ctx.fillStyle = col;
   ctx.fillText(str, x, y);
   ctx.restore();
 }
+// Names hold their place. Each one keeps its side of the star until something has been in the way
+// for a while, then fades out, and returns only where there is room.
+const tags = new Map();
+function textSprite(str, col, bold) {
+  const key = str + col + bold;
+  let sprite = texts.get(key);
+  if (sprite) return sprite;
+  sprite = document.createElement('canvas');
+  const g = sprite.getContext('2d'),
+    font = (bold ? '600 13px ' : '500 12px ') + fontStack;
+  g.font = font;
+  const wide = g.measureText(str).width;
+  sprite.width = Math.ceil((wide + 16) * scale);
+  sprite.height = 28 * scale;
+  g.scale(scale, scale);
+  g.font = font;
+  g.textBaseline = 'middle';
+  g.shadowColor = black;
+  g.shadowBlur = 5 * scale;
+  g.fillStyle = col;
+  g.fillText(str, 8, 14);
+  g.fillText(str, 8, 14);
+  sprite.half = wide / 2;
+  if (texts.size > 300) texts.clear();
+  texts.set(key, sprite);
+  return sprite;
+}
+function drawTags(wanted, taken, dt) {
+  const asked = new Set();
+  const fits = (tag, slot, slack) => {
+    const x = tag.x + slot[0],
+      y = tag.y + slot[1],
+      w = tag.sprite.half + 4 - slack,
+      h = 10 - slack;
+    if (slack ? x < w * 0.4 || x > W - w * 0.4 : x < w + 6 || x > W - w - 6) return false;
+    return !taken.some(([l, t, r, b]) => x + w > l && x - w < r && y + h > t && y - h < b);
+  };
+  const hold = (tag, slot) => {
+    const x = tag.x + slot[0],
+      y = tag.y + slot[1],
+      w = tag.sprite.half + 4;
+    tag.offset = slot;
+    taken.push([x - w, y - 10, x + w, y + 10]);
+  };
+  for (const want of wanted) {
+    if (asked.has(want.key)) continue;
+    asked.add(want.key);
+    let tag = tags.get(want.key);
+    if (!tag) tags.set(want.key, (tag = { alpha: 0, slot: -1, wait: 0 }));
+    Object.assign(tag, want);
+    [tag.x, tag.y] = tag.at();
+    tag.sprite = textSprite(tag.text, tag.col, tag.bold);
+  }
+  const listed = [...asked].map((key) => tags.get(key));
+  // Names already showing choose first.
+  for (const tag of listed) {
+    if (tag.slot < 0) continue;
+    const ok = fits(tag, tag.slots[tag.slot], 5);
+    tag.wait = ok ? 0 : tag.wait + dt;
+    if (tag.wait > 0.5) {
+      tag.slot = -1;
+      tag.wait = 0;
+    } else hold(tag, tag.slots[tag.slot]);
+  }
+  for (const tag of listed) {
+    if (tag.slot >= 0 || tag.alpha > 0.03) continue;
+    const slot = tag.slots.findIndex((s) => fits(tag, s, 0));
+    tag.wait = slot < 0 || pace > 420 ? 0 : tag.wait + dt;
+    if (slot >= 0 && (tag.wait > 0.22 || reduce)) {
+      tag.slot = slot;
+      tag.wait = 0;
+      hold(tag, tag.slots[slot]);
+    }
+  }
+  let restless = false;
+  for (const [key, tag] of tags) {
+    if (!asked.has(key)) {
+      tag.slot = -1;
+      [tag.x, tag.y] = tag.at();
+    }
+    const goal = tag.slot < 0 ? 0 : 1;
+    tag.alpha = reduce ? goal : limit(tag.alpha + (goal ? dt / 0.9 : -dt / 0.65), 0, 1);
+    if (tag.alpha !== goal || tag.wait) restless = true;
+    if (!tag.alpha) {
+      if (!asked.has(key)) tags.delete(key);
+      continue;
+    }
+    ctx.globalAlpha = tag.alpha * tag.alpha * (3 - 2 * tag.alpha);
+    const { width, height } = tag.sprite;
+    ctx.drawImage(
+      tag.sprite,
+      tag.x + tag.offset[0] - width / scale / 2,
+      tag.y + tag.offset[1] - height / scale / 2,
+      width / scale,
+      height / scale,
+    );
+  }
+  ctx.globalAlpha = 1;
+  return restless;
+}
 const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 function compass() {
-  let Y = H - (H <= 500 && W > H ? 79 : H <= 740 ? 123 : 157);
+  let Y = deckY + 26;
   let g = ctx.createLinearGradient(0, Y - 52, 0, Y);
-  g.addColorStop(0, 'transparent');
+  g.addColorStop(0, faded(black));
   g.addColorStop(1, black);
   ctx.fillStyle = g;
   ctx.fillRect(0, Y - 52, W, 52);
+  ctx.fillStyle = black;
+  ctx.fillRect(0, Y - 0.5, W, H - Y + 1);
   let gap = max(1, F * D);
   for (let i = 0; i < 360; i += 5) {
     let x = W / 2 + delta(i - az) * gap;
@@ -1175,25 +1743,44 @@ function compass() {
     1.5,
   );
 }
+// Ask for a new frame. `loop` draws it.
 function draw() {
+  dirty = true;
+}
+const lineLight = new Map();
+let restless = false,
+  aimed = null,
+  shownGroups = new Set();
+const around = [
+  [0, -20],
+  [0, 20],
+];
+function beside(s, big = false) {
+  const gap = big ? 21 : 18,
+    half = textSprite(s.name, white, big).half + 13;
+  return [
+    [0, gap],
+    [0, -gap],
+    [half, 0],
+    [-half, 0],
+  ];
+}
+function render(dt = 0) {
   if (!W) return;
-  cy = H / 2;
-  CP = cos(pitch * D);
-  SP = sin(pitch * D);
-  if (mode) frameSky();
-  else F = min(W * 0.47, H * 0.88) * zoom;
-  if (tracking) drawMotionSky();
-  else {
+  if (!tracking && !settling) pose = levelAxes(az, pitch);
+  ctx.clearRect(0, 0, W, H);
+  if (mode) {
+    frameSky();
     scenery();
     ctx.drawImage(back, 0, 0, W, H);
+    paintDust();
+  } else {
+    cy = skyY;
+    F = min(W * 0.47, H * 0.88) * zoom;
+    paintHeavens();
+    updateBearing();
   }
-  if (!mode) updateBearing();
-  view = [];
-  let occupied = [
-    [0, 0, W, 118],
-    [W - 54, 118, W, 249],
-    [0, H - 185, W, H],
-  ];
+  const time = beat / 1000;
   if (!mode && grid) {
     ctx.globalAlpha = 0.35;
     for (let h = 0; h < 90; h += 15) {
@@ -1201,7 +1788,7 @@ function draw() {
       for (let t = -95; t <= 95; t += 1) pts.push(project(az + t, h));
       line(ctx, pts, white, 0.7, [3, 5]);
       let [x, y] = project(az, h);
-      if (y > 55 && y < H - 50) label(20, y, h + '°');
+      if (y > 55 && y < deckY) label(20, y, h + '°');
     }
     for (let a = 0; a < 360; a += 15)
       line(
@@ -1213,128 +1800,147 @@ function draw() {
       );
     ctx.globalAlpha = 1;
   }
-  function visible(x, y) {
-    return x >= 0 && x < W && y >= 0 && y < min(H, horizon[Math.round(x)] - 1);
-  }
-  function tag(x, y, str, col, dx = 0, dy = -19, bold = false) {
-    const w = str.length * (bold ? 3.75 : 3.35) + 4;
-    for (let [a, b] of [
-      [dx, dy],
-      [-dx, -dy],
-      [0, -25],
-      [0, 26],
-      [w + 12, 0],
-      [-w - 12, 0],
-      [0, -45],
-      [0, 45],
-      [w + 10, 22],
-      [-w - 10, -22],
-      [0, -65],
-      [0, 65],
-    ]) {
-      let X = x + a,
-        Y = y + b;
-      if (
-        X < w ||
-        X > W - w ||
-        occupied.some(([l, t, r, d]) => X + w > l && X - w < r && Y + 10 > t && Y - 10 < d)
-      )
-        continue;
-      label(X, Y, str, col, bold ? '600 13px' : '500 12px');
-      occupied.push([X - w, Y - 10, X + w, Y + 10]);
-      return;
-    }
-  }
-  let groups = [];
-  for (let [name, ...parts] of mode ? [] : patterns) {
-    let list = Array.from(new Set(parts.flat())).map(star),
-      pts = list.map(pt);
-    if (!list.every((s) => s.alt > 0 && s.m <= mag)) continue;
-    if (lines) {
-      ctx.globalAlpha = 0.68;
-      for (let part of parts) {
-        let p = part.map((id) => pt(star(id)));
-        for (let i = 1; i < p.length; i++)
-          if (hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) < F * 1.35)
-            line(ctx, [p[i - 1], p[i]], mix(cyan, white, 0.65), 1.1);
+  const onScreen = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
+  const visible = (s, [x, y]) => onScreen(x, y) && s.alt > 0 && s.alt > skyline(s.az);
+  const groups = [];
+  let moving = false;
+  if (!mode)
+    for (const [name, ...parts] of patterns) {
+      const list = Array.from(new Set(parts.flat())).map(star);
+      const low = min(...list.map((s) => s.alt)),
+        full = lines && low > 0 && list.every((s) => s.m <= mag);
+      const goal = full ? limit(low / 4, 0, 1) * (tour && !tourNames(name) ? 0.3 : 1) : 0;
+      let light = lineLight.get(name) ?? (reduce ? goal : 0);
+      const gap = goal - light;
+      light = reduce || abs(gap) < 0.004 ? goal : light + gap * follow(dt, 0.3);
+      if (light !== goal) moving = true;
+      lineLight.set(name, light);
+      if (light) {
+        ctx.globalAlpha = 0.68 * light;
+        for (let part of parts) {
+          let p = part.map((id) => pt(star(id)));
+          for (let i = 1; i < p.length; i++)
+            if (hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) < F * 1.35)
+              line(ctx, [p[i - 1], p[i]], tints[2], 1.1);
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
+      if (low > 0 && list.every((s) => s.m <= mag)) {
+        const seen = list.filter((s) => visible(s, pt(s))).length / list.length;
+        if (seen >= (shownGroups.has(name) ? 0.4 : 0.7)) groups.push([name, list]);
+      }
     }
-    if (pts.filter((p) => visible(...p)).length >= list.length * 0.7) groups.push([name, pts]);
-  }
+  shownGroups = new Set(groups.map(([name]) => name));
 
+  view = [];
   for (let i = stars.length - 1; i >= 0; i--) {
-    let s = stars[i];
+    const s = stars[i];
     if (s.alt < 0 || s.m > mag) continue;
-    let [x, y] = pt(s);
-    if (!visible(x, y)) continue;
-    let featured = !mode && s.group && lines,
-      r = max(0.52, 2.38 - 0.326 * s.m) + (featured ? 0.55 : 0) + (s.id === 11767 ? 0.6 : 0);
-    let tint = s.b > 1 ? mix(white, amber, 0.44) : s.b < 0.25 ? mix(white, cyan, 0.22) : white;
-    ctx.globalAlpha = min(1, 0.43 + (6.2 - s.m) * 0.29);
-    sparkle(ctx, x, y, r, tint, r > 2.42);
-    view.push({ s, x, y });
+    const [x, y] = pt(s);
+    if (x < -12 || x > W + 12 || y < -12 || y > H + 12) continue;
+    const featured = !mode && s.group && lines;
+    let r = max(0.52, 2.38 - 0.326 * s.m) + (featured ? 0.55 : 0) + (s.id === 11767 ? 0.6 : 0),
+      light = min(1, 0.43 + (6.2 - s.m) * 0.29);
+    const strong = r > 2.42;
+    if (!mode) light *= limit(s.alt / 5, 0, 1);
+    if (!reduce && s.m < 4) {
+      // Air bends starlight. The effect is strongest low in the sky.
+      const twinkle =
+        (0.05 + 0.16 * Math.exp(-s.alt / 18)) *
+        (sin(time * 3.1 + s.ra * 9) * 0.6 + sin(time * 7.3 + s.dec * 7) * 0.4);
+      r *= 1 + twinkle * 0.6;
+      light *= 1 - abs(twinkle);
+    }
+    ctx.globalAlpha = light;
+    sparkle(ctx, x, y, r, tints[s.b > 1 ? 1 : s.b < 0.25 ? 2 : 0], strong);
+    if (!mode && visible(s, [x, y])) view.push({ s, x, y });
   }
   ctx.globalAlpha = 1;
   if (!mode) {
+    paintEarth();
+    if (tour) moving = drawTour(dt) || moving;
+    const wanted = [],
+      taken = [
+        [0, 0, W, 96],
+        [0, deckY - 22, W, H],
+      ];
+    if (!$('readout').hidden) taken.push([0, 96, W, 150]);
+    for (const { s, x, y } of view)
+      if (s.group || s.m < 1.6 || s.id === 11767) taken.push([x - 6, y - 6, x + 6, y + 6]);
+    const name = (s, col, bold = false) =>
+      wanted.push({ key: s.id, text: s.name, col, bold, at: () => pt(s), slots: beside(s, bold) });
+    for (const s of selected) {
+      const at = pt(s);
+      if (!visible(s, at)) continue;
+      ring(...at, 10);
+      name(s, mix(amber, white, 0.43), true);
+    }
+    if (tour) for (const s of tourStars()) if (visible(s, pt(s))) name(s, mix(amber, white, 0.43), true);
     if (tracking) {
-      // Identify the brightest close match without making the observer tap a moving target.
-      let candidate,
+      // Name whatever sits in the circle, and keep it until another star is clearly closer.
+      let best = null,
         score = Infinity;
-      for (let { s, x, y } of view) {
-        const d = hypot(x - W / 2, y - cy);
-        if (d <= 16 && d + s.m * 2 < score && !s.name.startsWith('HYG')) {
-          candidate = s;
-          score = d + s.m * 2;
+      for (const { s, x, y } of view) {
+        const d = hypot(x - W / 2, y - cy),
+          value = d + s.m * 2 - (s === aimed ? 9 : 0);
+        if (d <= (s === aimed ? 26 : 16) && value < score && !s.name.startsWith('HYG')) {
+          best = s;
+          score = value;
         }
       }
-      const name = candidate?.name || '';
-      if ($('targetName').textContent !== name) $('targetName').textContent = name;
-      occupied.push([W / 2 - 65, cy - 21, W / 2 + 65, cy + 56]);
-    }
-    for (let { s, x, y } of view)
-      if (s.group || s.m < 1.6 || s.id === 11767) occupied.push([x - 6, y - 6, x + 6, y + 6]);
-    for (let s of selected) {
-      let [x, y] = pt(s);
-      if (s.alt < 0 || !visible(x, y)) continue;
-      ring(x, y, 10);
-      tag(x, y, s.name, mix(amber, white, 0.43), 0, -21, true);
+      aimed = best;
+      if (aimed) name(aimed, amber, true);
     }
     if (labels) {
-      let north = star(11767),
-        [x, y] = pt(north);
-      if (visible(x, y) && north.alt > 0 && mode === 0 && !selected.includes(north)) {
+      const north = star(11767),
+        at = pt(north);
+      if (visible(north, at)) {
         if (!measure && !selected.length) {
-          ring(x, y, 11);
-          glow(ctx, x, y, 22, amber, 0.18);
+          ring(...at, 11);
+          glow(ctx, ...at, 22, amber, 0.18);
         }
-        tag(x, y, 'Polaris', mix(amber, white, 0.52), 0, -23, true);
+        name(north, mix(amber, white, 0.52), true);
       }
-      for (let [name, pts] of groups) {
-        let x = pts.reduce((a, p) => a + p[0], 0) / pts.length,
-          y = pts.reduce((a, p) => a + p[1], 0) / pts.length;
-        let sign = x < W / 2 ? -1 : 1,
-          span = max(...pts.map((p) => abs(p[0] - x)));
-        tag(x, y, name, mix(cyan, white, 0.81), sign * (span + name.length * 3.4 + 12), -1, true);
+      for (const [title, list] of groups) {
+        const middle = () => {
+          const pts = list.map(pt);
+          return [0, 1].map((i) => pts.reduce((a, p) => a + p[i], 0) / pts.length);
+        };
+        const [x, y] = middle(),
+          pts = list.map(pt),
+          half = textSprite(title, white, true).half + 14;
+        wanted.push({
+          key: title,
+          text: title,
+          col: mix(cyan, white, 0.81),
+          bold: true,
+          at: middle,
+          slots: [
+            [max(...pts.map((p) => p[0])) - x + half, 0],
+            [min(...pts.map((p) => p[0])) - x - half, 0],
+            [0, min(...pts.map((p) => p[1])) - y - 24],
+            [0, max(...pts.map((p) => p[1])) - y + 24],
+          ],
+        });
       }
-      for (let { s, x, y } of view.slice().reverse())
+      for (const { s } of view.slice().reverse())
         if (
-          (s.m < 1.38 || (zoom > 1.75 && s.m < 2.8)) &&
+          (s.m < 1.38 || (!tour && zoom > (tags.has(s.id) ? 1.6 : 1.8) && s.m < 2.8)) &&
           !s.name.startsWith('HYG') &&
           !s.name.endsWith(' B') &&
-          s.id !== 11767 &&
-          mode === 0 &&
-          !selected.includes(s) &&
           s.id !== 71681
         )
-          tag(x, y, s.name, white, 0, 17);
+          name(s, white);
     }
-
+    moving = drawTags(wanted, taken, dt) || moving;
     if (selected.length === 2) line(ctx, selected.map(pt), amber, 1.5, [4, 4]);
-
     if (!tracking) compass();
-  } else if (mode === 2) movie();
-  else drawQuest();
+  } else {
+    ctx.drawImage(front, 0, 0, W, H);
+    if (mode === 2) movie();
+    else drawQuest();
+  }
+  restless = moving;
   if (red) {
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
@@ -1342,6 +1948,18 @@ function draw() {
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
+}
+// Background specks drift a little as the view turns, which gives the scene depth.
+function paintDust() {
+  const mod = (x, n) => ((x % n) + n) % n;
+  const x = mod(-delta(az - 327) * D * F * cos(pitch * D) * 0.4, W),
+    y = mod((pitch - 21) * D * F * 0.4, H);
+  for (const i of x ? [0, 1] : [0])
+    for (const j of y ? [0, 1] : [0]) ctx.drawImage(dust, x - i * W, y - j * H, W, H);
+}
+const sideCard = () => !!tour && innerHeight <= 500 && innerWidth > innerHeight;
+function deckTop() {
+  return sideCard() ? H - 30 : H - $('foreground').offsetHeight;
 }
 function resize() {
   endGesture();
@@ -1353,11 +1971,17 @@ function resize() {
   c.height = H * scale;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   cached = '';
-  draw();
+  texts.clear();
+  deck = deckY = deckTop();
+  skyY = tour ? (96 + deck) / 2 : H / 2;
+  render();
 }
 function say(t) {
+  const open = !$('readout').hidden;
   $('readout').hidden = !t;
+  draw();
   if (t) {
+    if (open) return void ($('readout').firstElementChild.innerHTML = t);
     $('readout').innerHTML = '<div>' + t + '</div>' + btn('dismiss', icon('close'), '', 'Close');
     $('dismiss').onclick = () => {
       selected = [];
@@ -1435,7 +2059,7 @@ function endGesture() {
 c.onpointerdown = (e) => {
   if (mode > 1 || (mode && drag) || fingers.size >= 2) return;
   closePanel();
-  if (!tracking) stop();
+  if (!tracking && !tour) stop();
   c.setPointerCapture(e.pointerId);
   if (!mode) {
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
@@ -1445,14 +2069,14 @@ c.onpointerdown = (e) => {
       return;
     }
   }
-  drag = [e.clientX, e.clientY, az, pitch, e.pointerId, false];
+  move = null;
+  drag = [e.clientX, e.clientY, az, pitch, e.pointerId, false, []];
 };
 c.onpointermove = (e) => {
   if (fingers.has(e.pointerId)) {
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && fingers.size === 2) {
-      zoom = limit((pinch.zoom * fingerGap()) / pinch.gap, 0.72, 45);
-      draw();
+      chase({ zoom: limit((pinch.zoom * fingerGap()) / pinch.gap, 0.72, 45) }, 0.05);
       return;
     }
   }
@@ -1473,10 +2097,18 @@ c.onpointermove = (e) => {
   }
   if (hypot(dx, dy) > 5) drag[5] = true;
   if (drag[5]) {
-    stopMotion();
-    az = wrap(drag[2] - dx / F / D / max(0.42, cos(drag[3] * D)));
-    pitch = limit(drag[3] + dy / F / D, 0, 90);
-    draw();
+    if (tracking) {
+      stopMotion();
+      drag.splice(0, 4, e.clientX, e.clientY, az, pitch);
+      dx = dy = 0;
+    }
+    const goal = {
+      az: drag[2] - dx / F / D / max(0.42, cos(drag[3] * D)),
+      pitch: limit(drag[3] + dy / F / D, 0, 90),
+    };
+    drag[6].push([performance.now(), goal]);
+    if (drag[6].length > 12) drag[6].shift();
+    chase(goal, 0.035);
   }
 };
 c.onpointerup = (e) => {
@@ -1490,9 +2122,36 @@ c.onpointerup = (e) => {
   if (!drag[5]) {
     let b = c.getBoundingClientRect();
     tap(e.clientX - b.left, e.clientY - b.top);
+  } else if (!mode) {
+    // Let go mid-swing and the sky coasts to a stop.
+    const now = performance.now(),
+      // A pause before letting go means stop here.
+      held = now - (drag[6].at(-1)?.[0] ?? 0) > 90,
+      recent = held ? [] : drag[6].filter(([t]) => now - t < 180),
+      [[t0, a] = [], [t1, b] = []] = [recent[0], recent.at(-1)];
+    if (b && t1 - t0 > 12) {
+      const glide = 320 / (t1 - t0);
+      chase(
+        {
+          az: b.az + limit((b.az - a.az) * glide, -130, 130),
+          pitch: limit(b.pitch + (b.pitch - a.pitch) * glide, 0, 90),
+        },
+        0.32,
+      );
+    }
   }
   drag = null;
 };
+c.addEventListener(
+  'wheel',
+  (e) => {
+    if (mode) return;
+    e.preventDefault();
+    const pixels = e.deltaY * (e.deltaMode ? 30 : 1);
+    chase({ zoom: limit((move?.goal?.zoom ?? zoom) * Math.exp(-pixels * 0.0016), 0.72, 45) }, 0.11);
+  },
+  { passive: false },
+);
 c.onpointercancel = endGesture;
 window.addEventListener('blur', endGesture);
 c.onkeydown = (e) => {
@@ -1505,26 +2164,30 @@ c.onkeydown = (e) => {
   if (k === 'Home') return restore();
   if (k.startsWith('Arrow')) stopMotion();
   if (k === '+' || k === '=' || k === '-') return zoomBy(k === '-' ? 0.8 : 1.25);
-  az = wrap(az + (k === 'ArrowRight' ? 5 : k === 'ArrowLeft' ? -5 : 0));
-  pitch = limit(pitch + (k === 'ArrowUp' ? 5 : k === 'ArrowDown' ? -5 : 0), 0, 90);
-  draw();
+  const from = move?.goal || {};
+  chase(
+    {
+      az: (from.az ?? az) + (k === 'ArrowRight' ? 5 : k === 'ArrowLeft' ? -5 : 0),
+      pitch: limit((from.pitch ?? pitch) + (k === 'ArrowUp' ? 5 : k === 'ArrowDown' ? -5 : 0), 0, 90),
+    },
+    0.14,
+  );
 };
 function zoomBy(t) {
-  zoom = limit(zoom * t, 0.72, 45);
-  draw();
+  chase({ zoom: limit((move?.goal?.zoom ?? zoom) * t, 0.72, 45) }, 0.16);
 }
 function restore() {
   stopMotion();
-  [az, pitch, zoom] = home;
   selected = [];
   say('');
-  draw();
+  flyTo(...home);
 }
 function configure(city, date, heading, tilt, z = 1) {
   stop();
   place = city;
   base = Date.parse(date + 'Z') - place[3] * 3600000;
   offset = 0;
+  timeGoal = move = null;
   coords();
   home = [heading, tilt, z];
   [az, pitch, zoom] = home;
@@ -1608,6 +2271,7 @@ function panel(title, body, keepClock = false) {
     panelTrigger = document.activeElement;
     for (const child of main.children) if (child !== $('panel') && child !== $('shade')) child.inert = true;
   }
+  document.querySelector('.leaving')?.remove();
   $('shade').hidden = false;
   $('panel').innerHTML =
     '<div class="row spread"><h2 id="panelTitle">' +
@@ -1618,8 +2282,13 @@ function panel(title, body, keepClock = false) {
     body;
   $('panel').hidden = false;
   $('panel').scrollTop = 0;
-  $('close').onclick = closePanel;
+  $('close').onclick = dismissPanel;
   $('close').focus({ preventScroll: true });
+}
+// Closed by hand, which also drops a tour that was waiting for a place or sensor.
+function dismissPanel() {
+  tourPending = null;
+  closePanel();
 }
 function closePanel() {
   if ($('panel').hidden) return;
@@ -1627,8 +2296,21 @@ function closePanel() {
     if (!tracking) stopMotion();
     aligning = false;
   }
+  if (!reduce) {
+    const ghost = $('panel').cloneNode(true);
+    ghost.classList.add('leaving');
+    ghost.inert = true;
+    ghost.ariaHidden = true;
+    main.append(ghost);
+    ghost.scrollTop = $('panel').scrollTop;
+    // Keep ids only where styles need them. The live element stays first in the document.
+    for (const el of ghost.querySelectorAll('[id]')) if (!el.closest('#tray')) el.removeAttribute('id');
+    ghost.animate([{}, { opacity: 0, translate: '0 36px' }], { duration: 260, easing: 'ease-in' }).onfinish =
+      () => ghost.remove();
+  }
   parkMenu();
   $('panel').hidden = true;
+  $('shade').classList.remove('clear');
   $('panel').replaceChildren();
   $('shade').hidden = true;
   for (const child of main.children) child.inert = false;
@@ -1652,7 +2334,7 @@ $('panel').addEventListener('keydown', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (!$('panel').hidden) return closePanel();
+    if (!$('panel').hidden) return dismissPanel();
     say('');
     selected = [];
     draw();
@@ -1677,8 +2359,8 @@ const usage = (() => {
     'challenge started': 13,
     'challenge completed': 13,
     'hint used': 13,
-    'topic opened': 10,
-    'topic mastered': 10,
+    'topic opened': 11,
+    'topic mastered': 11,
   };
   const idPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
   let timer,
@@ -1925,8 +2607,10 @@ function useDevice() {
 function realTime() {
   if (mode) return;
   stop();
+  if (abs(Date.now() - stamp()) > 120000) dissolve();
   base = Date.now();
   offset = 0;
+  timeGoal = null;
   updateClock();
   $('live').classList.add('active');
   $('live').setAttribute('aria-pressed', 'true');
@@ -1972,9 +2656,7 @@ function locateStar() {
         ($('match' + i).onclick = () => {
           closePanel();
           stopMotion();
-          az = s.az;
-          pitch = s.alt;
-          zoom = 1.5;
+          flyTo(s.az, s.alt, 1.5);
           if (s.m > mag) mag = 6.2;
           selectStar(s);
         }),
@@ -2011,8 +2693,10 @@ function settings() {
     let p = [cities[$('city').value]?.[0] || 'Custom', +$('lat').value, +$('lon').value, +$('zone').value];
     stopMotion();
     remember('place', p);
+    dissolve();
     configure(p, $('when').value, p[1] < 0 ? 180 : 0, 32);
     mapControls();
+    if (tourPending || tour) beginTour();
   };
 }
 function layers() {
@@ -2033,7 +2717,7 @@ function layers() {
     }
   };
 }
-function updateClock() {
+function updateClock(sliding = false) {
   const t = local();
   $('moment').innerHTML =
     t.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) +
@@ -2042,7 +2726,7 @@ function updateClock() {
     ':' +
     pad(t.getUTCMinutes()) +
     '</span>';
-  $('time').value = offset;
+  if (!sliding) $('time').value = offset;
   $('time').setAttribute('aria-valuetext', $('moment').textContent);
   coords();
   readStar();
@@ -2055,7 +2739,6 @@ function stop() {
     $('live').setAttribute('aria-pressed', 'false');
   }
   if (playing) {
-    clearInterval(playing);
     playing = 0;
     if ($('play')) {
       $('play').innerHTML = icon('play');
@@ -2096,8 +2779,8 @@ function mapControls() {
   $('time').oninput = (e) => {
     stopMotion();
     stop();
-    offset = +e.target.value;
-    updateClock();
+    timeGoal = +e.target.value;
+    draw();
   };
   $('play').onclick = () => {
     stopMotion();
@@ -2105,17 +2788,13 @@ function mapControls() {
     if (offset >= 360) offset = -360;
     $('play').innerHTML = icon('pause');
     $('play').setAttribute('aria-label', 'Pause time lapse');
-    playing = setInterval(() => {
-      offset += 5;
-      updateClock();
-      if (offset >= 360) stop();
-    }, 100);
+    timeGoal = null;
+    playing = 1;
   };
   $('reset').onclick = () => {
     stop();
-    offset = 0;
+    timeGoal = 0;
     restore();
-    updateClock();
   };
   updateClock();
 }
@@ -2204,15 +2883,15 @@ const challenges = [
     'Trace the seven stars with your finger.',
     'Start at Alkaid, the tip of the handle. Follow the curve to the four stars of the bowl.',
     bowl,
-    'You lit the Big Dipper. The outer edge of its bowl points north.',
+    'Seven bright stars, two and a half fists long. The Little Dipper is smaller and mostly faint.',
   ],
   [
     'Celestial navigation',
     'Find the North Star',
-    'Follow Merak through Dubhe. Tap the star about five more gaps beyond Dubhe.',
-    'Look at the end of the gold line. Polaris is moderately bright, even though it marks north.',
+    'Start at Merak, on the floor of the bowl. Go through Dubhe, on the lip. Tap the star about five more gaps along.',
+    'Use the two bowl stars farthest from the handle and leave through the open top. Polaris is only as bright as they are.',
     [11767],
-    'Polaris barely moves as Earth turns. Its height in degrees roughly matches your northern latitude.',
+    'Polaris is also the tip of the Little Dipper’s handle. Its height in degrees roughly matches your northern latitude.',
   ],
   [
     'Celestial navigation',
@@ -2233,10 +2912,10 @@ const challenges = [
   [
     'Star hopping',
     'Chase the Dog Star',
-    'Follow the belt from Mintaka through Alnitak. Tap the brilliant star beyond.',
-    'Look for the brightest point on that side of Orion. Sirius is in Canis Major.',
+    'Leave the belt from its lower end, the star Alnitak. Outside, stack two fists at arm’s length from there.',
+    'Keep going down and to the left to the brightest star around. The upper end leads to orange Aldebaran.',
     [32349],
-    'You found Sirius, the brightest star in our night sky. Its light can flash colors near the horizon.',
+    'Sirius is white and the brightest star in our night sky. If you reach an orange star outside, go back and leave from the other end.',
   ],
   [
     'Southern skies',
@@ -2249,7 +2928,7 @@ const challenges = [
   [
     'Celestial navigation',
     'Find the invisible pole',
-    'Go from Gacrux through Acrux, then about 4½ more cross lengths. Tap that empty patch of sky.',
+    'Start at orange Gacrux. Go through Acrux, the brightest, then 4½ more cross lengths. Tap that empty patch.',
     'Aim for the end of the guide. The cross gives an estimate, so a small miss is fine.',
     [-2],
     'You found the south celestial pole. The sky turns around this point.',
@@ -2325,14 +3004,14 @@ function alpine(g, random) {
   ]);
   g.fillRect(0, 0, W, H);
   glow(g, 0.61 * W, lake, W * 0.34, '#ffd989', 0.35);
-  nebula(g, random);
+  const specks = dust.getContext('2d');
+  nebula(g, random, specks);
   for (let i = 0; i < (W * lake) / 240; i++) {
     const x = random() * W,
       y = random() * lake * 0.9;
-    g.globalAlpha = random() * 0.76;
-    sparkle(g, x, y, random() ** 4 * 1.04 + 0.26, white, false);
+    specks.globalAlpha = random() * 0.76;
+    sparkle(specks, x, y, random() ** 4 * 1.04 + 0.26, white, false);
   }
-  g.globalAlpha = 1;
   // Midpoint displacement gives each ridge its own fractured skyline.
   const extent = min(lake * 0.32, W * 0.37);
   function ridge(points, tint, snow, roughness) {
@@ -2508,7 +3187,7 @@ function alpine(g, random) {
   g.fillRect(0, lake - extent * 0.17, W, H);
 }
 
-function nebula(g, r) {
+function nebula(g, r, specks) {
   let glowColor = mix(cyan, violet, 0.25);
   for (let i = 0; i < 180; i++) {
     let x = r() * W,
@@ -2518,10 +3197,10 @@ function nebula(g, r) {
   for (let i = 0; i < Math.floor((W * H) / 64); i++) {
     let x = r() * W,
       y = H * (0.55 - (0.51 * x) / W + (r() + r() + r() - 1.5) * 0.24);
-    g.globalAlpha = r() * 0.52;
-    dot(g, x, y, r() * 0.8, white);
+    specks.globalAlpha = r() * 0.52;
+    dot(specks, x, y, r() * 0.8, white);
   }
-  g.globalAlpha = 1;
+  specks.globalAlpha = 1;
 }
 function questHorizon() {
   return H * (H < 620 ? 0.54 : 0.58);
@@ -2547,6 +3226,10 @@ function frameSky() {
     cy = top + height * 0.45;
     F = min(F, (height * 0.87) / (D * (level === 2 ? 44 : 36)));
   }
+  if (move?.from?.F) {
+    F = move.from.F * (F / move.from.F) ** move.done;
+    cy = move.from.cy + (cy - move.from.cy) * move.done;
+  }
 }
 // Negative ids refer to the north horizon, southern pole and south horizon.
 function scenePoint(id) {
@@ -2558,15 +3241,74 @@ function caption(id, name, dx = 0, dy = -24) {
   const [x, y] = scenePoint(id);
   label(limit(x + dx, 42, W - 42), y + dy, name, mix(white, amber, 0.44), '600 13px');
 }
-function ray(a, b, lit = true) {
+function ray(a, b, lit = true, reach = 1) {
+  const from = scenePoint(a),
+    to = scenePoint(b).map((v, i) => from[i] + (v - from[i]) * reach);
   line(
     ctx,
-    [scenePoint(a), scenePoint(b)],
+    [from, to],
     lit ? mix(amber, white, 0.47) : mix(cyan, white, 0.66),
     lit ? 2.2 : 1.5,
     lit ? [] : [3, 6],
   );
 }
+// A shooting star that shows which way to look. It crosses once, `age` seconds after launch.
+function shootingStar(path, age) {
+  if (reduce || age < 0 || age > 2.2) return;
+  const lengths = path.slice(1).map((p, i) => hypot(p[0] - path[i][0], p[1] - path[i][1])),
+    total = lengths.reduce((a, b) => a + b, 0);
+  const at = (k) => {
+    let d = limit(k, 0, 1) * total,
+      i = 0;
+    while (i < lengths.length - 1 && d > lengths[i]) d -= lengths[i++];
+    return path[i].map((v, j) => v + (path[i + 1][j] - v) * (d / (lengths[i] || 1)));
+  };
+  // The tail keeps moving after the head lands, so the streak closes up on the target.
+  const tail = 0.5,
+    head = ease(limit(age / 1.5, 0, 1)) * (1 + tail),
+    steps = 36,
+    gold = mix(amber, white, 0.45);
+  for (let i = steps; i > 0; i--) {
+    const k = head - (tail * i) / steps,
+      next = k + tail / steps;
+    if (next <= 0 || k >= 1) continue;
+    const near = 1 - i / steps;
+    ctx.globalAlpha = near ** 1.6;
+    line(ctx, [at(k), at(next)], gold, 0.6 + 3.4 * near);
+  }
+  if (head > 0 && head < 1) {
+    ctx.globalAlpha = limit(head * 14, 0, 1);
+    glow(ctx, ...at(head), 24, amber, 0.9);
+    sparkle(ctx, ...at(head), 4.6, white, true);
+  }
+  const burst = limit((age - 0.85) / 1.2, 0, 1);
+  if (burst > 0 && burst < 1) {
+    ctx.globalAlpha = (1 - burst) ** 2;
+    glow(ctx, ...at(1), 48, amber, 0.8);
+    ring(...at(1), 10 + 30 * burst, amber);
+  }
+  ctx.globalAlpha = 1;
+}
+// Seconds since the hint was asked for, and how strongly its marks still show.
+let hintAt = null,
+  hintRoute = [];
+const hintAge = () => (beat - (hintAt ??= beat)) / 1000;
+const hintGlow = () => (!hint || victory ? 0 : reduce ? 1 : limit((hintAge() - 0.7) * 3, 0, 1) * limit((4.5 - hintAge()) / 1.2, 0, 1));
+function hintRay(a, b) {
+  ctx.globalAlpha = victory ? 1 : hintGlow();
+  if (ctx.globalAlpha) ray(a, b, false);
+  ctx.globalAlpha = 1;
+}
+function hintPath(ids) {
+  if (level === 1) return [53910, 54061, ...ids];
+  if (level === 6) return [cross[0], cross[1], ...ids];
+  if (level === 2 || level === 7) return [level === 2 ? 11767 : -2, ...ids];
+  if (level === 4) return [25930, 26727, ...ids];
+  // Carry on from the last star that was lit.
+  return [...ids.filter((id) => found.has(id)).slice(-1), ...ids.filter((id) => !found.has(id))];
+}
+const foundAt = new Map(),
+  litFor = (id) => (reduce ? 1 : ease((beat - (foundAt.get(id) ?? -1e6)) / 600));
 function drawQuest() {
   const ids = challenges[level][4],
     gold = mix(amber, white, 0.42),
@@ -2574,20 +3316,37 @@ function drawQuest() {
   if (level === 0 || level === 1) {
     let path = [...bowl, 59774];
     for (let i = 1; i < path.length; i++)
-      ray(path[i - 1], path[i], level === 1 || (found.has(path[i - 1]) && found.has(path[i])));
+      if (level === 1) ray(path[i - 1], path[i]);
+      else {
+        const [a, b] = [path[i - 1], path[i]],
+          both = found.has(a) && found.has(b);
+        ray(a, b, false);
+        // Grow from the star that was lit first.
+        if (both)
+          (foundAt.get(a) ?? 0) <= (foundAt.get(b) ?? 0)
+            ? ray(a, b, true, litFor(b))
+            : ray(b, a, true, litFor(a));
+      }
+  }
+  if (level === 1 && victory) {
+    const parts = patterns[1][1];
+    for (let i = 1; i < parts.length; i++) ray(parts[i - 1], parts[i], false, litFor(11767));
+    ctx.globalAlpha = litFor(11767);
+    caption(72607, 'Little Dipper', 0, -22);
+    ctx.globalAlpha = 1;
   }
   if (level === 1 || level === 6) {
     let [a, b] = level === 1 ? [53910, 54061] : cross;
     ray(a, b);
     caption(a, star(a).name, 0, 20);
     caption(b, star(b).name, 0, -20);
-    if (hint || victory) ray(b, ids[0], false);
+    hintRay(b, ids[0]);
   }
   if (level === 2 || level === 7) {
     let id = level === 2 ? 11767 : -2;
     caption(id, level === 2 ? 'Polaris' : 'South pole');
     ring(...scenePoint(id), 10);
-    if (hint || victory) ray(id, ids[0], false);
+    hintRay(id, ids[0]);
     let y = questHorizon();
     line(
       ctx,
@@ -2617,9 +3376,13 @@ function drawQuest() {
     if (level === 4) {
       ray(25930, 26311);
       ray(26311, 26727);
-      caption(25930, 'Mintaka', 19, -21);
+      caption(25930, 'Mintaka', 24, -19);
       caption(26727, 'Alnitak', -20, 21);
-      if (hint || victory) ray(26727, 32349, false);
+      if (H > 480) {
+        caption(27989, 'Betelgeuse');
+        caption(24436, 'Rigel', 0, 21);
+      }
+      hintRay(26727, 32349);
     }
   }
   if (level === 5 || level === 6) {
@@ -2635,20 +3398,24 @@ function drawQuest() {
       [x, y] = scenePoint(id),
       lit = found.has(id),
       pulse = reduce ? 0.5 : 0.5 + 0.5 * sin(beat * 0.003 - i * 0.65),
-      start = level === 0 && !found.size && i === 0,
-      mark = start || (hint && !lit) || focusIndex === i;
+      shown = lit || focusIndex === i ? 1 : hintGlow(),
+      mark = (shown > 0 && !lit) || focusIndex === i;
     if (!lit && !mark && [1, 2, 3, 4, 6, 7].includes(level)) continue;
     let col = lit || mark ? amber : glint;
+    const faint = [1, 2, 3, 4, 6, 7].includes(level) ? shown : 1;
+    ctx.globalAlpha = faint;
     glow(ctx, x, y, lit ? 42 : 25 + pulse * 10, col, lit ? 0.54 : 0.3);
-    if (id > 0 || lit) sparkle(ctx, x, y, lit ? 4.8 : 3.6, col, true);
-    ctx.globalAlpha = lit || mark ? 1 : 0.35 + pulse * 0.36;
-    if (level !== 0 || mark) ring(x, y, lit ? 11 : mark ? 16 + pulse * 5 : 10 + pulse * 3, col);
-    if (start) {
-      ctx.globalAlpha = 0.4 * (1 - pulse);
-      ring(x, y, 24 + 10 * pulse, col);
+    if (lit && litFor(id) < 1) {
+      const k = litFor(id);
+      ctx.globalAlpha = 1 - k;
+      ring(x, y, 11 + 46 * k, amber);
+      glow(ctx, x, y, 80, amber, 0.5);
       ctx.globalAlpha = 1;
-      label(x, y + 39, 'START', col, 'bold 11px');
     }
+    ctx.globalAlpha = faint;
+    if (id > 0 || lit) sparkle(ctx, x, y, lit ? 4.8 : 3.6, col, true);
+    ctx.globalAlpha = lit || mark ? shown : 0.35 + pulse * 0.36;
+    if (level !== 0 || mark) ring(x, y, lit ? 11 : mark ? 16 + pulse * 5 : 10 + pulse * 3, col);
     ctx.globalAlpha = 1;
     if (
       (level === 0 || level === 5) &&
@@ -2662,6 +3429,11 @@ function drawQuest() {
         0,
         level === 0 ? [26, -25, 27, -26, 27, 27, -25][i] : [-25, 27, -25, 25][i],
       );
+  }
+  if (hint && !victory) {
+    // Keep the route it set off on, even if a star is tapped while it flies.
+    if (hintAge() === 0) hintRoute = hintPath(ids);
+    shootingStar(hintRoute.map(scenePoint), hintAge());
   }
 }
 function gameTap(x, y, moving = false) {
@@ -2691,6 +3463,7 @@ function gameTap(x, y, moving = false) {
   }
   if (found.has(id)) return;
   found.add(id);
+  foundAt.set(id, performance.now());
   focusIndex = -1;
   message = '';
   tone(found.size - 1);
@@ -2746,14 +3519,13 @@ function mission() {
   let flash = mode === 2,
     task = challenges[level],
     active = hint && !victory;
-  $('hint').hidden = victory || finished;
-  $('hint').setAttribute('aria-pressed', active);
+  $('hint').hidden = victory || finished || (flash && hint);
   $('skyList').hidden = flash || victory;
   $('points').setAttribute(
     'aria-label',
     'Open sky journal, ' + won.size + ' of ' + names.length + ' discoveries',
   );
-  $('hint').innerHTML = icon('hint') + (hint ? 'Hide hint' : 'Hint');
+  $('hint').innerHTML = icon('hint') + 'Hint';
   let title = victory
     ? flash
       ? films[order[film]][0]
@@ -2812,6 +3584,9 @@ function mission() {
       'Your journal holds the patterns and field tips you’ve learned. Take the live controls for your own sky.';
     extras = '<div class="row">' + btn('again', 'Play again') + btn('openMap', 'Explore sky') + '</div>';
   }
+  const scene = [mode, level, victory, finished].join();
+  $('mission').classList.toggle('enter', $('mission').dataset.scene !== scene);
+  $('mission').dataset.scene = scene;
   $('mission').classList.toggle('hero', level === 0 && !victory);
   $('mission').classList.toggle('choices', flash && !victory);
   $('aim').hidden = flash || finished;
@@ -2849,19 +3624,35 @@ function mission() {
 }
 function loop(t) {
   anim = requestAnimationFrame(loop);
-  if (!mode || !$('panel').hidden || t - lastPaint < (mode === 2 ? 32 : 48)) return;
+  const dt = min(0.1, max(0, t - lastStep) / 1000),
+    open = !$('panel').hidden;
+  lastStep = t;
+  if (!W) return;
+  stepTime(dt);
+  const moving = stepCamera(dt);
+  sinceFrame += dt;
+  // Redraw at full rate while anything moves, and slowly for the twinkle alone.
+  const idle = reduce || open ? Infinity : mode ? 0 : 45;
+  if (!dirty && !moving && !restless && t - lastPaint < idle) return;
+  dirty = false;
   lastPaint = t;
   beat = t;
-  if (until && t > until && !victory) {
+  if (!open && until && t > until && !victory) {
     message = '';
     until = 0;
     mission();
   }
   if (mode === 2 && !reduce) filmTime = t - begin;
-  if (!reduce && !victory) draw();
+  render(sinceFrame);
+  sinceFrame = 0;
 }
+let lastStep = 0,
+  sinceFrame = 0;
 function setMode(m) {
+  endTour();
   stopMotion();
+  tags.clear();
+  $('tonight').hidden = !!m;
   $('bearing').hidden = !!m;
   $('aim').hidden = false;
   $('pointMenu').hidden = true;
@@ -2886,6 +3677,10 @@ function setMode(m) {
 }
 function loadQuest(n) {
   usage.track('challenge started', n + 1);
+  // Neighboring lessons share a sky, so turn toward the next one. Otherwise cross-fade.
+  const last = { mode, zone: zones[level], az, pitch, F, cy },
+    turn = mode === 1 && n < 8 && n !== level && zones[n] === last.zone && !reduce;
+  if (!turn) dissolve();
   drag = null;
   if (tracking) stopMotion();
   if (!mode) cacheMap = { place, base, offset, az, pitch, zoom, home, labels, lines, mag, grid, measure };
@@ -2930,14 +3725,18 @@ function loadQuest(n) {
   mag = n >= 8 ? 4.6 : 6.2;
   grid = lines = labels = false;
   $('status').innerHTML = icon('pin') + city[0] + ' · ' + date.slice(11);
+  if (turn) {
+    const to = [az, pitch];
+    [az, pitch] = [last.az, last.pitch];
+    flyTo(...to, 1, 2, { F: last.F, cy: last.cy });
+  }
   mission();
   draw();
-  if (n > 0 && !reduce)
-    c.animate([{ opacity: 0.52 }, { opacity: 1 }], { duration: 520, easing: 'ease-out' });
 }
 function exploreSky() {
   if (!mode) return;
   usage.track('sky opened');
+  dissolve();
   setMode(0);
   victory = false;
   if (cacheMap) {
@@ -3050,7 +3849,7 @@ const topics = [
   [
     'Find north with Polaris',
     'Turn two stars into a compass.',
-    'In the Northern Hemisphere, find the outer wall of the Big Dipper’s bowl, opposite the handle. Start at Merak and go through Dubhe. Continue roughly five more gaps to Polaris, at the end of the Little Dipper’s handle.',
+    'Find the two bowl stars of the Big Dipper farthest from its handle. Start at Merak, on the floor of the bowl. Go through Dubhe, on the lip, so you leave through the open top. Keep going for about five more of the same gap, or three fists, to Polaris. If you leave through the floor instead, you end up in Leo.',
     'Polaris sits close to the north celestial pole. Drop straight down from it to a level horizon for an estimate of true north. Facing north, east is on your right. The height of Polaris roughly equals your northern latitude.',
     'Try the pointer exercise, then mark the horizon. If the Dipper is hidden, check the time and location. Polaris sits very low near the equator and is generally unavailable south of it.',
     'Polaris stands four fists above the horizon. Where might you be?',
@@ -3062,20 +3861,20 @@ const topics = [
   [
     'Hop from Orion to Sirius',
     'Use a short row of stars to find a distant target.',
-    'Look for three close, nearly evenly spaced stars in a straight line. They form Orion’s Belt. Betelgeuse looks warmer than blue-white Rigel on the opposite side. The whole figure can look upside down depending on your location.',
-    'Follow the belt from Mintaka through Alnilam and Alnitak. Continue the line to brilliant Sirius. This technique is called star hopping. Confirm the shape and the spacing before trusting a match.',
-    'Trace the belt, then look for Sirius. Under a clear, dark sky, inspect the shorter sword hanging from the belt for the faint mist of the Orion Nebula.',
-    'What stays useful when Orion looks tilted?',
-    ['Its position on the left', 'The spacing of the belt stars', 'Its height above the horizon'],
-    1,
-    'Relative spacing survives a change in orientation. Left, right and height can change.',
-    3,
+    'Find the belt first. It’s three equally bright stars in a short, straight row that two fingers at arm’s length can cover.',
+    siriusGuide,
+    'Nothing bright where Sirius should be? Orion rises first. If the belt has only just come up in the east, Sirius may still be below the horizon. From most of the northern hemisphere it follows about two hours later. Check for trees and rooftops too.',
+    'You follow the belt and land on a bright orange star. What now?',
+    ['Go back and leave from the other end', 'Keep going past it', 'Stop, that’s Sirius'],
+    0,
+    'The orange star is Aldebaran, about as far off the other end of the belt. Sirius is white and much brighter.',
+    4,
   ],
   [
     'Find south with the Cross',
     'Locate a pole with no bright star to mark it.',
-    'In southern skies, look for a compact cross near the two bright Pointers, Alpha and Beta Centauri. Use the Pointers to check you have the right cross. Identify reddish Gacrux and brighter Acrux at opposite ends of the long axis.',
-    'Go from Gacrux through Acrux and extend that line about 4½ more cross lengths. This gives a rough position of the south celestial pole. Drop vertically to the horizon to estimate true south. East is now on your left.',
+    'In southern skies, look for a compact cross near the two bright Pointers, Alpha and Beta Centauri. No Pointers beside it means you have the False Cross, which is larger and dimmer. Gacrux, at one end of the long axis, looks orange. Acrux, at the other end, is the brightest of the four.',
+    'Start at orange Gacrux, go through Acrux and extend that line about 4½ more cross lengths. This gives a rough position of the south celestial pole. Drop vertically to the horizon to estimate true south. East is now on your left.',
     'Practice on the Sydney sky. Near the equator both celestial poles are close to the horizon, where haze and terrain can hide them. Cross-check your direction with a reliable compass.',
     'Which way do you extend the long axis?',
     ['Acrux through Gacrux', 'Across the short bar', 'Gacrux through Acrux'],
@@ -3123,7 +3922,22 @@ const topics = [
     'Recording the viewing conditions and geometry makes the observation repeatable.',
     'journal',
   ],
+  [
+    'Tell the two Dippers apart',
+    'Check the size, then count the easy stars.',
+    'The Big Dipper is about two and a half fists long at arm’s length, and all seven of its stars are easy to see. The Little Dipper is shorter than two fists. Only three of its stars are easy: Polaris at the tip of the handle and two at the far end of the bowl. From a town the four in between often vanish.',
+    'The surest test uses both. In the Big Dipper, the two bowl stars farthest from the handle point to a lone star of about the same brightness. That star is Polaris, and the Little Dipper hangs from it. If you see a tiny, misty dipper that your thumb can cover, that’s the Pleiades cluster.',
+    'Find the Big Dipper first, then use it to reach the Little one. Their bowls open toward each other, so when one is upright the other looks upside down.',
+    'You can see all seven stars of a dipper from a city street. Which one is it?',
+    ['The Little Dipper', 'The Big Dipper', 'You can’t tell'],
+    1,
+    'City light hides the middle of the Little Dipper, so a complete shape means the Big one.',
+    1,
+  ],
 ];
+// The order shown. Saved progress uses each topic's position in the list above.
+const topicOrder = [0, 1, 2, 3, 10, 4, 5, 6, 7, 8, 9],
+  figures = { 4: 'dippers', 5: 'belt', 6: 'cross', 10: 'dippers' };
 const mastered = new Set(recall('mastered', []));
 const checklist = [
   'Check offline access and set the sky',
@@ -3141,7 +3955,9 @@ function guide() {
   const canList = (!victory && mode === 1) || !mode;
   panel(
     'Beginner’s guide',
-    '<p>Start with the dark, then learn to read the sky. Open any topic, try it outdoors or in the game, and answer its field question to log your progress.</p>' +
+    '<div class="notice"><b>Want to find them for real?</b><p>The tour picks what’s up from where you are and leads you there one star at a time.</p>' +
+      btn('toTour', 'Start tonight’s tour', 'primary entry') +
+      '</div><p>Start with the dark, then learn to read the sky. Open any topic, try it outdoors or in the game, and answer its field question to log your progress.</p>' +
       '<div class="row spread"><b id="courseCount"></b>' +
       btn('night', icon('moon') + (red ? 'Restore color' : 'Red light')) +
       '</div>' +
@@ -3151,9 +3967,10 @@ function guide() {
       (canList
         ? btn('listAction', mode ? 'Choose targets from a list' : 'Browse visible stars', 'entry')
         : '') +
-      topics
+      topicOrder
+        .map((i) => [topics[i], i])
         .map(
-          ([title, intro, a, b, field, q, answers, key, why, action], i) =>
+          ([[title, intro, a, b, field, q, answers, key, why, action], i]) =>
             '<details class="topic" id="topic' +
             i +
             '"><summary><span id="badge' +
@@ -3165,10 +3982,12 @@ function guide() {
             '</summary>' +
             '<p><b>' +
             intro +
-            '</b></p><p>' +
+            '</b></p>' +
+            (figures[i] ? figure(figures[i], recall('place', null)?.[1]) : '') +
+            '<p>' +
             a +
             '</p><p>' +
-            b +
+            (typeof b === 'function' ? b() : b) +
             '</p><p class="notice">' +
             field +
             '</p>' +
@@ -3211,12 +4030,13 @@ function guide() {
         .join('') +
       btn('toNotes', 'Write an observing note', 'entry') +
       btn('offlineHelp', 'Install & offline', 'entry') +
-      '<h3>Privacy</h3><label><input id="statistics" type="checkbox" aria-describedby="statisticsNote">Share usage statistics</label><p id="statisticsNote"></p>' +
+      '<p>The star-finding tips are also <a href="./guide/">a web page you can share</a>.</p><h3>Privacy</h3><label><input id="statistics" type="checkbox" aria-describedby="statisticsNote">Share usage statistics</label><p id="statisticsNote"></p>' +
       $('notes').innerHTML,
   );
   usage.controls();
   updateProgress();
   if (canList) $('listAction').onclick = skyList;
+  $('toTour').onclick = startTour;
   $('toNotes').onclick = journal;
   $('offlineHelp').onclick = installPanel;
   $('night').onclick = () => {
@@ -3274,7 +4094,6 @@ Object.assign(paths, {
 let tracking = false,
   pose = null,
   latest = null,
-  motionFrame = 0,
   motionTimeout,
   alignmentTimer,
   compassOffset = null,
@@ -3319,96 +4138,93 @@ function pointing() {
 function heading(v) {
   return wrap(atan2(v[0], v[1]) / D);
 }
-function motionProjection(a, b) {
-  const h = b * D,
-    t = a * D,
-    v = [cos(h) * sin(t), cos(h) * cos(t), sin(h)];
-  const denominator = 1 + dot3(pose.forward, v);
-  if (denominator < 0.000001) return [-1e6, -1e6];
-  const f = (2 * F) / denominator;
+function projectVector(v) {
+  const f = (2 * F) / max(0.003, 1 + dot3(pose.forward, v));
   return [W / 2 + dot3(pose.right, v) * f, cy - dot3(pose.up, v) * f];
 }
-function drawMotionSky() {
-  horizon = Array(W + 1).fill(H + 1);
-  const x = pose.right[2] * F,
-    y = -pose.up[2] * F;
-  const sky = ctx.createLinearGradient(W / 2 - x, cy - y, W / 2 + x, cy + y);
-  sky.addColorStop(0, '#060918');
-  sky.addColorStop(0.5, '#182d50');
-  sky.addColorStop(1, '#040919');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
-  const points = [];
-  for (let i = 0; i <= 360; i += 2) {
-    let p = project(i, 0);
-    if (points.length && hypot(p[0] - points.at(-1)[0], p[1] - points.at(-1)[1]) > F * 0.3) {
-      line(ctx, points, amber, 1);
-      points.length = 0;
-    }
-    points.push(p);
-    if (i % 90 === 0 && i !== 360) label(...project(i, -3), directions[i / 45], amber, 'bold 14px');
-  }
-  line(ctx, points, amber, 1);
+function horizonVector(a, b) {
+  const h = b * D,
+    t = a * D;
+  return [cos(h) * sin(t), cos(h) * cos(t), sin(h)];
 }
+function motionProjection(a, b) {
+  return projectVector(horizonVector(a, b));
+}
+function levelAxes(a, b) {
+  const forward = horizonVector(a, b),
+    right = [cos(a * D), -sin(a * D), 0];
+  return { forward, right, up: cross3(right, forward) };
+}
+// Views blend as quaternions, so crossing north or the zenith never spins the map.
+function toQuaternion({ right: r, forward: f, up: u }) {
+  const root = (x) => 2 * Math.sqrt(max(0, 1 + x));
+  let s;
+  if (r[0] + f[1] + u[2] > 0) {
+    s = root(r[0] + f[1] + u[2]);
+    return [s / 4, (f[2] - u[1]) / s, (u[0] - r[2]) / s, (r[1] - f[0]) / s];
+  }
+  if (r[0] > f[1] && r[0] > u[2]) {
+    s = root(r[0] - f[1] - u[2]);
+    return [(f[2] - u[1]) / s, s / 4, (f[0] + r[1]) / s, (u[0] + r[2]) / s];
+  }
+  if (f[1] > u[2]) {
+    s = root(f[1] - r[0] - u[2]);
+    return [(u[0] - r[2]) / s, (f[0] + r[1]) / s, s / 4, (u[1] + f[2]) / s];
+  }
+  s = root(u[2] - r[0] - f[1]);
+  return [(r[1] - f[0]) / s, (u[0] + r[2]) / s, (u[1] + f[2]) / s, s / 4];
+}
+function turnAxes(from, to, k) {
+  const a = toQuaternion(from),
+    b = toQuaternion(to),
+    side = a.reduce((sum, v, i) => sum + v * b[i], 0) < 0 ? -1 : 1,
+    [w, x, y, z] = unit(a.map((v, i) => v + (side * b[i] - v) * k));
+  return {
+    right: [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)],
+    forward: [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)],
+    up: [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)],
+  };
+}
+let shownAz = 0,
+  shownPitch = 0;
 function updateBearing() {
-  const direction = (Math.round(az) % 360) + '° ' + directions[Math.round(az / 45) % 8];
+  // A small dead zone stops the numbers flickering between two values.
+  if (abs(delta(az - shownAz)) > 0.7) shownAz = az;
+  if (abs(pitch - shownPitch) > 0.7) shownPitch = pitch;
+  const top = Math.round(cy) + 'px';
+  if ($('reticle').style.top !== top) $('reticle').style.top = top;
+  const direction = (Math.round(shownAz) % 360) + '° ' + directions[Math.round(shownAz / 45) % 8];
   const info = tracking
     ? pitch < -5
       ? 'Lift your phone toward the sky'
       : (source === 'relative' ? 'Aligned by hand' : 'Compass estimate') + ' · ' + place[0]
     : place[0] + ' · ' + $('moment').textContent;
   const html =
-    direction + ' &nbsp; / &nbsp; ' + Math.round(pitch) + '° altitude<small>' + info + '</small>';
+    direction + ' &nbsp; / &nbsp; ' + Math.round(shownPitch) + '° altitude<small>' + info + '</small>';
   if ($('bearing').innerHTML !== html) $('bearing').innerHTML = html;
-}
-function renderPose() {
-  motionFrame = 0;
-  if (!latest || !tracking || document.hidden) return;
-  const next = pointing();
-  // Blend vectors instead of angles so crossing north doesn't spin the map.
-  if (
-    pose &&
-    dot3(pose.forward, next.forward) > 0.4 &&
-    dot3(pose.right, next.right) > 0.4 &&
-    (dot3(pose.forward, next.forward) < 0.999999 || dot3(pose.right, next.right) < 0.999999)
-  ) {
-    const blend = (v, w) => unit(v.map((k, i) => 0.54 * k + 0.46 * w[i]));
-    const forward = blend(pose.forward, next.forward);
-    const up = unit(cross3(blend(pose.right, next.right), forward));
-    pose = { forward, up, right: cross3(forward, up) };
-    motionFrame = requestAnimationFrame(renderPose);
-  } else pose = next;
-  pitch = asin(limit(pose.forward[2], -1, 1)) / D;
-  if (abs(pitch) < 89.95) az = heading(pose.forward);
-  draw();
-}
-function requestPose() {
-  if (!motionFrame && tracking) motionFrame = requestAnimationFrame(renderPose);
 }
 function motionControls() {
   $('aim').innerHTML = tracking ? icon('pause') + 'Pause motion' : icon('phone') + 'Point at sky';
   main.classList.toggle('tracking', tracking);
   $('realign').hidden = $('reticle').hidden = !tracking;
+  if (tour) tourCard();
 }
 function stopMotion() {
   motionRequest++;
+  if (tracking) settling = !reduce;
   clearTimeout(motionTimeout);
   clearTimeout(alignmentTimer);
   alignmentTimer = 0;
-  cancelAnimationFrame(motionFrame);
-  motionFrame = 0;
   window.removeEventListener('deviceorientationabsolute', orientationReading);
   window.removeEventListener('deviceorientation', orientationReading);
-  window.removeEventListener('orientationchange', requestPose);
-  window.screen.orientation?.removeEventListener?.('change', requestPose);
   if (tracking) {
     pitch = limit(pitch, 0, 90);
-    cached = '';
     stop();
   }
-  $('targetName').textContent = '';
+  aimed = null;
+  draw();
   tracking = aligning = false;
-  pose = latest = compassOffset = null;
+  latest = compassOffset = null;
   source = '';
   northCorrection = 0;
   motionControls();
@@ -3417,14 +4233,16 @@ function activateMotion() {
   if (!tracking) {
     tracking = true;
     motionControls();
-    zoom = 1.95;
-    pose = pointing();
+    settling = false;
+    chase({ zoom: 1.7 }, 0.45);
     realTime();
   }
   aligning = false;
+  const next = tourPending;
   closePanel();
   say('');
-  renderPose();
+  if (next) beginTour(next.from);
+
 }
 function alignNorth() {
   aligning = true;
@@ -3442,8 +4260,6 @@ function alignNorth() {
       return;
     }
     northCorrection += heading(v);
-    pose = null;
-    cancelAnimationFrame(motionFrame);
     activateMotion();
   };
 }
@@ -3470,7 +4286,7 @@ function orientationReading(e) {
   }
   latest = { alpha, beta: e.beta, gamma: e.gamma };
   clearTimeout(motionTimeout);
-  if (tracking) return requestPose();
+  if (tracking) return;
   if (source === 'relative') {
     if (!alignmentTimer && !aligning) alignmentTimer = setTimeout(alignNorth, 550);
     return;
@@ -3480,6 +4296,7 @@ function orientationReading(e) {
   activateMotion();
 }
 function motionHelp(reason) {
+  const forTour = tourPending;
   stopMotion();
   panel(
     'Explore by touch',
@@ -3493,6 +4310,7 @@ function motionHelp(reason) {
   $('manual').onclick = () => {
     closePanel();
     exploreSky();
+    if (forTour) beginTour(forTour.from);
   };
   $('pickSite').onclick = () => {
     exploreSky();
@@ -3500,6 +4318,7 @@ function motionHelp(reason) {
   };
 }
 function startMotion() {
+  tourPending = null;
   if (!window.DeviceOrientationEvent || !window.isSecureContext)
     return motionHelp('Open Nightsky directly in a secure browser on a phone with motion sensors.');
   const saved = recall('place', null);
@@ -3518,6 +4337,21 @@ function startMotion() {
   $('enableMotion').onclick = () => connectMotion(null);
   if (saved) $('savedMotion').onclick = () => connectMotion(saved);
 }
+async function currentSite() {
+  try {
+    const { coords } = await new Promise((ok, fail) =>
+      navigator.geolocation.getCurrentPosition(ok, fail, { timeout: 10000, maximumAge: 300000 }),
+    );
+    return [
+      'My location',
+      limit(coords.latitude, -89.99, 89.99),
+      coords.longitude,
+      -new Date().getTimezoneOffset() / 60,
+    ];
+  } catch {
+    return null;
+  }
+}
 async function connectMotion(site) {
   const request = ++motionRequest;
   try {
@@ -3534,17 +4368,8 @@ async function connectMotion(site) {
   if (request !== motionRequest) return;
   if (!site) {
     $('motionStatus').textContent = 'Finding your location…';
-    try {
-      const { coords } = await new Promise((ok, fail) =>
-        navigator.geolocation.getCurrentPosition(ok, fail, { timeout: 10000, maximumAge: 300000 }),
-      );
-      site = [
-        'My location',
-        limit(coords.latitude, -89.99, 89.99),
-        coords.longitude,
-        -new Date().getTimezoneOffset() / 60,
-      ];
-    } catch {
+    site = (await currentSite()) || recall('place', null);
+    if (!site) {
       if (request === motionRequest)
         motionHelp(
           'Location is unavailable. Set a nearby city or enter coordinates, then choose Point at sky and use the saved location.',
@@ -3560,6 +4385,7 @@ async function connectMotion(site) {
   site = [name, site[1], site[2], site[3]];
   closePanel();
   exploreSky();
+  dissolve();
   configure(
     site,
     new Date(Date.now() + site[3] * 3600000).toISOString().slice(0, 16),
@@ -3578,9 +4404,8 @@ async function connectMotion(site) {
   );
   window.addEventListener('deviceorientationabsolute', orientationReading);
   window.addEventListener('deviceorientation', orientationReading);
-  window.addEventListener('orientationchange', requestPose);
-  window.screen.orientation?.addEventListener?.('change', requestPose);
 }
+$('tonight').onclick = startTour;
 $('aim').onclick = () => {
   if (tracking) {
     stopMotion();
@@ -3597,6 +4422,651 @@ document.addEventListener('visibilitychange', () => {
     draw();
   }
 });
+
+// The guided tour: what is up right now from here, in the order worth looking for it.
+// `look` says how to find it and which end to start from. `check` rules out the lookalike.
+const tourStops = [
+  {
+    key: 'dipper',
+    name: 'Big Dipper',
+    trace: patterns[0].slice(1),
+    look: () =>
+      'Seven bright stars. Three make a bent handle and four make the bowl. The whole shape is about two and a half fists long at arm’s length.',
+    check:
+      'Can you see all seven easily? Then it’s the Big one. The Little Dipper is shorter than two fists, and its middle four stars are faint.',
+  },
+  {
+    key: 'polaris',
+    after: 'dipper',
+    alone: true,
+    name: 'Polaris',
+    title: 'Dipper to Polaris',
+    path: [53910, 54061, 11767],
+    look: (way) =>
+      `Use the two bowl stars farthest from the handle. Start at Merak, on the floor of the bowl. Go through Dubhe, on the lip, and keep going ${way} for about three fists.`,
+    solo: () =>
+      `Face due north and look up ${Math.round(place[1])}°, the same as your latitude. Polaris is the brightest star in a fairly empty patch.`,
+    check: 'You should leave through the open top of the bowl. Polaris is only as bright as the Dipper’s own stars.',
+  },
+  {
+    key: 'little',
+    after: 'polaris',
+    name: 'Little Dipper',
+    trace: patterns[1].slice(1),
+    names: [11767, 72607, 75097],
+    look: () =>
+      'Polaris is the tip of its handle. Look about a fist and a half from Polaris for two brighter stars side by side, Kochab and Pherkad. They end the bowl.',
+    check:
+      'The four stars in between are faint. In a town you may see only Polaris and that pair. If all seven are easy, you’re on the Big Dipper.',
+  },
+  {
+    key: 'arcturus',
+    after: 'dipper',
+    name: 'Arcturus',
+    title: 'Dipper to Arcturus',
+    path: [65378, 67301, 69673],
+    look: (way) =>
+      `This time start at the bowl and leave by the handle. Follow its curve past the last star, Alkaid, and carry on ${way} for three fists.`,
+    check: 'Arcturus is orange and brighter than every star in the Dipper.',
+  },
+  {
+    key: 'belt',
+    name: 'Orion’s Belt',
+    trace: patterns[3].slice(1),
+    names: [27989, 24436],
+    ids: belt,
+    look: () =>
+      'Three equally bright stars in a short, straight row. Two fingers at arm’s length cover it.' +
+      (altOf(spot(32349)) < 9 && spot(32349)[0] > 0 ? ' Sirius rises after the belt and isn’t clear of the horizon yet.' : ''),
+    check: 'Orange Betelgeuse sits about a fist to one side of the row and blue-white Rigel about a fist to the other.',
+  },
+  {
+    key: 'sirius',
+    after: 'belt',
+    name: 'Sirius',
+    title: 'Belt to Sirius',
+    path: [25930, 26727, 32349],
+    names: [27989, 24436],
+    look: (way) =>
+      `From the belt, go ${way}. Hold a fist at arm’s length against that end of the row, then stack a second fist on it. Sirius is just past the second one. ${beltRule(place[1])}`,
+    check: 'It’s white, the brightest star in the night sky, and it often twinkles hard. If you land on an orange star, go back and leave from the other end.',
+  },
+  {
+    key: 'aldebaran',
+    after: 'belt',
+    name: 'Aldebaran',
+    title: 'The other end of the belt',
+    path: [26727, 25930, 21421],
+    names: [27989, 24436],
+    look: (way) =>
+      `Now leave the belt from the other end, ${way}, for the same two fists. You reach orange Aldebaran, in a small V of stars.`,
+    check:
+      'A bit over a fist farther on is the Pleiades, a tiny misty cluster. People often take it for the Little Dipper, but your thumb covers it.',
+  },
+  {
+    key: 'cross',
+    name: 'Southern Cross',
+    trace: patterns[4].slice(1),
+    names: [61084, 60718, 71683, 68702],
+    look: () =>
+      'Four bright stars in a small kite, about as long as three fingers are wide. Two brighter stars beside it, the Pointers, aim at it.',
+    check:
+      'The False Cross nearby is half as big again and dimmer, with no Pointers beside it. No Pointers means you have the wrong cross.',
+  },
+  {
+    key: 'south',
+    after: 'cross',
+    name: 'South pole',
+    title: 'Cross to the south pole',
+    path: [61084, 60718, -2],
+    look: (way) =>
+      `Start at orange Gacrux, the top of the kite. Go through Acrux, the brightest of the four, and keep going ${way} for nearly three fists.`,
+    check: 'Nothing bright marks the spot. Drop straight down from it to the horizon and you’re facing true south.',
+  },
+  {
+    key: 'triangle',
+    name: 'Summer Triangle',
+    trace: patterns[6].slice(1),
+    names: [91262, 97649, 102098],
+    look: () => 'Three bright stars, far apart. Blue-white Vega is the brightest. Altair is over three fists away, Deneb over two.',
+    check: 'It’s huge. If your triangle fits behind one fist, keep looking.',
+  },
+  {
+    key: 'scorpius',
+    name: 'Scorpius',
+    trace: patterns[7].slice(1),
+    names: [80112, 80763, 85927],
+    look: () => 'Find bright orange Antares with a dimmer star close on each side. The tail curls away from it like a fish hook.',
+    check: 'Antares is the heart. The claws are a short row of three on the side opposite the hook.',
+  },
+  {
+    key: 'teapot',
+    name: 'Teapot',
+    trace: patterns[10].slice(1),
+    look: () => 'Eight medium-bright stars make a teapot, about a fist and a half across, just past the tail of Scorpius.',
+    check: 'On a dark night the Milky Way looks like steam rising from the spout.',
+  },
+  {
+    key: 'leo',
+    name: 'Leo',
+    trace: patterns[8].slice(1),
+    names: [49669, 57632],
+    look: () => 'Look for a backward question mark with bright Regulus as its dot. A triangle about two fists away is the tail.',
+    check: 'Start at Regulus, the brightest star in the shape, and trace the hook from there.',
+  },
+  {
+    key: 'square',
+    name: 'Great Square',
+    trace: patterns[9].slice(1),
+    look: () => 'Four medium-bright stars in a big, nearly empty square, about a fist and a half on each side.',
+    check: 'Hardly any stars show inside it. That emptiness is how you know.',
+  },
+  {
+    key: 'cassiopeia',
+    name: 'Cassiopeia',
+    trace: patterns[2].slice(1),
+    look: () => 'Five bright stars in a zigzag, a little wider than a fist. It can look like a W, an M or either on its side.',
+    check: 'It’s always on the far side of Polaris from the Big Dipper, so when one is low the other is high.',
+  },
+];
+// Which end of the belt leads to Sirius, as you see it standing outside. Checked for the whole night at each latitude.
+function beltRule(lat) {
+  if (lat >= 25) return 'From here it’s always off the lower end of the belt, or the left end when the row lies flat.';
+  if (lat <= -25) return 'From here it’s always off the upper end of the belt, or the right end when the row lies flat.';
+  return 'Near the equator the end changes as Orion crosses the sky. It’s the lower end while Orion climbs in the east and the upper end once it sinks in the west.';
+}
+// The next stretch of darkness with Sirius at least a fist above the horizon.
+function siriusTimes(site, now) {
+  const s = star(32349),
+    height = (time) => {
+      const h = (280.46061837 + 360.98564736629 * (time / 86400000 - 10957.5) + site[2] - s.ra) * D;
+      return asin(sin(site[1] * D) * sin(s.dec * D) + cos(site[1] * D) * cos(s.dec * D) * cos(h)) / D;
+    },
+    clock = (t) => new Date(now + t * 60000 + site[3] * 3600000).toISOString().slice(11, 16);
+  let from = -1;
+  for (let t = 0; t <= 2160; t += 10) {
+    const up = height(now + t * 60000) >= 10 && sunAltitude(now + t * 60000, site) < -8;
+    if (up && from < 0) {
+      if (t > 1440) break;
+      from = t;
+    }
+    if (!up && from >= 0)
+      return from
+        ? `From ${site[0] === 'Custom' ? 'your place' : site[0]}, Sirius is up in the dark between about ${clock(from)} and ${clock(t)}.`
+        : `It’s up now from ${site[0] === 'Custom' ? 'your place' : site[0]}, until about ${clock(t)}.`;
+  }
+  return `From ${site[0] === 'Custom' ? 'your place' : site[0]}, Sirius doesn’t get high enough in a dark sky over the next day.`;
+}
+function siriusGuide() {
+  const site = recall('place', null),
+    side = site
+      ? beltRule(site[1])
+      : 'In Europe, North America and most of Asia, use the lower end of the belt, or the left end when the row lies flat. In southern Australia, New Zealand, South Africa and Argentina, use the upper end, or the right end when it lies flat.';
+  return (
+    `<b>1. Pick the end.</b> ${side}</p>` +
+    '<p><b>2. Measure two fists.</b> Stretch out your arm, close one eye and hold your fist against that end, in line with the row. Stack your other fist on it. Sirius is just past the second one.</p>' +
+    '<p><b>3. Check the color.</b> Sirius is white, brighter than any other star, and often twinkles hard. If you land on an orange star, that’s Aldebaran. Go back and leave from the other end.' +
+    (site ? `</p><p><b>When to look.</b> ${siriusTimes(site, Date.now())}` : '')
+  );
+}
+const stopStars = (stop) => stop.ids || (stop.trace ? [...new Set(stop.trace.flat())] : [stop.path.at(-1)]);
+const spot = (id) => (id === -2 ? horizonVector(180, -place[1]) : star(id).e);
+const middleOf = (list) => unit([0, 1, 2].map((i) => list.reduce((sum, v) => sum + v[i], 0)));
+const angleOf = (a, b) => acos(limit(dot3(a, b), -1, 1)) / D;
+const altOf = (v) => asin(limit(v[2], -1, 1)) / D;
+const stopSpot = (stop) => middleOf(stopStars(stop).map(spot));
+// Altitude some minutes from now, without moving the chart.
+function altitudeLater(s, minutes) {
+  const h = (lst() + minutes * 0.2506845 - s.ra) * D,
+    a = place[1] * D;
+  return asin(limit(sin(a) * s.v + cos(a) * s.u * cos(h), -1, 1)) / D;
+}
+function minutesLeft(stop) {
+  const ids = stopStars(stop).filter((id) => id > 0);
+  for (let t = 0; t <= 360; t += 10) if (ids.some((id) => altitudeLater(star(id), t) < 10)) return t;
+  return Infinity;
+}
+function sunAltitude(time, site = place) {
+  const n = time / 86400000 - 10957.5,
+    g = (357.528 + 0.9856003 * n) * D,
+    l = (280.46 + 0.9856474 * n + 1.915 * sin(g) + 0.02 * sin(2 * g)) * D,
+    tilt = 23.439 * D,
+    ra = atan2(cos(tilt) * sin(l), cos(l)),
+    dec = asin(sin(tilt) * sin(l)),
+    h = (280.46061837 + 360.98564736629 * n + site[2]) * D - ra;
+  return asin(sin(site[1] * D) * sin(dec) + cos(site[1] * D) * cos(dec) * cos(h)) / D;
+}
+// Minutes until it is dark enough. 0 means now, -1 means it stays light for the next day.
+function minutesToDark(now) {
+  if (sunAltitude(now) < -7) return 0;
+  for (let t = 10; t <= 1440; t += 10) if (sunAltitude(now + t * 60000) < -10) return t;
+  return -1;
+}
+// Follow-on stops stay behind the pattern they start from. Whatever sets first comes first.
+function planTour() {
+  const up = new Map();
+  for (const stop of tourStops) {
+    const floor = stop.trace ? 11 : 9;
+    if (!stopStars(stop).every((id) => altOf(spot(id)) >= floor)) continue;
+    const led = up.has(stop.after);
+    if (stop.after && !led && !stop.alone) continue;
+    up.set(stop.key, { ...stop, led, left: minutesLeft(stop) });
+  }
+  const chains = [];
+  for (const stop of up.values()) {
+    const chain = stop.led && chains.find((list) => list.some((s) => s.key === stop.after));
+    if (chain) chain.push(stop);
+    else chains.push([stop]);
+  }
+  const urgency = (chain) => (chain[0].left < 150 ? chain[0].left : 999);
+  return chains
+    .map((chain, i) => [chain, i])
+    .sort(([a, i], [b, j]) => urgency(a) - urgency(b) || i - j)
+    .flatMap(([chain]) => chain)
+    .slice(0, 9);
+}
+// Which way to travel from a to b, as it looks with your head upright.
+function wayBetween(a, b) {
+  const { right, up } = levelAxes(atan2(a[0], a[1]) / D, altOf(a)),
+    step = wrap(atan2(dot3(b, right), dot3(b, up)) / D);
+  return [
+    'straight up',
+    'up and to the right',
+    'to the right',
+    'down and to the right',
+    'straight down',
+    'down and to the left',
+    'to the left',
+    'up and to the left',
+  ][Math.round(step / 45) % 8];
+}
+const winds = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+function whereIs(v) {
+  const alt = altOf(v),
+    fists = Math.round(alt / 5) / 2,
+    count = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][Math.floor(fists)];
+  if (alt > 74) return 'Look almost straight up.';
+  const high = !count ? 'half a fist' : count + (fists % 1 ? ' and a half fists' : fists === 1 ? ' fist' : ' fists');
+  return `Face ${winds[Math.round(heading(v) / 45) % 8]} and look ${high} above the horizon.`;
+}
+
+let tour = null,
+  tourPending = null;
+function tourNames(pattern) {
+  return tour?.stop?.trace && patterns.find(([name]) => name === pattern).slice(1).flat().includes(tour.stop.trace[0][0]);
+}
+function tourStars() {
+  const { stop, near } = tour;
+  if (!stop || near < 0.5) return [];
+  const ids = [...(stop.path && stop.led !== false ? stop.path : []), ...(stop.names || []), ...(stop.path ? stop.path.slice(-1) : [])];
+  return [...new Set(ids)].filter((id) => id > 0).map(star);
+}
+function startTour() {
+  const sensor = matchMedia('(pointer:coarse)').matches && window.DeviceOrientationEvent && window.isSecureContext;
+  panel(
+    'Tonight’s tour',
+    '<p>A short walk through the stars that are up where you are, starting with whatever sets first. Each stop says where to look, which end to start from and how to tell it from its lookalike.</p>' +
+      (sensor
+        ? '<p>Point your phone at the sky and an arrow leads you to each one.</p>' +
+          btn('tourPhone', 'Guide me with my phone', 'primary entry')
+        : '') +
+      btn('tourTouch', 'Use my location on screen', sensor ? 'entry' : 'primary entry') +
+      btn('tourPlace', 'Choose a place', 'entry') +
+      '<p role="status" id="tourNote">Your location stays on this device.</p>',
+  );
+  const wanted = { from: 0 };
+  if (sensor)
+    $('tourPhone').onclick = () => {
+      tourPending = wanted;
+      connectMotion(null);
+    };
+  $('tourPlace').onclick = () => {
+    exploreSky();
+    settings();
+    tourPending = wanted;
+  };
+  $('tourTouch').onclick = async () => {
+    const note = $('tourNote');
+    note.textContent = 'Finding your location…';
+    $('tourTouch').disabled = true;
+    const site = (await currentSite()) || recall('place', null);
+    if (!note.isConnected) return;
+    $('tourTouch').disabled = false;
+    if (!site || !Number.isFinite(site[1]) || !Number.isFinite(site[2])) {
+      note.textContent = 'Couldn’t get a location. Choose a place instead.';
+      return;
+    }
+    closePanel();
+    exploreSky();
+    dissolve();
+    configure(site, new Date(Date.now() + site[3] * 3600000).toISOString().slice(0, 16), 0, 32);
+    remember('place', site);
+    mapControls();
+    beginTour();
+  };
+}
+function beginTour(from = 0) {
+  tourPending = null;
+  if (mode) exploreSky();
+  closePanel();
+  selected = [];
+  say('');
+  const wait = minutesToDark(Date.now());
+  if (wait > 0) {
+    stop();
+    dissolve();
+    base = Date.now() + wait * 60000;
+    offset = 0;
+    timeGoal = null;
+    updateClock();
+  } else realTime();
+  lines = labels = true;
+  mag = 6.2;
+  tour = { stops: planTour(), i: -1, wait, seen: 0, near: 0, on: false, held: 0, drawn: 0 };
+  main.classList.add('touring');
+  $('tour').hidden = false;
+  $('aim').hidden = $('tonight').hidden = true;
+  goToStop(min(from, tour.stops.length));
+}
+function endTour() {
+  if (!tour) return;
+  tour = null;
+  main.classList.remove('touring');
+  $('tour').hidden = true;
+  $('tour').replaceChildren();
+  if (!mode) $('aim').hidden = $('tonight').hidden = false;
+  draw();
+}
+function goToStop(i) {
+  const stop = tour.stops[i];
+  Object.assign(tour, { i, stop, on: false, held: 0, drawn: 0, near: 0, shot: null });
+  tourCard(true);
+  if (!stop) return draw();
+  if (!tracking) showStop();
+}
+function tourView(stop) {
+  const list = stop.path && stop.led !== false ? stop.path.map(spot) : stopStars(stop).map(spot),
+    middle = middleOf(stop.path && stop.led !== false ? [list[0], list.at(-1)] : list),
+    reach = max(4, ...list.map((v) => angleOf(v, middle))),
+    room = min(W * 0.4, (deck - 96) * 0.4);
+  return { middle, reach, zoom: limit(room / (reach * D) / min(W * 0.47, H * 0.88), 0.72, 2.6) };
+}
+function showStop() {
+  const { middle, zoom: z } = tourView(tour.stop);
+  flyTo(heading(middle), limit(altOf(middle), 0, 90), z);
+}
+function tourCard(fresh = false) {
+  const { stop, stops, i, wait } = tour,
+    phone = matchMedia('(pointer:coarse)').matches && window.DeviceOrientationEvent && window.isSecureContext,
+    box = $('tour');
+  box.classList.toggle('enter', fresh);
+  if (!stop) {
+    const none = !stops.length;
+    box.innerHTML =
+      `<div class="eyebrow">${none ? 'Nothing well placed' : '✦  Tour complete'}</div><h2>${none ? 'Try again a little later' : 'That’s your sky for now'}</h2><p>${
+        none
+          ? 'No beginner pattern is high enough from here right now. The sky shifts by a fist and a half every hour.'
+          : 'Come back in a couple of hours and the list changes as new stars rise.'
+      }</p><div class="row">` +
+      (none ? '' : btn('tourAgain', 'Start over')) +
+      btn('tourDone', 'Explore sky', 'primary') +
+      '</div>';
+    if (!none) $('tourAgain').onclick = () => goToStop(0);
+    $('tourDone').onclick = endTour;
+    return;
+  }
+  const soon = stop.left < 150 && !stop.led;
+  const t = local(),
+    clock = pad(t.getUTCHours()) + ':' + pad(t.getUTCMinutes());
+  const way = stop.path ? wayBetween(spot(stop.path[1]), spot(stop.path[2])) : '';
+  const how = stop.path && !stop.led && stop.solo ? stop.solo() : stop.look(way);
+  box.innerHTML =
+    `<div class="row spread"><div class="eyebrow">Stop ${i + 1} of ${stops.length}${soon ? ' · sets soon' : ''}</div>` +
+    btn('tourEnd', icon('close'), 'square', 'End tour') +
+    `</div><h2>${stop.title && stop.led ? stop.title : stop.name}</h2><p id="steer" role="status"></p><p>${how}</p><p class="check"><b>Make sure.</b> ${stop.check}</p>` +
+    (wait > 0 && !i ? `<p class="check">It’s still light out, so this is your sky at ${clock}.</p>` : '') +
+    (wait < 0 && !i ? '<p class="check">The Sun stays up or close to it here today, so you may not see these.</p>' : '') +
+    '<div class="row">' +
+    (i ? btn('tourBack', icon('back'), 'square', 'Previous stop') : '') +
+    (phone ? btn('tourMotion', icon(tracking ? 'pause' : 'phone') + (tracking ? 'Pause' : 'Point phone')) : '') +
+    (tracking && stop.path ? btn('tourAlign', 'Align') : '') +
+    btn('tourNext', 'I see it' + icon('next'), 'primary') +
+    '</div>';
+  tour.steer = '';
+  steerTour();
+  $('tourEnd').onclick = () => {
+    stopMotion();
+    endTour();
+    draw();
+  };
+  if (i) $('tourBack').onclick = () => goToStop(i - 1);
+  $('tourNext').onclick = () => {
+    tone(i);
+    goToStop(i + 1);
+  };
+  if ($('tourMotion'))
+    $('tourMotion').onclick = () => {
+      if (tracking) {
+        stopMotion();
+        showStop();
+      } else {
+        tourPending = { from: i };
+        connectMotion(place);
+      }
+    };
+  if ($('tourAlign')) $('tourAlign').onclick = alignToStar;
+}
+// Compasses drift. Once you can see the real star, this pins the map to it.
+function alignToStar() {
+  const id = tour.stop.path.at(-1),
+    target = id === -2 ? star(60718) : star(id);
+  panel(
+    'Match the real sky',
+    `<p>If the map sits to one side of the real stars, fix it here. Find the real <b>${target.name}</b>, hold the phone so the circle covers it, then tap.</p>` +
+      '<p role="status" id="levelNote"></p>' +
+      btn('setNorth', `The circle is on ${target.name}`, 'primary'),
+  );
+  $('shade').classList.add('clear');
+  $('setNorth').onclick = () => {
+    const v = pointing().forward;
+    if (abs(altOf(v) - target.alt) > 18 || altOf(v) > 80) {
+      $('levelNote').textContent = `${target.name} should be about ${Math.round(target.alt)}° up. Try again when you’re on it.`;
+      return;
+    }
+    northCorrection += delta(heading(v) - target.az);
+    closePanel();
+    draw();
+  };
+}
+function steerTour() {
+  const el = $('steer');
+  if (!el || !tour.stop) return;
+  const goal = tracking ? stopSpot(tour.stop) : null;
+  let text;
+  if (!goal) text = whereIs(stopSpot(tour.stop));
+  else if (tour.on) text = 'You’re on it. Now look past the phone.';
+  else {
+    const turn = delta(heading(goal) - az),
+      rise = altOf(goal) - pitch,
+      parts = [];
+    if (abs(turn) > 8 && altOf(goal) < 80) parts.push(`turn ${turn > 0 ? 'right' : 'left'}${abs(turn) > 100 ? ', behind you' : ''}`);
+    if (abs(rise) > 6) parts.push(`tilt ${rise > 0 ? 'up' : 'down'}`);
+    text = parts.join(' and ') || 'almost there';
+    text = text[0].toUpperCase() + text.slice(1) + '.';
+  }
+  if (text !== tour.steer) el.textContent = tour.steer = text;
+}
+// Returns true while something is still changing.
+function drawTour(dt) {
+  const { stop } = tour;
+  if (!stop) return false;
+  const goal = stopSpot(stop),
+    gap = angleOf(goal, pose.forward),
+    led = stop.path && stop.led !== false,
+    reach = led ? 5 : max(5, ...stopStars(stop).map((id) => angleOf(spot(id), goal) * 0.6));
+  // Touch mode is there when the flight lands. With a phone, hold it on target for a moment.
+  const inside = tracking ? gap < (tour.on ? reach * 2.2 : reach) : !move;
+  tour.held = inside ? tour.held + dt : 0;
+  const was = tour.on;
+  if (!tour.on && tour.held > (tracking ? 0.6 : 0)) tour.on = true;
+  else if (tour.on && tracking && !inside) tour.on = false;
+  if (tour.on && !was && tracking && !tour.drawn) {
+    tone(4);
+    navigator.vibrate?.(25);
+  }
+  const step = (now, goal, tau) => (reduce ? goal : now + (goal - now) * follow(dt, tau));
+  tour.near = step(tour.near, gap < 55 || !tracking ? 1 : 0, 0.4);
+  tour.drawn = reduce ? 1 : limit(tour.drawn + (tour.on || led ? dt / 1.8 : 0), 0, 1);
+  steerTour();
+  const gold = mix(amber, white, 0.3),
+    grow = ease(tour.drawn);
+  ctx.globalAlpha = tour.near;
+  if (led) {
+    const [a, b, end] = stop.path.map(spot),
+      sweep = [];
+    for (let i = 0; i <= 20; i++) sweep.push(projectVector(unit(b.map((v, j) => v + (end[j] - v) * (i / 20)))));
+    const whole = [projectVector(a), ...sweep];
+    line(ctx, whole, faded(gold, 0.45), 1.3, [2, 6]);
+    line(ctx, whole.slice(0, 2), gold, 2.4);
+    // On arrival, then now and again for anyone looking back down at the phone.
+    if (tour.on) tour.shot = ((tour.shot ?? -dt) + dt) % 8;
+    if (tour.on) shootingStar(whole, tour.shot);
+    ctx.globalAlpha = tour.near;
+    const [p, q] = whole.at(-1),
+      pulse = reduce ? 0.5 : 0.5 + 0.5 * sin(beat * 0.003);
+    glow(ctx, p, q, 30, amber, 0.4 * grow);
+    ring(p, q, 13 + pulse * 4, amber);
+  } else {
+    let total = 0;
+    const strokes = (stop.trace || []).map((ids) => {
+      const points = ids.map((id) => projectVector(spot(id)));
+      points.slice(1).forEach((p, i) => (total += hypot(p[0] - points[i][0], p[1] - points[i][1])));
+      return points;
+    });
+    let left = total * grow;
+    for (const points of strokes)
+      for (let i = 1; i < points.length && left > 0; i++) {
+        const [a, b] = [points[i - 1], points[i]],
+          n = hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          k = min(1, left / n);
+        if (n < F * 1.35) line(ctx, [a, a.map((v, j) => v + (b[j] - v) * k)], gold, 2.2);
+        left -= n;
+      }
+    for (const id of stopStars(stop)) glow(ctx, ...projectVector(spot(id)), 20, amber, 0.2 + 0.3 * grow);
+    if (!stop.trace) ring(...projectVector(goal), 14, amber);
+  }
+  // Off target, an arrow orbits the circle and shows the shortest way there.
+  const arrow = tracking ? limit((gap - reach) / 8, 0, 1) : 0;
+  if (arrow) {
+    const x = dot3(pose.right, goal),
+      y = -dot3(pose.up, goal),
+      turn = atan2(y, x),
+      nudge = reduce ? 0 : 4 * sin(beat * 0.005);
+    ctx.save();
+    ctx.globalAlpha = arrow;
+    ctx.translate(W / 2, cy);
+    ctx.rotate(turn);
+    glow(ctx, 62 + nudge, 0, 34, amber, 0.4);
+    ctx.fillStyle = amber;
+    ctx.beginPath();
+    ctx.moveTo(76 + nudge, 0);
+    ctx.lineTo(54 + nudge, -12);
+    ctx.lineTo(60 + nudge, 0);
+    ctx.lineTo(54 + nudge, 12);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  return tour.drawn < 1 || (tracking && !reduce) || (led && !reduce) || abs(tour.near - 1) > 0.01;
+}
+
+// Small charts for the guide, drawn from the same catalog. North is up and east is left.
+// Orion turns over for southern latitudes, the way people there see it.
+function figure(kind, lat = 90) {
+  const dippers = kind === 'dippers',
+    orion = kind === 'belt',
+    flip = orion && lat < 0 ? -1 : 1;
+  const shapes = dippers ? [0, 1] : [orion ? 3 : 4],
+    used = new Set(shapes.flatMap((i) => patterns[i].slice(1).flat()));
+  (dippers ? [] : orion ? [32349, 21421, 17702] : [71683, 68702, 41037, 45556, 42913, 45941]).forEach((id) =>
+    used.add(id),
+  );
+  const [ra, dec] = dippers ? [196, 72] : orion ? [85.5, -1] : [174, -68];
+  const place = (id) => {
+    const s = id === 'pole' ? { ra: 0, dec: -90 } : star(id),
+      t = (s.ra - ra) * D,
+      u = cos(s.dec * D),
+      z = 1 + sin(dec * D) * sin(s.dec * D) + cos(dec * D) * u * cos(t);
+    return [(-flip * u * sin(t)) / z, (flip * (sin(dec * D) * u * cos(t) - cos(dec * D) * sin(s.dec * D))) / z];
+  };
+  // Fit the stars to the box, leaving room for names.
+  const spots = [...used, ...(dippers || orion ? [] : ['pole'])].map(place),
+    range = (n) => [min(...spots.map((p) => p[n])), max(...spots.map((p) => p[n]))],
+    [left, right] = range(0),
+    [top, bottom] = range(1),
+    size = 340,
+    k = min(250 / (right - left), 250 / (bottom - top)),
+    high = Math.round((bottom - top) * k + 62),
+    xy = (id) => {
+      const [x, y] = place(id);
+      return [size / 2 + (x - (left + right) / 2) * k, 30 + (y - top) * k].map((v) => Math.round(v * 10) / 10);
+    };
+  const path = (ids, kind, i = 0) =>
+    `<path class="${kind}" pathLength="1" style="animation-delay:${i}s" d="M${ids.map((id) => xy(id).join(' ')).join('L')}"/>`;
+  const ink = (id, text, dx, dy, kind = '') => {
+    const [x, y] = xy(id);
+    return `<text class="${kind}" x="${x + dx * flip}" y="${flip < 0 ? y - dy + 8 : y + dy}">${text}</text>`;
+  };
+  const dots = [...used]
+    .map((id) => {
+      const [x, y] = xy(id),
+        s = star(id);
+      return `<circle class="${s.b > 1 ? 'warm' : ''}" cx="${x}" cy="${y}" r="${max(1.1, 4.1 - s.m * 0.66).toFixed(1)}"/>`;
+    })
+    .join('');
+  // Two fists of ten degrees, stacked from the end of the belt toward Sirius.
+  const fists = orion
+    ? [0.23, 0.69]
+        .map((n, i) => {
+          const [a, b] = [xy(26727), xy(32349)],
+            at = (j) => (a[j] + (b[j] - a[j]) * n).toFixed(1),
+            r = (Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.23).toFixed(1);
+          return `<circle class="fist" cx="${at(0)}" cy="${at(1)}" r="${r}"/><text x="${+at(0) - flip * (+r + 18)}" y="${+at(1) - 6 * flip + 4}">fist ${i + 1}</text>`;
+        })
+        .join('')
+    : '';
+  const body = shapes.flatMap((i) => patterns[i].slice(1).map((ids) => path(ids, 'shape'))).join('');
+  const extra = dippers
+    ? path([53910, 54061, 11767], 'go', 0.6) +
+      ink(53910, 'Merak', 26, 17, 'gold') +
+      ink(54061, 'Dubhe', 24, 2) +
+      ink(11767, 'Polaris', 0, -11, 'gold') +
+      ink(65378, 'Big Dipper', 62, 14, 'big') +
+      ink(75097, 'Little Dipper', -8, 24, 'big')
+    : orion
+      ? path([25930, 26727, 32349], 'go', 0.6) +
+        path([26727, 25930, 21421], 'no', 0.6) +
+        ink(32349, 'Sirius, white', 4, 20, 'gold') +
+        ink(21421, 'Aldebaran, orange', -26, -13) +
+        ink(17702, 'Pleiades', -8, -12) +
+        ink(27989, 'Betelgeuse', -34, -8) +
+        ink(24436, 'Rigel', 22, 14) +
+        fists
+      : path([61084, 60718, 'pole'], 'go', 0.6) +
+        path([41037, 45941], 'no') +
+        path([42913, 45556], 'no') +
+        ink(61084, 'Gacrux', 0, -10, 'gold') +
+        ink(60718, 'Acrux', 24, 8) +
+        ink('pole', 'South pole', 0, 16, 'gold') +
+        ink(71683, 'Pointers', 8, 20) +
+        ink(41037, 'False Cross', -14, 24);
+  const title = dippers
+    ? 'The Big Dipper is larger with seven bright stars. A line from Merak through Dubhe reaches Polaris, the tip of the Little Dipper’s handle.'
+    : orion
+      ? `Orion’s Belt. Two fists off the ${flip < 0 ? 'upper right' : 'lower left'} end is white Sirius. The other end leads to orange Aldebaran.`
+      : 'The Southern Cross sits between its two Pointers and the larger, dimmer False Cross. Gacrux through Acrux leads to the south pole.';
+  return `<svg class="figure" viewBox="0 0 ${size} ${high}" role="img"><title>${title}</title>${body}${extra}${dots}</svg>`;
+}
 
 nav.innerHTML =
   btn('game', icon('stars') + 'Play') +
@@ -3642,13 +5112,14 @@ $('expand').onclick = async () => {
   }
 };
 $('hint').onclick = () => {
-  hint = !hint;
-  if (hint) usage.track('hint used', level + 1);
+  if (!hint) usage.track('hint used', level + 1);
+  hint = true;
+  hintAt = null;
   message = '';
   mission();
   draw();
 };
-$('shade').onclick = closePanel;
+$('shade').onclick = dismissPanel;
 $('zoom').innerHTML =
   btn('plus', icon('plus'), '', 'Zoom in') +
   btn('minus', icon('minus'), '', 'Zoom out') +
@@ -3687,7 +5158,6 @@ $('tray').addEventListener(
       [
         'game',
         'explore',
-        'hint',
         'expand',
         'live',
         'play',
@@ -3709,10 +5179,15 @@ palette();
 usage.track('app opened');
 loadQuest(0);
 new ResizeObserver(resize).observe(c);
+new ResizeObserver(() => {
+  deck = deckTop();
+  draw();
+}).observe($('foreground'));
 resize();
 requestAnimationFrame(loop);
 function openShortcut() {
   if (location.hash === '#guide') guide();
+  if (location.hash === '#tour') startTour();
   if (location.hash === '#sky') {
     closePanel();
     exploreSky();

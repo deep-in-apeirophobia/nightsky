@@ -1,8 +1,15 @@
 # Nightsky
 
-Learn the night sky by eye: a live star chart that can follow your phone, a beginner's guide, and 13 short challenges. It installs as an app and works offline.
+Learn the night sky by eye: a live star chart that can follow your phone, a tour of what's up where you are, a beginner's guide, and 13 short challenges. It installs as an app and works offline.
 
 <https://nightsky.atrin.dev>
+
+<p>
+  <img src="docs/tour.jpg" width="24%" alt="The tour, with a line from Orion's Belt to Sirius">
+  <img src="docs/sky.jpg" width="24%" alt="The live star chart facing south, with Orion and Sirius">
+  <img src="docs/challenge.jpg" width="24%" alt="The Big Dipper challenge over a mountain lake">
+  <img src="docs/guide.jpg" width="24%" alt="The guide's diagram comparing the two Dippers">
+</p>
 
 Use it to practice. For real navigation, carry a compass.
 
@@ -13,7 +20,7 @@ go run .                      # http://localhost:8080
 go test ./... && node --test test/*.test.mjs
 ```
 
-The app is the static files in `public/`. After changing any of them, raise the cache version in `public/sw.js`, or installed copies keep the old one.
+The app is the static files in `public/`. After changing the app, its manifest or its icons, raise the cache version in `public/sw.js`, or installed copies keep the old one.
 
 ## Deploy it
 
