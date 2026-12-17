@@ -811,6 +811,11 @@ progress {
 .figure circle {
   fill: var(--paper);
 }
+.figure .fist {
+  fill: none;
+  stroke: var(--gold);
+  stroke-dasharray: 3 4;
+}
 .figure .warm {
   fill: #ffab6b;
 }
@@ -2905,10 +2910,10 @@ const challenges = [
   [
     'Star hopping',
     'Chase the Dog Star',
-    'Start at Mintaka and leave the belt at Alnitak. With Betelgeuse above and Rigel below, that’s the left end.',
-    'Keep going about eight belt lengths to the brightest star around. The other end leads to orange Aldebaran.',
+    'Leave the belt from its lower end, the star Alnitak. Outside, stack two fists at arm’s length from there.',
+    'Keep going down and to the left to the brightest star around. The upper end leads to orange Aldebaran.',
     [32349],
-    'Sirius is white and the brightest star in our night sky. Reach an orange star and you left from the wrong end.',
+    'Sirius is white and the brightest star in our night sky. If you reach an orange star outside, go back and leave from the other end.',
   ],
   [
     'Southern skies',
@@ -3347,7 +3352,7 @@ function drawQuest() {
       ray(25930, 26311);
       ray(26311, 26727);
       caption(25930, 'Mintaka', 24, -19);
-      startMark(25930, 24, -34);
+      startMark(26727, -34, -14);
       caption(26727, 'Alnitak', -20, 21);
       if (H > 480) {
         caption(27989, 'Betelgeuse');
@@ -3833,14 +3838,14 @@ const topics = [
   [
     'Hop from Orion to Sirius',
     'Use a short row of stars to find a distant target.',
-    'Look for three close, evenly spaced stars in a straight line. They form Orion’s Belt. Orange Betelgeuse is about a fist to one side of the row and blue-white Rigel about a fist to the other.',
-    'The belt points both ways, so pick the right end first. Tilt your head until Betelgeuse is above the belt and Rigel is below. Sirius is off the left end, about two fists away. This works anywhere on Earth, even where Orion looks upside down. The right end leads the same distance to Aldebaran. You can tell them apart when you arrive, because Sirius is white and far brighter, and Aldebaran is orange and sits in a small V.',
-    'Trace the belt, then look for Sirius. Under a clear, dark sky, inspect the shorter sword hanging from the belt for the faint mist of the Orion Nebula.',
-    'What stays useful when Orion looks tilted?',
-    ['Its position on the left', 'The spacing of the belt stars', 'Its height above the horizon'],
-    1,
-    'Relative spacing survives a change in orientation. Left, right and height can change.',
-    3,
+    'Find the belt first. It’s three equally bright stars in a short, straight row that two fingers at arm’s length can cover.',
+    siriusGuide,
+    'Nothing bright where Sirius should be? Orion rises first. If the belt has only just come up in the east, Sirius may still be below the horizon. From most of the northern hemisphere it follows about two hours later. Check for trees and rooftops too.',
+    'You follow the belt and land on a bright orange star. What now?',
+    ['Go back and leave from the other end', 'Keep going past it', 'Stop, that’s Sirius'],
+    0,
+    'The orange star is Aldebaran, about as far off the other end of the belt. Sirius is white and much brighter.',
+    4,
   ],
   [
     'Find south with the Cross',
@@ -3955,11 +3960,11 @@ function guide() {
             '<p><b>' +
             intro +
             '</b></p>' +
-            (figures[i] ? figure(figures[i]) : '') +
+            (figures[i] ? figure(figures[i], recall('place', null)?.[1]) : '') +
             '<p>' +
             a +
             '</p><p>' +
-            b +
+            (typeof b === 'function' ? b() : b) +
             '</p><p class="notice">' +
             field +
             '</p>' +
@@ -4448,7 +4453,8 @@ const tourStops = [
     names: [27989, 24436],
     ids: belt,
     look: () =>
-      'Three equally bright stars in a short, straight row. Two fingers at arm’s length cover it.',
+      'Three equally bright stars in a short, straight row. Two fingers at arm’s length cover it.' +
+      (altOf(spot(32349)) < 9 && spot(32349)[0] > 0 ? ' Sirius rises after the belt and isn’t clear of the horizon yet.' : ''),
     check: 'Orange Betelgeuse sits about a fist to one side of the row and blue-white Rigel about a fist to the other.',
   },
   {
@@ -4459,8 +4465,8 @@ const tourStops = [
     path: [25930, 26727, 32349],
     names: [27989, 24436],
     look: (way) =>
-      `The belt points two ways, so pick the end first. Picture orange Betelgeuse above the belt and blue-white Rigel below. Leave from the left end. In your sky now that’s ${way}, for two fists.`,
-    check: 'Sirius is white and the brightest star in the night sky. If you land on an orange star, you left from the wrong end.',
+      `From the belt, go ${way}. Hold a fist at arm’s length against that end of the row, then stack a second fist on it. Sirius is just past the second one. ${beltRule(place[1])}`,
+    check: 'It’s white, the brightest star in the night sky, and it often twinkles hard. If you land on an orange star, go back and leave from the other end.',
   },
   {
     key: 'aldebaran',
@@ -4540,6 +4546,46 @@ const tourStops = [
     check: 'It’s always on the far side of Polaris from the Big Dipper, so when one is low the other is high.',
   },
 ];
+// Which end of the belt leads to Sirius, as you see it standing outside. Checked for the whole night at each latitude.
+function beltRule(lat) {
+  if (lat >= 25) return 'From here it’s always off the lower end of the belt, or the left end when the row lies flat.';
+  if (lat <= -25) return 'From here it’s always off the upper end of the belt, or the right end when the row lies flat.';
+  return 'Near the equator the end changes as Orion crosses the sky. It’s the lower end while Orion climbs in the east and the upper end once it sinks in the west.';
+}
+// The next stretch of darkness with Sirius at least a fist above the horizon.
+function siriusTimes(site, now) {
+  const s = star(32349),
+    height = (time) => {
+      const h = (280.46061837 + 360.98564736629 * (time / 86400000 - 10957.5) + site[2] - s.ra) * D;
+      return asin(sin(site[1] * D) * sin(s.dec * D) + cos(site[1] * D) * cos(s.dec * D) * cos(h)) / D;
+    },
+    clock = (t) => new Date(now + t * 60000 + site[3] * 3600000).toISOString().slice(11, 16);
+  let from = -1;
+  for (let t = 0; t <= 2160; t += 10) {
+    const up = height(now + t * 60000) >= 10 && sunAltitude(now + t * 60000, site) < -8;
+    if (up && from < 0) {
+      if (t > 1440) break;
+      from = t;
+    }
+    if (!up && from >= 0)
+      return from
+        ? `From ${site[0] === 'Custom' ? 'your place' : site[0]}, Sirius is up in the dark between about ${clock(from)} and ${clock(t)}.`
+        : `It’s up now from ${site[0] === 'Custom' ? 'your place' : site[0]}, until about ${clock(t)}.`;
+  }
+  return `From ${site[0] === 'Custom' ? 'your place' : site[0]}, Sirius doesn’t get high enough in a dark sky over the next day.`;
+}
+function siriusGuide() {
+  const site = recall('place', null),
+    side = site
+      ? beltRule(site[1])
+      : 'In Europe, North America and most of Asia, use the lower end of the belt, or the left end when the row lies flat. In southern Australia, New Zealand, South Africa and Argentina, use the upper end, or the right end when it lies flat.';
+  return (
+    `<b>1. Pick the end.</b> ${side}</p>` +
+    '<p><b>2. Measure two fists.</b> Stretch out your arm, close one eye and hold your fist against that end, in line with the row. Stack your other fist on it. Sirius is just past the second one.</p>' +
+    '<p><b>3. Check the color.</b> Sirius is white, brighter than any other star, and often twinkles hard. If you land on an orange star, that’s Aldebaran. Go back and leave from the other end.' +
+    (site ? `</p><p><b>When to look.</b> ${siriusTimes(site, Date.now())}` : '')
+  );
+}
 const stopStars = (stop) => stop.ids || (stop.trace ? [...new Set(stop.trace.flat())] : [stop.path.at(-1)]);
 const spot = (id) => (id === -2 ? horizonVector(180, -place[1]) : star(id).e);
 const middleOf = (list) => unit([0, 1, 2].map((i) => list.reduce((sum, v) => sum + v[i], 0)));
@@ -4557,15 +4603,15 @@ function minutesLeft(stop) {
   for (let t = 0; t <= 360; t += 10) if (ids.some((id) => altitudeLater(star(id), t) < 10)) return t;
   return Infinity;
 }
-function sunAltitude(time) {
+function sunAltitude(time, site = place) {
   const n = time / 86400000 - 10957.5,
     g = (357.528 + 0.9856003 * n) * D,
     l = (280.46 + 0.9856474 * n + 1.915 * sin(g) + 0.02 * sin(2 * g)) * D,
     tilt = 23.439 * D,
     ra = atan2(cos(tilt) * sin(l), cos(l)),
     dec = asin(sin(tilt) * sin(l)),
-    h = (280.46061837 + 360.98564736629 * n + place[2]) * D - ra;
-  return asin(sin(place[1] * D) * sin(dec) + cos(place[1] * D) * cos(dec) * cos(h)) / D;
+    h = (280.46061837 + 360.98564736629 * n + site[2]) * D - ra;
+  return asin(sin(site[1] * D) * sin(dec) + cos(site[1] * D) * cos(dec) * cos(h)) / D;
 }
 // Minutes until it is dark enough. 0 means now, -1 means it stays light for the next day.
 function minutesToDark(now) {
@@ -4860,14 +4906,16 @@ function drawTour(dt) {
     const whole = [projectVector(a), ...sweep];
     line(ctx, whole, faded(gold, 0.45), 1.3, [2, 6]);
     line(ctx, whole.slice(0, 2), gold, 2.4);
-    comet(whole, 3);
+    // From the belt, start at the end nearest the target. That’s the end you pick outside.
+    const belted = stop.after === 'belt';
+    comet(belted ? whole.slice(1) : whole, 3);
     ctx.globalAlpha = tour.near;
-    const [x, y] = whole[0],
-      [u, v] = whole[1],
+    const [x, y] = whole[belted ? 1 : 0],
+      [u, v] = whole[belted ? 0 : 1],
       n = hypot(u - x, v - y) || 1;
     ring(x, y, 9, amber);
-    const X = x - ((u - x) / n) * 34,
-      Y = y - ((v - y) / n) * 24;
+    const X = x - (belted ? -(v - y) : u - x) / n * 34,
+      Y = y - (belted ? u - x : v - y) / n * 24;
     label(X, Y, 'START', amber, 'bold 11px');
     tour.mark = [X - 24, Y - 9, X + 24, Y + 9];
     const [p, q] = whole.at(-1),
@@ -4919,9 +4967,11 @@ function drawTour(dt) {
 }
 
 // Small charts for the guide, drawn from the same catalog. North is up and east is left.
-function figure(kind) {
+// Orion turns over for southern latitudes, the way people there see it.
+function figure(kind, lat = 90) {
   const dippers = kind === 'dippers',
-    orion = kind === 'belt';
+    orion = kind === 'belt',
+    flip = orion && lat < 0 ? -1 : 1;
   const shapes = dippers ? [0, 1] : [orion ? 3 : 4],
     used = new Set(shapes.flatMap((i) => patterns[i].slice(1).flat()));
   (dippers ? [] : orion ? [32349, 21421, 17702] : [71683, 68702, 41037, 45556, 42913, 45941]).forEach((id) =>
@@ -4933,7 +4983,7 @@ function figure(kind) {
       t = (s.ra - ra) * D,
       u = cos(s.dec * D),
       z = 1 + sin(dec * D) * sin(s.dec * D) + cos(dec * D) * u * cos(t);
-    return [(-u * sin(t)) / z, (sin(dec * D) * u * cos(t) - cos(dec * D) * sin(s.dec * D)) / z];
+    return [(-flip * u * sin(t)) / z, (flip * (sin(dec * D) * u * cos(t) - cos(dec * D) * sin(s.dec * D))) / z];
   };
   // Fit the stars to the box, leaving room for names.
   const spots = [...used, ...(dippers || orion ? [] : ['pole'])].map(place),
@@ -4951,7 +5001,7 @@ function figure(kind) {
     `<path class="${kind}" pathLength="1" style="animation-delay:${i}s" d="M${ids.map((id) => xy(id).join(' ')).join('L')}"/>`;
   const ink = (id, text, dx, dy, kind = '') => {
     const [x, y] = xy(id);
-    return `<text class="${kind}" x="${x + dx}" y="${y + dy}">${text}</text>`;
+    return `<text class="${kind}" x="${x + dx * flip}" y="${flip < 0 ? y - dy + 8 : y + dy}">${text}</text>`;
   };
   const dots = [...used]
     .map((id) => {
@@ -4960,6 +5010,17 @@ function figure(kind) {
       return `<circle class="${s.b > 1 ? 'warm' : ''}" cx="${x}" cy="${y}" r="${max(1.1, 4.1 - s.m * 0.66).toFixed(1)}"/>`;
     })
     .join('');
+  // Two fists of ten degrees, stacked from the end of the belt toward Sirius.
+  const fists = orion
+    ? [0.23, 0.69]
+        .map((n, i) => {
+          const [a, b] = [xy(26727), xy(32349)],
+            at = (j) => (a[j] + (b[j] - a[j]) * n).toFixed(1),
+            r = (Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.23).toFixed(1);
+          return `<circle class="fist" cx="${at(0)}" cy="${at(1)}" r="${r}"/><text x="${+at(0) - flip * (+r + 18)}" y="${+at(1) - 6 * flip + 4}">fist ${i + 1}</text>`;
+        })
+        .join('')
+    : '';
   const body = shapes.flatMap((i) => patterns[i].slice(1).map((ids) => path(ids, 'shape'))).join('');
   const extra = dippers
     ? path([53910, 54061, 11767], 'go', 0.6) +
@@ -4976,7 +5037,8 @@ function figure(kind) {
         ink(17702, 'Pleiades', -8, -12) +
         ink(27989, 'Betelgeuse', -34, -8) +
         ink(24436, 'Rigel', 22, 14) +
-        ink(26727, 'left end', -30, 2, 'gold')
+        ink(26727, 'START HERE', -52, -18, 'gold') +
+        fists
       : path([61084, 60718, 'pole'], 'go', 0.6) +
         path([41037, 45941], 'no') +
         path([42913, 45556], 'no') +
@@ -4988,7 +5050,7 @@ function figure(kind) {
   const title = dippers
     ? 'The Big Dipper is larger with seven bright stars. A line from Merak through Dubhe reaches Polaris, the tip of the Little Dipper’s handle.'
     : orion
-      ? 'Orion with Betelgeuse above the belt and Rigel below. The left end of the belt leads to Sirius, the right end to Aldebaran.'
+      ? `Orion’s Belt. Two fists off the ${flip < 0 ? 'upper right' : 'lower left'} end is white Sirius. The other end leads to orange Aldebaran.`
       : 'The Southern Cross sits between its two Pointers and the larger, dimmer False Cross. Gacrux through Acrux leads to the south pole.';
   return `<svg class="figure" viewBox="0 0 ${size} ${high}" role="img"><title>${title}</title>${body}${extra}${dots}</svg>`;
 }

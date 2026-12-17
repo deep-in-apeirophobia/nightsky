@@ -5,15 +5,15 @@ import { runInNewContext } from 'node:vm';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const part = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
-const { sky, figure } = runInNewContext(
+const { sky, figure, siriusTimes, beltRule } = runInNewContext(
   part('const D = Math.PI', 'const cities =') +
     'let place, base, offset = 0, northPole, southPole;' +
     part('const stamp =', '// Stereographic view') +
     'const belt = [25930, 26311, 26727], bowl = patterns[0][1].slice(0, 7);' +
     part('const dot3', 'let shownAz') +
     part('const tourStops', 'let tour = null') +
-    part('function figure(kind)', '\nnav.innerHTML') +
-    `({ figure, sky(lat, lon, time) {
+    part('function figure(kind', '\nnav.innerHTML') +
+    `({ figure, siriusTimes, beltRule, sky(lat, lon, time) {
       place = ['Test', lat, lon, 0];
       base = Date.parse(time);
       coords();
@@ -61,6 +61,27 @@ test('the way off the belt follows the local sky', () => {
   assert.match(south.wayBetween(south.spot(26727), south.spot(32349)), /right/);
 });
 
+test('the end of the belt the guide names leads to Sirius all night', () => {
+  for (const lat of [-50, -34, -26, 26, 35, 42, 55, 62])
+    for (let minute = 0; minute < 1440; minute += 20) {
+      const now = sky(lat, 0, new Date(Date.UTC(2026, 0, 16, 0, minute)).toISOString());
+      if (now.star(26727).alt < 5 || now.star(32349).alt < 5) continue;
+      const way = now.wayBetween(now.spot(26727), now.spot(32349));
+      assert.match(beltRule(lat), lat > 0 ? /lower end.*left/ : /upper end.*right/);
+      assert.match(way, lat > 0 ? /down|to the left$/ : /up|to the right$/, `${lat} ${minute} ${way}`);
+    }
+});
+
+test('the guide gives a dark time when Sirius is up', () => {
+  const chicago = ['Chicago', 41.88, -87.63, -6];
+  const said = siriusTimes(chicago, Date.parse('2026-01-15T18:00:00Z'));
+  const [, hour, minute] = said.match(/between about (\d\d):(\d\d)/);
+  const start = sky(41.88, -87.63, new Date(Date.UTC(2026, 0, 16, +hour - 18, +minute)).toISOString());
+  assert.ok(start.star(32349).alt >= 9.9 && start.star(32349).alt < 13, said);
+  assert.match(siriusTimes(chicago, Date.parse('2026-01-16T04:00:00Z')), /up now/);
+  assert.match(siriusTimes(chicago, Date.parse('2026-06-20T18:00:00Z')), /doesn’t get high enough/);
+});
+
 test('the Sun and later altitudes agree with the chart', () => {
   const noon = sky(0, 0, '2026-03-20T12:07:00Z');
   assert.ok(noon.sunAltitude(Date.parse('2026-03-20T12:07:00Z')) > 88);
@@ -73,5 +94,5 @@ test('the Sun and later altitudes agree with the chart', () => {
 });
 
 test('guide charts draw without gaps in the data', () => {
-  for (const kind of ['dippers', 'belt', 'cross']) assert.ok(!/NaN|undefined/.test(figure(kind)));
+  for (const kind of ['dippers', 'belt', 'cross']) assert.ok(!/NaN|undefined/.test(figure(kind) + figure(kind, -34)));
 });
