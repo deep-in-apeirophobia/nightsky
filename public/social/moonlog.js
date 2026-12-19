@@ -133,7 +133,11 @@ function renderAction(slot, api, { live, seen }) {
 }
 
 export function init(api) {
-  api.registerSection({ id: 'moon', render: async (page, hub) => (await import('./moon-ui.js')).render(page, hub, await api.getStore()) });
+  api.registerSection({ id: 'moon', render: async (page, hub) => {
+      const [moon, store] = await Promise.all([import('./moon-ui.js'), api.getStore()]);
+      if (page.isConnected) await moon.render(page, hub, store);
+    },
+  });
   // The Moon page is listed in Settings once there is a sighting. A sighting
   // made before this was kept, or on another device, is noticed here.
   window.addEventListener('nightsky:activity', (e) => e.detail?.type === 'moon' && prefs.set('moon.seen', true));

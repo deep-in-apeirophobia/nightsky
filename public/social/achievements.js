@@ -160,7 +160,8 @@ function syncSoon() {
 let drawn = null;
 async function render(page, hub) {
   drawn = { page, hub };
-  await (await import('./achievements-ui.js')).render(page, hub, { log: api.log, ui: api.ui() });
+  const view = await import('./achievements-ui.js');
+  if (page.isConnected) await view.render(page, hub, { log: api.log, ui: api.ui() });
 }
 const redraw = () => drawn?.page.isConnected && render(drawn.page, { ...drawn.hub, arg: null });
 
@@ -189,8 +190,8 @@ export function announce() {
   kit.paths['badge-' + first.id] = first.icon;
   kit.toast({
     icon: 'badge-' + first.id,
-    title: one ? 'Badge earned · ' + first.title : unseen.length + ' badges earned',
-    text: one ? 'Tap to see it' : 'Tap to see them',
+    title: one ? 'Badge earned' : unseen.length + ' badges earned',
+    text: one ? first.title : 'Tap to see them',
     ms: TOAST_MS,
     action: () => api.openSettings('achievements', one ? { badge: first.id } : undefined),
     closed: markSeen,

@@ -75,6 +75,7 @@ function style() {
 #panel .ne-flag p { color: var(--gold); margin: 0; }
 .ne-dome { display: block; width: min(100%, 260px); aspect-ratio: 1; margin: 14px auto; }
 .ne-form textarea { resize: vertical; }
+#neOpenForm { margin-top: 16px; }
 `;
   document.head.append(sheet);
 }

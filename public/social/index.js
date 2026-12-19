@@ -102,7 +102,14 @@ export function start(from) {
   for (const event of hook.queue.splice(0)) hook.sink(event);
 
   // The account page is drawn by account.js, fetched when it is opened.
-  registerSection({ id: 'account', render: async (page, hub) => (await import('./account.js')).render(page, hub) });
+  registerSection({
+    id: 'account',
+    async render(page, hub) {
+      const account = await import('./account.js');
+      // The person may have moved on while it loaded.
+      if (page.isConnected) account.render(page, hub);
+    },
+  });
   ready = Promise.allSettled(
     FEATURES.map((path) =>
       import(path)

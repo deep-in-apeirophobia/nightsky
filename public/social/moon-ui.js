@@ -49,6 +49,7 @@ export async function render(page, hub, store) {
     seen = !!(await seenTonight(store, now)),
     moon = moonAt(now),
     most = hero(counted);
+  if (!page.isConnected) return;
   page.innerHTML =
     (most
       ? list(item({ art: phaseIcon(most.angle, 48, south), title: most.title, subtitle: most.subtitle }), 'Most seen') + renderWheel(counted, south)

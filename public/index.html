@@ -709,6 +709,10 @@ progress {
     max-width: 49%;
     left: 55%;
   }
+  /* The readout sits at the top here too, so a toast keeps to the left of it. */
+  main:has(#readout:not([hidden])):not(:has(#panel:not([hidden]))) #toasts {
+    right: 71%;
+  }
 }
 #ghost {
   position: absolute;
@@ -1459,6 +1463,13 @@ main:has(#panel:not([hidden])) #toasts {
   width: 20px;
   height: 20px;
   color: var(--gold);
+}
+/* Two short lines at most, so it never reaches the readout below it. */
+.ui-toast .ui-text,
+.ui-toast .ui-text small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .ui-toast .ui-text small {
   font-size: 13px;
@@ -6352,7 +6363,7 @@ function uiKit() {
     true,
   );
   $('kitToast').onclick = () => ui.toast({ icon: 'medal', title: 'Badge earned', text: 'Seven nights in a row' });
-  $('kitToastTap').onclick = () => ui.toast({ icon: 'medal', title: 'Badge earned · Big Dipper', text: 'Tap to see your badges', action: () => openSettings('achievements') });
+  $('kitToastTap').onclick = () => ui.toast({ icon: 'medal', title: 'Badge earned', text: 'Big Dipper', action: () => openSettings('achievements') });
   $('kitSettings').onclick = () => openSettings();
 }
 $('menu').onclick = openMenu;

@@ -11,7 +11,11 @@ const failed = (api) => (error) => {
 };
 
 export function init(api) {
-  api.registerSection({ id: 'events', render: async (page, hub) => (await screens()).renderEvents(page, hub) });
+  api.registerSection({ id: 'events', render: async (page, hub) => {
+      const events = await screens();
+      if (page.isConnected) await events.renderEvents(page, hub);
+    },
+  });
 
   const shared = () => {
     if (location.hash.startsWith('#event=')) screens().then((ui) => ui.openFromHash(location.hash), failed(api));
