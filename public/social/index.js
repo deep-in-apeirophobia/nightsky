@@ -9,11 +9,11 @@ import { sync, syncEnabled } from './sync.js';
 export { NSID, prefs, SCOPE } from './config.js';
 export { getAccount, getAgent, login, loginAvailable, logout } from './auth.js';
 export { nightOf } from './store.js';
-export { moonAt, moonStamp, nextPhase } from './moon.js';
+export { moonAt, moonStamp, moonView, nextPhase } from './moon.js';
 
 // Feature modules, relative to this folder. Each is imported once the core is
 // running and, if it exports init(), that is called with this module.
-const FEATURES = [];
+const FEATURES = ['./moonlog.js'];
 
 let storeReady, hook, pushTimer;
 const registered = [];
