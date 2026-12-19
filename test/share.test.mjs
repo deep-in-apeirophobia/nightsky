@@ -648,8 +648,11 @@ test('sharing is lazy, cached for offline use and hooked into the app in three s
   assert.ok(html.includes("nightsky.share('tour')"));
   assert.ok(html.includes("ui.row({ id: 'share', icon: 'share', title: 'Share'"));
   // The snapshot handed to the card has no coordinates in it.
-  const snapshot = html.slice(html.indexOf('  sky() {'), html.indexOf('  tourShot() {'));
+  const snapshot = html.slice(html.indexOf('  snapshot() {'), html.indexOf('  tourShot() {'));
   assert.ok(snapshot.length > 200);
+  // The hook has one `sky`: a function for the card, carrying the events helpers.
+  assert.equal(html.split(/^  sky[:(]/m).length, 2);
+  assert.ok(html.includes('sky: Object.assign(() => nightsky.snapshot(), {'));
   assert.ok(!/\b(lat|lon|latitude|longitude)\s*[:,]/.test(snapshot.replace(/const lat = [^,]+,/, '')));
   assert.ok(!/place\[[12]\]\s*[,}]/.test(snapshot.replace('place: place[0],', '')));
   // No new OAuth scope was needed.

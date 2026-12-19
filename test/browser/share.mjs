@@ -180,15 +180,15 @@ const save = (image, name) => writeFileSync(join(out, name), Buffer.from(image.b
   assert.ok(!JSON.stringify(events).match(/51\.5|-0\.12|lat|lon/));
   ok('a share event is logged locally', JSON.stringify({ kind: events[0].kind, via: events[0].via }));
 
-  // The quiet link goes to the Account panel, which has the Sharing section.
+  // The quiet link goes to Settings › Account & sharing; the defaults are on the Sharing page.
   await page.click('.ns-share-quiet');
-  await page.waitForSelector('#accountRoot');
-  await page.waitForSelector('#accountSection-sharing .ns-share-settings');
-  assert.equal(await page.locator('#accountSection-sharing [data-pref=link]').isChecked(), true);
-  assert.equal(await page.locator('#accountSection-sharing [data-pref=place]').isChecked(), false);
-  await page.locator('#accountSection-sharing').scrollIntoViewIfNeeded();
-  await shot(page, '04-account-sharing');
-  ok('Account panel has a Sharing section: link on, place name off');
+  await page.waitForSelector('#settingsPage[data-section=account] #socialOn');
+  await page.evaluate(() => window.nightsky.settings.open('sharing'));
+  await page.waitForSelector('#settingsPage[data-section=sharing] #shareLink');
+  assert.equal(await page.locator('#shareLink').isChecked(), true);
+  assert.equal(await page.locator('#sharePlace').isChecked(), false);
+  await shot(page, '04-settings-sharing');
+  ok('Settings has a Sharing page: link on, place name off');
 
   // From the menu, in the chart: "Share this view".
   await page.click('#close');
@@ -197,7 +197,7 @@ const save = (image, name) => writeFileSync(join(out, name), Buffer.from(image.b
   assert.equal(await page.locator('#share').isVisible(), true);
   await shot(page, '05-menu');
   await page.click('#share');
-  await page.waitForSelector('.ns-share-tabs [data-source=view]');
+  await page.waitForSelector('.ns-share [data-source=view]');
   await page.click('[data-source=view]');
   await page.click('[data-shape=portrait]');
   await page.waitForFunction(() => document.querySelector('.ns-share-preview img')?.naturalWidth === 1200);
