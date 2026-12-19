@@ -161,3 +161,13 @@ test('a Moon just clear of the hills after dark beats a high one in daylight', (
   assert.equal(panel.moonNight(day).alt, night.alt);
   panel.ground(0);
 });
+
+test('an event in the last half minute of a day belongs to the next one', () => {
+  // Tokyo: the Moon sets about 23:59:58 on 2026 December 17, which rounds to midnight.
+  panel.at(['Tokyo', 35.68, 139.69, 9]);
+  const day = panel.dayStart(Date.parse('2026-12-17T03:00:00Z'));
+  const today = JSON.stringify(panel.riseSetText(day)),
+    tomorrow = JSON.stringify(panel.riseSetText(day + 86400000));
+  assert.ok(!today.includes('00:00'), today);
+  assert.ok(tomorrow.includes('"Moonset","00:00"'), tomorrow);
+});

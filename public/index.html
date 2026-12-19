@@ -1457,7 +1457,8 @@ function moonPhases(from, count) {
       if (behind(mid)) a = mid;
       else b = mid;
     }
-    list.push({ kind, name: phaseNames[kind], time: b });
+    // Rounded to the minute here, so the day it falls on and the clock shown always agree.
+    list.push({ kind, name: phaseNames[kind], time: Math.round(b / 60000) * 60000 });
     t = b + hours;
   }
   return list;
@@ -1470,11 +1471,15 @@ function moonRiseSet(from, to, site) {
     },
     step = 600000,
     list = [];
-  let t0 = from,
-    h0 = top(from);
-  for (let t = from + step; t <= to; t += step) {
+  // Times are rounded to the minute, so look half a minute past each end and keep what rounds inside.
+  let t0 = from - 30000,
+    h0 = top(t0);
+  for (let t = t0 + step; t0 < to + 30000; t += step) {
     const h = top(t);
-    if (h0 < 0 !== h < 0) list.push({ rise: h > 0, time: t0 + ((t - t0) * h0) / (h0 - h) });
+    if (h0 < 0 !== h < 0) {
+      const time = Math.round((t0 + ((t - t0) * h0) / (h0 - h)) / 60000) * 60000;
+      if (time >= from && time < to) list.push({ rise: h > 0, time });
+    }
     [t0, h0] = [t, h];
   }
   return list;
@@ -3139,9 +3144,9 @@ function moonIcon(k, waxing, size = 24) {
           : `<path class="lit"${flip} d="M0-10A10 10 0 0 1 0 10A${rx} 10 0 0 ${k > 0.5 ? 1 : 0} 0-10Z"/>`;
   return `<svg class="moon" viewBox="-11 -11 22 22" style="width:${size}px;height:${size}px" aria-hidden="true"><circle r="10" class="dark"/>${lit}</svg>`;
 }
-// The hills as they stand in the plain sky view, where the Moon buttons take you. Compass mode
-// and the tour lower them, and leaving those modes raises them back.
-const hillsAt = (a) => max(0, (skyline(a) / relief) * 1.6);
+// The hills as they will stand where a Moon button takes you: the plain sky view by default.
+// Compass mode and the tour lower them, and leaving those modes raises them back.
+const hillsAt = (a, goal = 1.6) => max(0, (skyline(a) / relief) * goal);
 const placeName = () => (place[0] === 'Custom' || place[0] === 'My location' ? 'your place' : place[0]);
 function moonAge(phase) {
   const days = (phase / 360) * 29.53;
@@ -3256,7 +3261,8 @@ function moonTonight() {
     '<p>' +
     moonTip(m) +
     '</p>' +
-    (m.alt > hillsAt(m.az) ? btn('faceMoon', icon('focus') + 'Face the Moon', 'primary full') : '')
+    // Face the Moon keeps a running tour, and with it the tour's lower hills.
+    (m.alt > hillsAt(m.az, tour ? 1 : 1.6) ? btn('faceMoon', icon('focus') + 'Face the Moon', 'primary full') : '')
   );
 }
 function moonCalendar() {
@@ -3304,6 +3310,7 @@ function moonCalendar() {
     placeName() +
     '.</p>';
   const day = moonState.day,
+    times = riseSetText(day),
     light = moonLight(day + 21 * hourMs),
     mark = marks.get(day),
     detail =
@@ -3316,10 +3323,13 @@ function moonCalendar() {
       ' · ' +
       Math.round(light.lit * 100) +
       '% lit</span></div></div>' +
-      moonFacts(riseSetText(day)) +
+      moonFacts(times) +
       (moonNight(day).alt > 0
         ? btn('moonNight', icon('eye') + 'See this night', 'full')
-        : '<button id="moonNight" class="full" disabled>' + icon('eye') + 'The Moon stays down this night</button>') +
+        : '<button id="moonNight" class="full" disabled>' +
+          icon('eye') +
+          (times[0][1] === 'Down all day' ? 'The Moon stays down this night' : 'Too low to see this night') +
+          '</button>') +
       '</div>';
   return (
     '<div class="row spread monthBar">' +
