@@ -8,12 +8,13 @@ A stargazing log kept on the device, and an optional atproto account that syncs 
 | --- | --- | --- |
 | `index.js` | Entry point. Everything a feature needs is exported from here. | no |
 | `store.js` | The event log: schema, cleaning, backends, queries. | no |
-| `moon.js` | Moon phase and position. No imports, runs in Node. | no |
+| `moon.js` | Moon phase and position, in the sky and from a place. No imports, runs in Node. The chart imports it too. | no |
 | `tid.js` | atproto TIDs, used as event ids and record keys. | no |
 | `config.js` | NSIDs, OAuth scopes, client metadata, `prefs`. | no |
 | `auth.js` | OAuth login, session restore, `getAgent()`. | only when signing in or signed in |
 | `sync.js` | Event ↔ record mapping, push and pull. | no |
 | `account.js` | The Account panel. | no |
+| `moonlog.js` | Feature: the Moon log. "I see it" on the chart's Moon, and the Moon section in Account. | no |
 | `../vendor/atproto.js` | `BrowserOAuthClient`, `Agent`, `RichText`, bundled (1 MB). See `../vendor/README.md`. | |
 | `../lexicons/` | `dev.atrin.nightsky.observation`, `dev.atrin.nightsky.badge`. | |
 | `../client-metadata.json` | The production OAuth client. Must equal `CLIENT_METADATA` in `config.js`. | |
@@ -59,7 +60,7 @@ Built-in types, with where the app logs them. Other fields passed for these type
 | `challenge` | `level` (from 1), `name`, `hints: integer`, `unaided: boolean` | A challenge is completed (`win()`). |
 | `tourStart` | `stops` (planned), `pointer` | A tour begins. |
 | `tourEnd` | `stops` (seen), `total`, `completed: boolean`, `pointer` | The last stop is passed (`completed: true`) or the tour is closed early. Once per tour. |
-| `moon` | `moon`, `note?: string` | Nowhere yet. The app does not draw the Moon. The moon feature should call `log({ type: 'moon' })` from its own "I saw the Moon" control. |
+| `moon` | `moon`, `note?: string` | "I see it" is pressed on the Moon's readout in Sky, which is offered when the Moon is up and the chart shows the present. At most one a night (`moonlog.js`). |
 
 - `unaided` is `!hint && !pointer` for a star and `hints === 0` for a challenge. Tour finds are also marked by `context: 'tour'`, since the tour says where to look.
 - `moon` is `{ phase, lit, name }`, filled in by the store: degrees the Moon leads the Sun (0 new, 90 first quarter, 180 full, 270 last quarter), percent lit, and the phase in words.
@@ -102,7 +103,33 @@ nightOf(Date.now())                        // tonight's key
 
 `type` is a string or array, `since` is inclusive and `until` exclusive (epoch ms), `synced` is a boolean. Storage is IndexedDB (`nightsky-social`, version 1, store `events` keyed by `id`), falling back to localStorage (`nightsky.social.events`), then memory. `store.backend` says which. For tests, `createStore(memoryBackend())` from `store.js` runs in Node.
 
-Moon helpers are exported from `index.js` too: `moonAt(time)` gives `{ angle, illumination (0–1), index, name, waxing, age }`, `moonStamp(time)` the stored integer form, `nextPhase(time, angle)` the next Date the Moon reaches that angle. `moon.js` also has `moonEquatorial(time)` for `{ ra (hours), dec (degrees) }`.
+Moon helpers are exported from `index.js` too: `moonAt(time)` gives `{ angle, illumination (0–1), index, name, waxing, age }`, `moonStamp(time)` the stored integer form, `nextPhase(time, angle)` the next Date the Moon reaches that angle. `moonView(time, lat, lon)` adds where it is from a place: `{ alt, az, sun: { alt, az }, …moonAt }`, good to about 0.2°. `moon.js` also has `moonEquatorial(time)` for `{ ra (hours), dec (degrees) }`, `sunEquatorial(time)`, `moonParallax(time)` and `phaseIndex(angle)`.
+
+## The Moon
+
+The chart draws the Moon in Sky. Its inline code imports `moon.js` the first time Sky opens and places the Moon whenever the clock or the place changes, not per frame. When the Moon is tapped, or held in the pointing circle for a moment, the chart sends a DOM event:
+
+```js
+window.addEventListener('nightsky:moon', (e) => {
+  e.detail.source   // 'tap' or 'aim'
+  e.detail.live     // the chart is within 20 minutes of now, so its Moon is the real one
+  e.detail.card()   // shows the Moon's readout and returns its empty <span id="moonSeen">
+});
+```
+
+On a tap the readout is already showing. `moonlog.js` puts "I see it" in that span when `live` and nothing is logged tonight, and "Seen tonight" afterwards. Aiming offers once a night at most (`prefs` key `moon.offered`).
+
+```js
+import { sightings, tally, seenTonight, logSighting, phaseIcon } from './moonlog.js';
+
+sightings(events)                 // moon events, one per night (the earliest), oldest first: { night, at, index, name }
+tally(events)                     // { counts[8], last[8], nights, top }; top is -1 with nothing seen, ties go to the phase seen last
+await seenTonight(store)          // tonight's sighting or null
+await logSighting(store, log)     // { event, fresh }; logs only if tonight has none
+phaseIcon(angle, size, south)     // SVG string; south mirrors it
+```
+
+Phase indexes follow `PHASE_NAMES` in `moon.js` (0 New Moon … 4 Full Moon … 7 Waning Crescent), taken from `event.moon.phase`. Badges should count `sightings()`, not raw `moon` events, so a night logged on two devices counts once.
 
 ## Account and records
 
@@ -172,4 +199,4 @@ Register from your module's `init()`. Sections appear under the sign-in controls
 
 ## Tests
 
-`node --test test/*.test.mjs` covers the moon maths, TIDs, the store on the memory and localStorage backends, the record mapping, push and pull against a fake PDS, and that `client-metadata.json` matches `config.js`.
+`node --test test/*.test.mjs` covers the moon maths (phases against the almanac, positions against JPL Horizons), the Moon log's counting, TIDs, the store on the memory and localStorage backends, the record mapping, push and pull against a fake PDS, and that `client-metadata.json` matches `config.js`.
