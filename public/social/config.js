@@ -3,10 +3,14 @@
 export const NSID = {
   observation: 'dev.atrin.nightsky.observation',
   badge: 'dev.atrin.nightsky.badge',
+  // Stargazing events use the shared calendar lexicons, not ours (see events-core.js).
+  calendarEvent: 'community.lexicon.calendar.event',
+  calendarRsvp: 'community.lexicon.calendar.rsvp',
 };
 
 // The narrowest OAuth scopes that cover what the app does:
 //   repo:<our collections>             create, update and delete our own records
+//   repo:community.lexicon.calendar.*  host a stargazing event and reply to one
 //   repo:app.bsky.feed.post?action=create   publish a Bluesky post, nothing else
 //   blob:image/*                       upload the photos attached to that post
 // Reading profiles and feeds is deliberately left out. See README.md.
@@ -14,6 +18,8 @@ export const SCOPE = [
   'atproto',
   `repo:${NSID.observation}`,
   `repo:${NSID.badge}`,
+  `repo:${NSID.calendarEvent}`,
+  `repo:${NSID.calendarRsvp}`,
   'repo:app.bsky.feed.post?action=create',
   'blob:image/*',
 ].join(' ');

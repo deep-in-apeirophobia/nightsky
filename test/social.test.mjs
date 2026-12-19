@@ -231,7 +231,7 @@ test('the published client metadata matches the app and asks for narrow scopes',
   assert.deepEqual(JSON.parse(file('client-metadata.json')), CLIENT_METADATA);
   assert.equal(
     SCOPE,
-    'atproto repo:dev.atrin.nightsky.observation repo:dev.atrin.nightsky.badge repo:app.bsky.feed.post?action=create blob:image/*',
+    'atproto repo:dev.atrin.nightsky.observation repo:dev.atrin.nightsky.badge repo:community.lexicon.calendar.event repo:community.lexicon.calendar.rsvp repo:app.bsky.feed.post?action=create blob:image/*',
   );
   assert.equal(clientMetadata({ origin: 'https://nightsky.atrin.dev', hostname: 'nightsky.atrin.dev' }), CLIENT_METADATA);
   assert.equal(clientMetadata({ origin: 'https://example.com', hostname: 'example.com' }), null);
