@@ -1001,7 +1001,14 @@ label:has(> input[type='checkbox']) {
   flex: 1;
   min-width: 0;
 }
-@media (max-height: 500px) {
+/* On short screens the five tiles share one row, so the sky tools fit without scrolling. */
+@media (max-height: 700px) {
+  #panel {
+    padding-bottom: max(env(safe-area-inset-bottom), 16px);
+  }
+  #tray {
+    gap: 10px;
+  }
   #dock {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
@@ -1253,6 +1260,12 @@ label:has(> input[type='checkbox']) {
   display: flex;
   pointer-events: none;
 }
+/* Over an open panel it moves up into the gap above the sheet. */
+main:has(#panel:not([hidden])) #toasts {
+  top: max(env(safe-area-inset-top), 4px);
+  right: var(--side);
+  justify-content: center;
+}
 .ui-toast {
   display: flex;
   align-items: center;
@@ -1328,8 +1341,8 @@ label:has(> input[type='checkbox']) {
 <canvas id="sky" tabindex="0" aria-label="Night sky"></canvas>
 
 <div id="top"><div class="brand row">
-<svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="14" stroke-width="1.3"/><path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/><path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="var(--background)"/></svg><b>Nightsky</b></div>
-<button id="menu" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5h16M4 15.5h16"/></svg></button></div>
+<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="20" cy="20" r="14" stroke-width="1.3"/><path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/><path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="var(--background)"/></svg><b>Nightsky</b></div>
+<button id="menu" aria-label="Open menu" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5h16M4 15.5h16"/></svg></button></div>
 <div id="reticle" hidden></div>
 <div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="hint"></button><button id="tonight" hidden>Tonight’s tour</button></div></div>
 <div id="readout" role="status" hidden></div>
@@ -1512,7 +1525,7 @@ const ui = {
 };
 Object.assign(paths, {
   chevron: 'm9 5 7 7-7 7',
-  gear: 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+  sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   lock: 'M6 11h12v10H6ZM8 11V8a4 4 0 0 1 8 0v3',
   shield: 'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM9 12l2 2 4-4',
   person: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21q0-7 8-7t8 7',
@@ -5694,7 +5707,7 @@ $('explore').onclick = exploreSky;
 $('journal').onclick = journal;
 $('tourMenu').onclick = startTour;
 $('points').textContent = won.size + ' / ' + names.length;
-$('more').innerHTML = ui.row({ id: 'openSettings', icon: 'gear', title: 'Settings', subtitle: 'Location, display, sound, offline, privacy' });
+$('more').innerHTML = ui.row({ id: 'openSettings', icon: 'sliders', title: 'Settings', subtitle: 'Display, sound, offline, privacy' });
 $('openSettings').onclick = () => openSettings();
 $('skyList').onclick = skyList;
 $('hint').onclick = () => {
@@ -5955,7 +5968,7 @@ function uiKit() {
       ui.heading('Empty state · ui.empty') +
       ui.empty({ icon: 'medal', title: 'No badges yet', text: 'Finish a challenge or a tour stop to earn your first.', action: { id: 'kitEmpty', label: 'Start a challenge' } }) +
       ui.heading('Standalone row') +
-      ui.row({ id: 'kitSettings', icon: 'gear', title: 'Settings', subtitle: 'Opens the hub' }),
+      ui.row({ id: 'kitSettings', icon: 'sliders', title: 'Settings', subtitle: 'Opens the hub' }),
     true,
   );
   $('kitToast').onclick = () => ui.toast({ icon: 'medal', title: 'Badge earned', text: 'Seven nights in a row' });

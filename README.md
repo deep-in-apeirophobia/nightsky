@@ -34,7 +34,7 @@ ap deploy
 
 ## Privacy
 
-The public site sends a short list of usage events to PostHog, such as which challenge was finished. It never sends your location, journal or searches, sets no cookies, and respects Do Not Track and Global Privacy Control. You can turn it off under Guide → Privacy.
+The public site sends a short list of usage events to PostHog, such as which challenge was finished. It never sends your location, journal or searches, sets no cookies, and respects Do Not Track and Global Privacy Control. You can turn it off under Menu → Settings → Privacy & analytics.
 
 ## Data
 
