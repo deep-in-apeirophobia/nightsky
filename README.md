@@ -38,6 +38,8 @@ The public site sends a short list of usage events to PostHog, such as which cha
 
 The app keeps a log of what you found and when on your device. It goes nowhere unless you sign in under Menu → Account and leave sync on, which copies it to your own AT Protocol repository, where it is public. Your location is left out of that copy unless you switch it on, and is then rounded to about 11 km.
 
+You can save or share a picture of your tour or of the chart, or one of your own photos. Pictures made here never show coordinates, and a photo you attach is re-encoded on your device, which removes its location and other embedded data. Posting to Bluesky happens only when you are signed in and press Post.
+
 ## Data
 
 Star positions come from David Nash's [HYG database](https://github.com/astronexus/HYG-Database) 4.1, filtered to magnitude 6.2 and rounded, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

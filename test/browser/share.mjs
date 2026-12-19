@@ -306,9 +306,42 @@ const save = (image, name) => writeFileSync(join(out, name), Buffer.from(image.b
   await page.waitForTimeout(500);
   image = await current(page);
   clean(image, 'photo with caption');
-  save(image, 'photo-with-caption.jpg');
   await shot(page, '08-photo-caption');
   ok('photo with a caption strip', image.bytes.length + ' bytes');
+
+  // A calmer stand-in photo, only to keep a small sample of the caption strip.
+  const calm = await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1600, height: 1200 }),
+      g = canvas.getContext('2d'),
+      sky = g.createLinearGradient(0, 0, 0, 1200);
+    sky.addColorStop(0, '#02040c');
+    sky.addColorStop(0.75, '#101a36');
+    sky.addColorStop(1, '#2b2a3c');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 1600, 1200);
+    g.fillStyle = '#fff';
+    for (let i = 0, seed = 7; i < 500; i++) {
+      const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+        r = 0.5 + next() * next() * 2.6;
+      g.globalAlpha = 0.4 + next() * 0.6;
+      g.beginPath();
+      g.arc(next() * 1600, next() * 1050, r, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = '#04050a';
+    g.beginPath();
+    g.moveTo(0, 1200);
+    for (let x = 0; x <= 1600; x += 40) g.lineTo(x, 1080 - 60 * Math.sin(x / 190) - 30 * Math.sin(x / 67));
+    g.lineTo(1600, 1200);
+    g.fill();
+    return [...new Uint8Array(await (await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.9))).arrayBuffer())];
+  });
+  await page.setInputFiles('.ns-share-file', { name: 'calm.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(calm) });
+  await page.waitForFunction(() => document.querySelector('.ns-share-preview img')?.naturalWidth === 1600);
+  image = await current(page);
+  clean(image, 'sample photo');
+  save(image, 'photo-with-caption.jpg');
 
   // The system share sheet gets the cleaned file, never the original.
   await page.evaluate(() => {

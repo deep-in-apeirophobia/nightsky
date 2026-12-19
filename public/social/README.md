@@ -14,6 +14,8 @@ A stargazing log kept on the device, and an optional atproto account that syncs 
 | `auth.js` | OAuth login, session restore, `getAgent()`. | only when signing in or signed in |
 | `sync.js` | Event ↔ record mapping, push and pull. | no |
 | `account.js` | The Account panel. | no |
+| `share.js` | Sharing: the Account panel's Sharing section and `openShare()`. The only part loaded at start-up. | no |
+| `share-sheet.js`, `share-card.js`, `share-image.js`, `share-post.js` | The share sheet, the card renderer, the image encoder and the post builder. Fetched when someone shares. | no |
 | `../vendor/atproto.js` | `BrowserOAuthClient`, `Agent`, `RichText`, bundled (1 MB). See `../vendor/README.md`. | |
 | `../lexicons/` | `dev.atrin.nightsky.observation`, `dev.atrin.nightsky.badge`. | |
 | `../client-metadata.json` | The production OAuth client. Must equal `CLIENT_METADATA` in `config.js`. | |
@@ -60,6 +62,8 @@ Built-in types, with where the app logs them. Other fields passed for these type
 | `tourStart` | `stops` (planned), `pointer` | A tour begins. |
 | `tourEnd` | `stops` (seen), `total`, `completed: boolean`, `pointer` | The last stop is passed (`completed: true`) or the tour is closed early. Once per tour. |
 | `moon` | `moon`, `note?: string` | Nowhere yet. The app does not draw the Moon. The moon feature should call `log({ type: 'moon' })` from its own "I saw the Moon" control. |
+
+| `share` | `kind: 'tour' \| 'view' \| 'photo'`, `via: 'save' \| 'system' \| 'bluesky'`, `uri?` (the post) | An image is saved, handed to the system share sheet, or posted. A custom type, logged by `share-sheet.js`. |
 
 - `unaided` is `!hint && !pointer` for a star and `hints === 0` for a challenge. Tour finds are also marked by `context: 'tour'`, since the tour says where to look.
 - `moon` is `{ phase, lit, name }`, filled in by the store: degrees the Moon leads the Sun (0 new, 90 first quarter, 180 full, 270 last quarter), percent lit, and the phase in words.
@@ -145,6 +149,19 @@ There is no `rpc:` scope, so authenticated calls to the Bluesky app view (`getPr
 Sync turns each event into a `dev.atrin.nightsky.observation` record with `rkey` = `id`, `kind` = `type` and `createdAt` = `at`; the other fields are copied, except `place` unless location sharing is on. `syncNow()` pushes, then pulls records this device lacks. It runs after sign-in, on start-up, when the network returns, and five seconds after a new event. It resolves to `null` when logged out or when sync is off. Everything in an atproto repository is public: say so wherever you ask someone to sync or post.
 
 Preferences live in `prefs` (`nightsky.social.*` in localStorage): `account`, `sync`, `shareLocation`, `lastSync`. Use your own keys for your feature: `prefs.get('streak.shown', false)`, `prefs.set(...)`.
+
+## Sharing
+
+`nightsky.share(kind)` in the app, or `openShare(kind)` from `index.js`, opens the share sheet. `kind` is `'tour'`, `'view'` or `'photo'`; the sheet falls back to what there is. It is reached from three places: a Share button on the "Tour complete" card (only if something was found), a share button in the menu while the chart is showing, and the Sharing section of the Account panel.
+
+- **Cards** are drawn by `share-card.js` on a canvas of their own, 1200×1500 or 1600×900, from `nightsky.sky()`: a snapshot of the stars, the camera and the tour that the app builds when asked and never per frame. The snapshot has no coordinates in it, so a card cannot show any. A place appears only when it has a name (a chosen city) and "Show the place name on cards" is on.
+- **Photos** are redrawn on a canvas and encoded afresh, so nothing stored in the file (EXIF, GPS, thumbnail, maker notes, a motion photo's video) comes along. `encodeClean()` then filters the JPEG segment by segment and refuses to return one in which metadata is found. Everything saved, shared or posted has been through it.
+- **Size**: `app.bsky.embed.images` allows 2,000,000 bytes (1,000,000 before 2025). `TARGET_BYTES` is 950,000, reached by lowering quality, then dimensions.
+- **Posting** needs the scopes already granted: `blob:image/*` for `com.atproto.repo.uploadBlob` and `repo:app.bsky.feed.post?action=create` for `com.atproto.repo.createRecord`. `share-post.js` builds the record: text of at most 300 graphemes, link facets with UTF-8 byte offsets, `langs`, and one image with `alt` and a whole-number `aspectRatio`. Mentions and hashtags are not turned into facets.
+- **Logged out**, the sheet offers Save image and the system share sheet (Web Share with files, where the browser has it). "Post to Bluesky…" is a text link to the Account panel.
+- **Preferences**: `share.link` (on), `share.place` (off), `share.shape`, `share.language`.
+
+`node --test test/share.test.mjs` covers the text, the record (against Bluesky's lexicons in `test/fixtures/lexicons/`), compression and metadata removal. `test/browser/share.mjs` drives the whole feature in a headless browser against a fake agent and writes the samples in `docs/share-cards/`; its header says how to run it.
 
 ## A section in the Account panel
 
