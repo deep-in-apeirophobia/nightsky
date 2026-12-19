@@ -1,0 +1,54 @@
+{
+  "lexicon": 1,
+  "id": "dev.atrin.nightsky.badge",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "An achievement earned in Nightsky. The record key is the badge's id, so earning it again rewrites the same record.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": [
+          "badge",
+          "createdAt"
+        ],
+        "properties": {
+          "badge": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The badge's id, the same as the record key."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The badge's name as shown when it was earned."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When it was earned."
+          },
+          "night": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "The local night it was earned, as YYYY-MM-DD."
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "For badges that come in tiers."
+          },
+          "evidence": {
+            "type": "array",
+            "maxLength": 50,
+            "items": {
+              "type": "string",
+              "format": "at-uri"
+            },
+            "description": "The observation records that earned it."
+          }
+        }
+      }
+    }
+  }
+}

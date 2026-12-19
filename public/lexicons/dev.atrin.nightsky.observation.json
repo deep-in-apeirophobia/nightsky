@@ -1,0 +1,170 @@
+{
+  "lexicon": 1,
+  "id": "dev.atrin.nightsky.observation",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "One entry in a Nightsky stargazing log: a visit, a star found, a challenge finished, a tour, or the Moon seen. The record key is the TID the app gave the event when it happened, so the same event always maps to the same record.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": [
+          "kind",
+          "createdAt"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 40,
+            "knownValues": [
+              "session",
+              "star",
+              "challenge",
+              "tourStart",
+              "tourEnd",
+              "moon"
+            ],
+            "description": "What happened. Features may add their own kinds."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When it happened."
+          },
+          "v": {
+            "type": "integer",
+            "description": "Version of the app's event schema."
+          },
+          "tz": {
+            "type": "integer",
+            "description": "The device's offset from UTC at that moment, in minutes east."
+          },
+          "night": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "The local date the evening began (noon to noon), as YYYY-MM-DD."
+          },
+          "star": {
+            "type": "integer",
+            "description": "star: the star's HIP catalogue number as used by the app, or a negative number for a target that is not a star (a point on the horizon, the south celestial pole)."
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "star: the key of the tour stop, when a whole pattern was found instead of one star (belt, dipper, cross)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "star, challenge: the name of the star, stop or challenge."
+          },
+          "context": {
+            "type": "string",
+            "knownValues": [
+              "challenge",
+              "tour",
+              "sky"
+            ],
+            "description": "star: where in the app it was found."
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "star, challenge: the challenge number, from 1."
+          },
+          "hint": {
+            "type": "boolean",
+            "description": "star: a hint was showing."
+          },
+          "pointer": {
+            "type": "boolean",
+            "description": "star, tourStart, tourEnd: the phone was pointing the way."
+          },
+          "unaided": {
+            "type": "boolean",
+            "description": "star, challenge: found with no hint and no pointer."
+          },
+          "hints": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "challenge: how many hints were used."
+          },
+          "stops": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "tourStart: stops planned. tourEnd: stops the person said they saw."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "tourEnd: stops in the tour."
+          },
+          "completed": {
+            "type": "boolean",
+            "description": "tourEnd: the tour was followed to its last stop."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "moon: an optional short note."
+          },
+          "moon": {
+            "type": "ref",
+            "ref": "#moon"
+          },
+          "place": {
+            "type": "ref",
+            "ref": "#place"
+          }
+        }
+      }
+    },
+    "moon": {
+      "type": "object",
+      "description": "The Moon at the time of the event, computed on the device.",
+      "required": [
+        "phase",
+        "lit"
+      ],
+      "properties": {
+        "phase": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 359,
+          "description": "Degrees the Moon leads the Sun: 0 new, 90 first quarter, 180 full, 270 last quarter."
+        },
+        "lit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percent of the disc that is lit."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "The phase in words, such as Waxing Gibbous."
+        }
+      }
+    },
+    "place": {
+      "type": "object",
+      "description": "Approximate location, present only when the person chose to share it. Rounded to a tenth of a degree, about 11 km.",
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "lat": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Latitude in decimal degrees, north positive, one decimal place."
+        },
+        "lon": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Longitude in decimal degrees, east positive, one decimal place."
+        }
+      }
+    }
+  }
+}
