@@ -565,6 +565,12 @@ progress {
 #install:after {
   content: 'Offline';
 }
+#account {
+  grid-column: span 2;
+}
+#account:after {
+  content: 'Account';
+}
 #expand:after {
   content: 'Full screen';
 }
@@ -2911,6 +2917,7 @@ function movie() {
 }
 Object.assign(paths, {
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  user: 'M20 21a8 8 0 0 0-16 0M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
   expand: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   sound: 'M3 9v6h4l5 4V5L7 9ZM16 8q4 4 0 8M19 5q7 7 0 14',
@@ -3509,6 +3516,7 @@ function gameTap(x, y, moving = false) {
   }
   if (found.has(id)) return;
   found.add(id);
+  nightsky.log({ type: 'star', star: id, name: targetName(id), context: 'challenge', level: level + 1, hint });
   foundAt.set(id, performance.now());
   focusIndex = -1;
   message = '';
@@ -3535,6 +3543,7 @@ function feedback(txt) {
 }
 function win(txt) {
   usage.track('challenge completed', level + 1);
+  nightsky.log({ type: 'challenge', level: level + 1, name: names[level], hints: nightsky.hints });
   victory = true;
   hint = false;
   message = txt;
@@ -3731,6 +3740,7 @@ function loadQuest(n) {
   if (tracking) stopMotion();
   if (!mode) cacheMap = { place, base, offset, az, pitch, zoom, home, labels, lines, mag, grid, measure };
   level = n;
+  nightsky.hints = 0;
   found.clear();
   victory = hint = finished = false;
   message = '';
@@ -4852,7 +4862,8 @@ function beginTour(from = 0) {
   } else realTime();
   lines = labels = true;
   mag = 6.2;
-  tour = { stops: planTour(), i: -1, wait, seen: 0, near: 0, on: false, held: 0, drawn: 0 };
+  tour = { stops: planTour(), i: -1, wait, seen: 0, near: 0, on: false, held: 0, drawn: 0, saw: new Set() };
+  nightsky.log({ type: 'tourStart', stops: tour.stops.length, pointer: tracking });
   main.classList.add('touring');
   $('tour').hidden = false;
   $('aim').hidden = $('tonight').hidden = true;
@@ -4860,6 +4871,7 @@ function beginTour(from = 0) {
 }
 function endTour() {
   if (!tour) return;
+  nightsky.tourEnd(false);
   tour = null;
   main.classList.remove('touring');
   $('tour').hidden = true;
@@ -4871,6 +4883,7 @@ function goToStop(i) {
   const stop = tour.stops[i];
   Object.assign(tour, { i, stop, on: false, held: 0, drawn: 0, near: 0, shot: null });
   tourCard(true);
+  if (!stop && tour.stops.length) nightsky.tourEnd(true);
   if (!stop) return draw();
   if (!tracking) showStop();
 }
@@ -4931,6 +4944,8 @@ function tourCard(fresh = false) {
   };
   if (i) $('tourBack').onclick = () => goToStop(i - 1);
   $('tourNext').onclick = () => {
+    tour.saw.add(stop.key);
+    nightsky.log({ type: 'star', target: stop.key, name: stop.name, context: 'tour', pointer: tracking });
     tone(i);
     goToStop(i + 1);
   };
@@ -5202,7 +5217,10 @@ $('expand').onclick = async () => {
   }
 };
 $('hint').onclick = () => {
-  if (!hint) usage.track('hint used', level + 1);
+  if (!hint) {
+    usage.track('hint used', level + 1);
+    nightsky.hints++;
+  }
   hint = true;
   hintAt = null;
   message = '';
@@ -5221,8 +5239,10 @@ $('options').insertAdjacentHTML(
   'afterbegin',
   btn('install', icon('download'), '', 'Install and offline status'),
 );
+$('options').insertAdjacentHTML('beforeend', btn('account', icon('user'), '', 'Account and sync'));
 $('field').onclick = guide;
 $('install').onclick = installPanel;
+$('account').onclick = () => nightsky.account();
 c.addEventListener('keydown', (e) => {
   if (mode !== 1 || victory) return;
   let ids = challenges[level][4];
@@ -5264,9 +5284,54 @@ $('tray').addEventListener(
   },
   true,
 );
+// The stargazing log and the optional account live in ./social/ as ES modules.
+// This hook is all that runs up front: events wait in a queue until the modules
+// have loaded, which happens after first paint and never blocks the app.
+const nightsky = (window.nightsky = {
+  queue: [],
+  hints: 0,
+  ui: { $, panel, btn, icon, closePanel },
+  load() {
+    return (this.ready ||= import('./social/index.js').then(
+      (social) => (social.start(this), social),
+      (error) => {
+        this.ready = null;
+        throw error;
+      },
+    ));
+  },
+  // Records a stargazing event on this device. See public/social/README.md.
+  log(event) {
+    event = { ...event, at: Date.now() };
+    if (this.sink) return this.sink(event);
+    if (this.queue.push(event) > 200) this.queue.shift();
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.load().catch(() => {}), 1200);
+  },
+  // A visit, at most one every half hour. The place is only what was already saved.
+  session() {
+    if (Date.now() - (this.opened || 0) < 1800000) return;
+    this.opened = Date.now();
+    const site = recall('place', null);
+    this.log({ type: 'session', place: site && { lat: site[1], lon: site[2] } });
+  },
+  tourEnd(completed) {
+    if (tour.logged) return;
+    tour.logged = true;
+    this.log({ type: 'tourEnd', stops: tour.saw.size, total: tour.stops.length, completed, pointer: tracking });
+  },
+  account() {
+    this.load().then(
+      (social) => social.openAccount(),
+      () => panel('Account', '<p>Couldn’t load this part of Nightsky. Check your connection and try again.</p>'),
+    );
+  },
+});
 $('sizer').style.height = '800px';
 palette();
 usage.track('app opened');
+nightsky.session();
+document.addEventListener('visibilitychange', () => document.hidden || nightsky.session());
 loadQuest(0);
 new ResizeObserver(resize).observe(c);
 new ResizeObserver(() => {
@@ -5278,6 +5343,7 @@ requestAnimationFrame(loop);
 function openShortcut() {
   if (location.hash === '#guide') guide();
   if (location.hash === '#tour') startTour();
+  if (location.hash === '#account') nightsky.account();
   if (location.hash === '#sky') {
     closePanel();
     exploreSky();

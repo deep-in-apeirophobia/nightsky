@@ -1,9 +1,15 @@
 // Increment the version whenever the bundled HTML, manifest or icons change.
 const PREFIX = 'nightsky-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const home = self.registration.scope;
-const assets = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable.png', 'apple-touch-icon.png']
-  .map(file => new URL(file, home).href);
+const assets = [
+  './', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable.png', 'apple-touch-icon.png',
+  // The stargazing log and the Account panel, which also work offline.
+  'social/index.js', 'social/store.js', 'social/tid.js', 'social/moon.js', 'social/config.js',
+  'social/auth.js', 'social/sync.js', 'social/account.js',
+].map(file => new URL(file, home).href);
+// Only fetched once someone signs in, so kept on first use instead of at install.
+const lazy = ['vendor/atproto.js'].map(file => new URL(file, home).href);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -37,6 +43,16 @@ self.addEventListener('fetch', event => {
   url.hash = '';
   url.search = '';
   const key = url.href === new URL('index.html', home).href ? home : url.href;
+  if (lazy.includes(key)) {
+    event.respondWith(caches.open(CACHE).then(async cache => {
+      const kept = await cache.match(key);
+      if (kept) return kept;
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(key, response.clone());
+      return response;
+    }));
+    return;
+  }
   if (!assets.includes(key)) return;
   event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(key)) || fetch(event.request)));
 });

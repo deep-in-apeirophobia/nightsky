@@ -15,6 +15,8 @@ func TestHandler(t *testing.T) {
 		"/": "text/html", "/sw.js": "text/javascript", "/manifest.webmanifest": "application/manifest+json",
 		"/icon-192.png": "image/png", "/guide/": "text/html", "/robots.txt": "text/plain",
 		"/sitemap.xml": "", "/social.jpg": "image/jpeg", "/healthz": "text/plain",
+		"/client-metadata.json": "application/json", "/social/index.js": "text/javascript",
+		"/vendor/atproto.js": "text/javascript", "/lexicons/dev.atrin.nightsky.observation.json": "application/json",
 	} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))

@@ -20,7 +20,7 @@ go run .                      # http://localhost:8080
 go test ./... && node --test test/*.test.mjs
 ```
 
-The app is the static files in `public/`. After changing the app, its manifest or its icons, raise the cache version in `public/sw.js`, or installed copies keep the old one.
+The app is the static files in `public/`. The stargazing log, the optional Bluesky sign-in and how to build on them are described in [`public/social/README.md`](public/social/README.md). After changing the app, its manifest or its icons, raise the cache version in `public/sw.js`, or installed copies keep the old one.
 
 ## Deploy it
 
@@ -35,6 +35,8 @@ ap deploy
 ## Privacy
 
 The public site sends a short list of usage events to PostHog, such as which challenge was finished. It never sends your location, journal or searches, sets no cookies, and respects Do Not Track and Global Privacy Control. You can turn it off under Guide → Privacy.
+
+The app keeps a log of what you found and when on your device. It goes nowhere unless you sign in under Menu → Account and leave sync on, which copies it to your own AT Protocol repository, where it is public. Your location is left out of that copy unless you switch it on, and is then rounded to about 11 km.
 
 ## Data
 
