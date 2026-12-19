@@ -100,9 +100,9 @@ const starsOf = (stop) => stop.ids || (stop.trace ? [...new Set(stop.trace.flat(
  */
 export function frame(sky, summary, shape) {
   const { width, height, footer } = shape,
-    room = height - footer * 0.62,
+    room = height - footer * 0.86,
     cx = width / 2,
-    cy = room / 2 + height * 0.012;
+    cy = room / 2 + height * 0.008;
   if (summary.kind !== 'tour') return { pose: sky.pose, F: min(width * 0.47, room * 0.88) * (sky.zoom || 1), cx, cy };
   const spots = sky.tour.stops
     .filter((s) => s.seen)
@@ -110,9 +110,9 @@ export function frame(sky, summary, shape) {
     .map((id) => spotOf(sky, id))
     .filter(Boolean);
   const middle = unit([0, 1, 2].map((i) => spots.reduce((sum, v) => sum + v[i], 0))),
-    reach = limit(max(...spots.map((v) => angle(v, middle))), 13, 62),
+    reach = limit(max(...spots.map((v) => angle(v, middle))), 13, 100),
     pose = levelAxes(heading(middle), limit(altOf(middle), 2, 86));
-  return { pose, F: min(width * 0.4, room * 0.36) / (2 * tan((reach * D) / 2)), cx, cy };
+  return { pose, F: min(width * 0.41, room * 0.4) / (2 * tan((reach * D) / 2)), cx, cy };
 }
 
 const tint = (b) => (b < 0 ? '#cddcff' : b < 0.4 ? '#eef3ff' : b < 0.9 ? '#fff7e4' : b < 1.3 ? '#ffdcae' : '#ffc394');
@@ -192,10 +192,10 @@ export function drawCard(g, sky, summary, shape) {
   const { width: W, height: H, unit: u, footer } = shape,
     { pose, F, cx, cy } = frame(sky, summary, shape),
     report = { highlighted: [], hops: [], patterns: [], stars: [], moon: false, horizon: false },
-    floor = H - footer * 0.56;
-  const project = (v) => {
+    floor = H - footer * 0.94;
+  const project = (v, least = 0.12) => {
     const depth = 1 + dot(pose.forward, v);
-    if (depth < 0.12) return null;
+    if (depth < least) return null;
     const f = (2 * F) / depth;
     return [cx + dot(pose.right, v) * f, cy - dot(pose.up, v) * f];
   };
@@ -218,7 +218,7 @@ export function drawCard(g, sky, summary, shape) {
     if (s.m > faintest || !s.e || s.e[2] < 0) continue;
     const p = project(s.e);
     if (!p || p[0] < -8 || p[0] > W + 8 || p[1] < -8 || p[1] > H + 8) continue;
-    const r = grow * (0.5 + 4.3 * Math.pow(0.74, s.m + 1.5)),
+    const r = grow * (0.62 + 5 * Math.pow(0.74, s.m + 1.5)),
       col = tint(s.b);
     if (s.m < 2.2) {
       const halo = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 5.5);
@@ -256,7 +256,7 @@ export function drawCard(g, sky, summary, shape) {
     const spots = [...new Set(parts.flat())].map((id) => spotOf(sky, id));
     if (spots.some((v) => !v || v[2] < 0.02)) continue;
     for (const part of parts) stroke(path(part), 'rgba(190,208,255,.26)', 1.6 * u);
-    const points = spots.map(project);
+    const points = spots.map((v) => project(v));
     if (!points.every((p) => inside(p, 6))) continue;
     report.patterns.push(name);
     labels.push({ text: name, points, weight: 1 });
@@ -273,7 +273,7 @@ export function drawCard(g, sky, summary, shape) {
       const points = starsOf(stop)
         .map((id) => spotOf(sky, id))
         .filter(Boolean)
-        .map(project);
+        .map((v) => project(v));
       if (stop.trace) for (const part of stop.trace) stroke(path(part), 'rgba(255,206,119,.9)', 2.6 * u);
       if (stop.led && stop.path) {
         const hop = path(stop.path);
@@ -336,31 +336,40 @@ export function drawCard(g, sky, summary, shape) {
   }
 
   // The ground: everything below the horizon, with the compass points on it.
-  const edge = [];
-  for (let t = -150; t <= 150; t += 3) {
-    const p = project(horizonVector(heading(pose.forward) + t, 0));
+  // Looking well up, the horizon is a closed ring and the ground is all that
+  // lies outside it. Looking level, it is a line across the card.
+  const ringed = altOf(pose.forward) > 12,
+    edge = [];
+  for (let t = ringed ? -180 : -150; t <= (ringed ? 180 : 150); t += 2) {
+    const p = project(horizonVector(heading(pose.forward) + t, 0), 0.01);
     if (p) edge.push(p);
   }
   if (edge.length > 2 && edge.some((p) => p[1] < H && p[0] > 0 && p[0] < W)) {
     report.horizon = edge.some((p) => inside(p));
-    const ground = g.createLinearGradient(0, min(...edge.map((p) => p[1])), 0, H);
+    const ground = g.createLinearGradient(0, limit(min(...edge.map((p) => p[1])), 0, H), 0, H);
     ground.addColorStop(0, '#0a1020');
     ground.addColorStop(1, '#03050b');
     g.beginPath();
-    g.moveTo(min(-50, edge[0][0]), H + 50);
-    for (const p of edge) g.lineTo(p[0], p[1]);
-    g.lineTo(max(W + 50, edge.at(-1)[0]), H + 50);
+    if (ringed) g.rect(-50, -50, W + 100, H + 100);
+    else g.moveTo(min(-50, edge[0][0]), H + 50);
+    edge.forEach((p, i) => g[i || !ringed ? 'lineTo' : 'moveTo'](p[0], p[1]));
+    if (!ringed) g.lineTo(max(W + 50, edge.at(-1)[0]), H + 50);
     g.closePath();
     g.fillStyle = ground;
-    g.fill();
-    stroke(edge, 'rgba(160,185,255,.2)', 1.5 * u);
+    g.fill('evenodd');
+    stroke(edge, 'rgba(160,185,255,.22)', 1.5 * u);
     g.font = `600 ${round(20 * u)}px ${SANS}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = 'rgba(255,250,241,.5)';
     for (let a = 0; a < 360; a += 45) {
-      const p = project(horizonVector(a, 0));
-      if (inside(p, 30 * u) && p[1] + 24 * u < floor) g.fillText(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][a / 45], p[0], p[1] + 24 * u);
+      // Each letter sits just outside the horizon, on the ground side.
+      const p = project(horizonVector(a, 0)),
+        below = project(horizonVector(a, -2));
+      if (!p || !below) continue;
+      const away = hypot(below[0] - p[0], below[1] - p[1]) || 1,
+        at = [p[0] + ((below[0] - p[0]) / away) * 26 * u, p[1] + ((below[1] - p[1]) / away) * 26 * u];
+      if (inside(at, 22 * u)) g.fillText(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][a / 45], at[0], at[1]);
     }
   }
 
@@ -384,7 +393,7 @@ export function drawCard(g, sky, summary, shape) {
       xs = points.map((p) => p[0]),
       ys = points.map((p) => p[1]),
       mid = [(min(...xs) + max(...xs)) / 2, (min(...ys) + max(...ys)) / 2],
-      clear = item.clear ?? (points.length > 1 ? 20 * u : 24 * u),
+      clear = item.clear ?? (points.length > 1 ? 20 * u : item.n ? 30 * u : 22 * u),
       spots = [
         [mid[0] - w / 2, max(...ys) + clear + size * 0.5],
         [mid[0] - w / 2, min(...ys) - clear - size * 0.5],
@@ -422,12 +431,12 @@ export function drawCard(g, sky, summary, shape) {
   }
 
   // Footer: what, when, the Moon, and whose card this is.
-  const shade = g.createLinearGradient(0, H - footer * 1.25, 0, H);
+  const shade = g.createLinearGradient(0, H - footer * 1.06, 0, H);
   shade.addColorStop(0, 'rgba(4,7,15,0)');
-  shade.addColorStop(0.42, 'rgba(4,7,15,.82)');
-  shade.addColorStop(1, 'rgba(4,7,15,.96)');
+  shade.addColorStop(0.3, 'rgba(4,7,15,.86)');
+  shade.addColorStop(1, 'rgba(4,7,15,.97)');
   g.fillStyle = shade;
-  g.fillRect(0, H - footer * 1.25, W, footer * 1.25);
+  g.fillRect(0, H - footer * 1.06, W, footer * 1.06);
   const pad = round(64 * u),
     base = H - round(58 * u),
     rule = base - round(46 * u),

@@ -93,18 +93,18 @@ function renderWords(state) {
   );
 }
 function renderActions(state) {
-  const { btn } = ui(),
-    ready = !!state.image;
+  const off = state.image ? '' : ' disabled',
+    button = (id, label, primary) => `<button type="button" id="${id}"${primary ? ' class="primary"' : ''}${off}>${label}</button>`;
   return (
     '<p class="ns-share-note" role="status"></p><div class="ns-share-actions">' +
-    btn('nsShareSave', 'Save image', state.account || state.canShare ? '' : 'primary') +
-    (state.canShare ? btn('nsShareSend', 'Share…', state.account ? '' : 'primary') : '') +
-    (state.account ? btn('nsSharePost', 'Post to Bluesky', 'primary') : '') +
+    button('nsShareSave', 'Save image', !state.account && !state.canShare) +
+    (state.canShare ? button('nsShareSend', 'Share…', !state.account) : '') +
+    (state.account ? button('nsSharePost', 'Post to Bluesky', true) : '') +
     '</div>' +
     (state.account
       ? `<p class="ns-share-hint">Posts as ${safe(state.account.handle ? '@' + state.account.handle : 'your account')}. Anyone can see it.</p>`
       : '<button type="button" class="ns-share-quiet" data-account>Post to Bluesky…</button>')
-  ).replaceAll('<button class', ready ? '<button class' : '<button disabled class');
+  );
 }
 function renderDone(url) {
   const { btn } = ui();
@@ -169,9 +169,10 @@ export async function openSheet(kind) {
   }
 
   function draw() {
+    const scrolled = root() ? $('panel').scrollTop : 0;
     panel(
       'Share',
-      `<div class="ns-share" data-source="${state.source}">` +
+      '<div class="ns-share">' +
         renderTabs(state) +
         `<figure class="ns-share-preview">${
           state.image
@@ -185,6 +186,7 @@ export async function openSheet(kind) {
       true,
     );
     count();
+    $('panel').scrollTop = scrolled;
     const box = root();
     box.onclick = (e) => {
       const el = e.target.closest('button');
@@ -265,6 +267,8 @@ export async function openSheet(kind) {
   function choose(change) {
     Object.assign(state, change);
     if ('source' in change) state.edited = { text: false, alt: false };
+    // Nothing to save or send until a photo has been chosen.
+    if (state.source === 'photo' && !state.photo) state.image = null;
     if (root()) draw();
     return make();
   }
