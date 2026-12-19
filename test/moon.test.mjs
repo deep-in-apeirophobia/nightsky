@@ -109,12 +109,13 @@ test('the Moon is drawn in the same J2000 frame as the stars', () => {
 // The Moon panel's helpers, on a flat horizon.
 const panel = runInNewContext(
   part('const D = Math.PI', 'const cities =') +
-    'let place, base = 0, offset = 0, northPole, southPole; const skyline = () => 0;' +
+    'let place, base = 0, offset = 0, northPole, southPole, relief = 1.6, hills = 0; const skyline = () => hills * relief / 1.6;' +
     part('const stamp =', '// Stereographic view') +
     part('const dot3', 'let shownAz') +
     part('function sunAltitude', 'function minutesToDark') +
     part('// The Moon panel', 'function moonTonight') +
-    `({ riseSetText, nextRiseSetText, moonNight, clockAt, dayStart, at(site) { place = site; } })`,
+    `({ riseSetText, nextRiseSetText, moonNight, clockAt, dayStart, sunAltitude, at(site) { place = site; },
+      ground(height, lowered = 1.6) { hills = height; relief = lowered; } })`,
   {},
 );
 
@@ -144,4 +145,19 @@ test('times round to the nearest minute', () => {
   panel.at(['Test', 0, 0, 0]);
   assert.equal(panel.clockAt(Date.parse('2026-01-01T12:40:31Z')), '12:41');
   assert.equal(panel.clockAt(Date.parse('2026-01-01T12:40:29Z')), '12:40');
+});
+
+test('a Moon just clear of the hills after dark beats a high one in daylight', () => {
+  // Sydney, 2026 January 21: a thin crescent, about 9° up when the sky gets dark and set by 21:40.
+  panel.at(['Sydney', -33.87, 151.21, 11]);
+  const day = panel.dayStart(Date.parse('2026-01-21T02:00:00Z'));
+  // Hills 5° high leave it a few degrees clear after dark.
+  panel.ground(5);
+  const night = panel.moonNight(day);
+  assert.ok(night.alt > 0 && night.alt < 5, night.alt);
+  assert.ok(panel.sunAltitude(night.time) < -8, panel.sunAltitude(night.time));
+  // Compass mode lowers the hills, but the buttons judge them at the height they return to.
+  panel.ground(5, 0.4);
+  assert.equal(panel.moonNight(day).alt, night.alt);
+  panel.ground(0);
 });

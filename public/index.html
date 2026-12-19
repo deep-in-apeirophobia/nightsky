@@ -3139,6 +3139,9 @@ function moonIcon(k, waxing, size = 24) {
           : `<path class="lit"${flip} d="M0-10A10 10 0 0 1 0 10A${rx} 10 0 0 ${k > 0.5 ? 1 : 0} 0-10Z"/>`;
   return `<svg class="moon" viewBox="-11 -11 22 22" style="width:${size}px;height:${size}px" aria-hidden="true"><circle r="10" class="dark"/>${lit}</svg>`;
 }
+// The hills as they stand in the plain sky view, where the Moon buttons take you. Compass mode
+// and the tour lower them, and leaving those modes raises them back.
+const hillsAt = (a) => max(0, (skyline(a) / relief) * 1.6);
 const placeName = () => (place[0] === 'Custom' || place[0] === 'My location' ? 'your place' : place[0]);
 function moonAge(phase) {
   const days = (phase / 360) * 29.53;
@@ -3202,11 +3205,12 @@ function moonNight(day) {
     fallback = best;
   for (let t = day + 12 * hourMs; t <= day + 36 * hourMs; t += 20 * 60000) {
     const m = moonAt(t, place),
-      alt = m.alt - max(0, skyline(m.az));
+      alt = m.alt - hillsAt(m.az);
     if (sunAltitude(t) < -8 && alt > dark) [best, dark] = [t, alt];
     if (alt > any) [fallback, any] = [t, alt];
   }
-  return dark < 5 ? { time: fallback, alt: any } : { time: best, alt: dark };
+  // Any clear view after dark beats a daylight one.
+  return dark < 0.5 ? { time: fallback, alt: any } : { time: best, alt: dark };
 }
 // Show the sky at that time and face the Moon.
 function showMoonNight(day) {
@@ -3252,7 +3256,7 @@ function moonTonight() {
     '<p>' +
     moonTip(m) +
     '</p>' +
-    (m.alt > max(0, skyline(m.az)) ? btn('faceMoon', icon('focus') + 'Face the Moon', 'primary full') : '')
+    (m.alt > hillsAt(m.az) ? btn('faceMoon', icon('focus') + 'Face the Moon', 'primary full') : '')
   );
 }
 function moonCalendar() {
@@ -3453,7 +3457,10 @@ function showMoonTab(tab) {
         moonState.month = [at.getUTCFullYear(), at.getUTCMonth()];
         moonState.day = day;
         showMoonTab('calendar');
-        $('tab-calendar').focus({ preventScroll: true });
+        // Start the calendar from its top, as if opened afresh, then bring the day's details up.
+        // Focus goes to the day, which stays in sight, as when it is picked on the calendar.
+        $('panel').scrollTop = 0;
+        view.querySelector('[data-day="' + day + '"]').focus({ preventScroll: true });
         revealDay();
       };
 }
