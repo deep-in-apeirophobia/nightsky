@@ -40,4 +40,4 @@ The public site sends a short list of usage events to PostHog, such as which cha
 
 Star positions come from David Nash's [HYG database](https://github.com/astronexus/HYG-Database) 4.1, filtered to magnitude 6.2 and rounded, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-The Moon's position and phase are worked out on the device from the main terms of the lunar theory in Jean Meeus's *Astronomical Algorithms* (chapter 47), corrected for where you stand. They're good to about 0.1°.
+The Moon's position and phase are worked out on the device from the main terms of the lunar theory in Jean Meeus's *Astronomical Algorithms* (chapter 47), corrected for where you stand. The Moon is drawn in the same J2000 frame as the stars, so it sits among them to about 0.1°; rise and set times use the true sky of the date.

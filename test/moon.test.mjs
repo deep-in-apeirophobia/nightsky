@@ -92,3 +92,16 @@ test('moonrise and moonset alternate and drift later each day', () => {
     middle = (events[up].time + events[up + 1].time) / 2;
   assert.ok(moonAt(middle, site).alt > 10);
 });
+
+test('the Moon is drawn in the same J2000 frame as the stars', () => {
+  // Denver, 2026 April 25: the Moon passes about 0.36° from Regulus (J2000 RA 152.093°, Dec 11.967°),
+  // a near miss that comes out as a central occultation if the Moon is left in the frame of the date.
+  const time = Date.parse('2026-04-25T23:30:00Z'),
+    site = ['Denver', 39.74, -104.99, -7],
+    regulus = { ra: 152.093, u: Math.cos((11.967 * Math.PI) / 180), v: Math.sin((11.967 * Math.PI) / 180) },
+    gap = separation(moonAt(time, site), regulus);
+  assert.ok(gap > 0.25 && gap < 0.5, gap);
+  // Precession has moved the sky about 0.37° along the ecliptic since 2000.
+  const drift = separation(moonAt(time, site), moonAt(time, site, true));
+  assert.ok(drift > 0.3 && drift < 0.42, drift);
+});
