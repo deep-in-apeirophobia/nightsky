@@ -260,8 +260,9 @@ test('the streak tiles and tonight’s line', () => {
     going = streak(['2026-12-17', '2026-12-18'], '2026-12-19'),
     done = streak(['2026-12-17', '2026-12-18', '2026-12-19'], '2026-12-19'),
     cloudy = streak(['2026-12-17', '2026-12-18'], '2026-12-19', { cloudy: ['2026-12-19'] });
-  assert.match(renderStats(going, 4, 19), /<b>2<\/b><span>nights streak.*<b>2<\/b><span>best streak.*<b>4<small> \/ 19<\/small><\/b><span>badges/);
-  assert.match(renderStats(streak(['2026-12-19'], '2026-12-19'), 0, 19), /<b>1<\/b><span>night streak/);
+  assert.match(renderStats(going, 4, 19), /<b>2<\/b><span>current streak.*<b>2<\/b><span>best streak.*<b>4<small> \/ 19<\/small><\/b><span>badges/);
+  assert.match(renderStats(going, 4, 19), /nb-stat is-live/);
+  assert.ok(!renderStats(none, 0, 19).includes('is-live'));
   // The cloudy button only shows when there is a streak to save and tonight is not settled.
   assert.ok(!renderTonight(none).includes('nb-cloudy'));
   assert.ok(renderTonight(going).includes('nb-cloudy'));

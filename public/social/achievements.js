@@ -218,7 +218,7 @@ export function renderStats(streak, earned, total) {
   const tile = (value, label, live) => `<div class="nb-stat${live ? ' is-live' : ''}"><b>${value}</b><span>${label}</span></div>`;
   return (
     '<div class="nb-stats">' +
-    tile(streak.current, streak.current === 1 ? 'night streak' : 'nights streak', streak.current > 0) +
+    tile(streak.current, 'current streak', streak.current > 0) +
     tile(streak.best, 'best streak') +
     tile(`${earned}<small> / ${total}</small>`, 'badges') +
     '</div>'

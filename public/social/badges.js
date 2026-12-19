@@ -191,7 +191,7 @@ export const BADGES = [
     id: 'find-dipper',
     group: 'finds',
     title: 'Seven stars',
-    icon: 'M2 7l5 1 4 3 4 2-1 6h7l1-6h-7',
+    icon: 'M2 6l4 1 4 3 3 3 1 6h7l1-7-9 1',
     description: 'Find the Big Dipper unaided.',
     earned: found('dipper'),
   },
