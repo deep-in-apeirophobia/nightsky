@@ -13,15 +13,18 @@ A stargazing log kept on the device, and an optional atproto account that syncs 
 | `config.js` | NSIDs, OAuth scopes, client metadata, `prefs`. | no |
 | `auth.js` | OAuth login, session restore, `getAgent()`. | only when signing in or signed in |
 | `sync.js` | Event ↔ record mapping, push and pull. | no |
-| `account.js` | The Account panel. | no |
-| `moonlog.js` | Feature: the Moon log. "I see it" on the chart's Moon, and the Moon section in Account. | no |
+| `account.js` | Settings › Account & sharing: the opt-in switch, signing in and out, the sync switches. Fetched when the page opens. | no |
+| `erase.js` | "Delete my Nightsky data from Bluesky". Fetched when asked for. | no |
+| `moonlog.js` | Feature: the Moon log. Counting, and "I see it" on the chart's Moon. | no |
+| `moon-ui.js` | Settings › Moon. Fetched when the page opens. | no |
 | `streak.js` | Streak rules and maths. No browser APIs, runs in Node. | no |
 | `badges.js` | Badge definitions and what earns them. No browser APIs. | no |
-| `achievements.js` | Earned badges, their records, the Achievements section and the toast. | no |
-| `events.js` | Stargazing events: the Account section and the `#event=` link. Loads the two files below on first use. | no |
+| `achievements.js` | Earned badges, their records and the toast. | no |
+| `achievements-ui.js` | Settings › Achievements. Fetched when the page opens. | no |
+| `events.js` | Stargazing events: the Settings › Events page and the `#event=` link. Loads the two files below on first use. | no |
 | `events-core.js` | Event and RSVP records, links, the `.ics` file, darkness and Moon for an event, public reads. Runs in Node. | no |
 | `events-ui.js` | The event screens. | only when writing |
-| `share.js` | Sharing: the Account panel's Sharing section and `openShare()`. The only part loaded at start-up. | no |
+| `share.js` | Sharing: the Settings › Sharing page and `openShare()`. The only part loaded at start-up. | no |
 | `share-sheet.js`, `share-card.js`, `share-image.js`, `share-post.js` | The share sheet, the card renderer, the image encoder and the post builder. Fetched when someone shares. | no |
 | `../vendor/atproto.js` | `BrowserOAuthClient`, `Agent`, `RichText`, bundled (1 MB). See `../vendor/README.md`. | |
 | `../lexicons/` | `dev.atrin.nightsky.observation`, `dev.atrin.nightsky.badge`. | |
@@ -32,17 +35,24 @@ A stargazing log kept on the device, and an optional atproto account that syncs 
 ```js
 nightsky.log({ type, ...fields })  // record an event; safe to call any time
 nightsky.load()                    // Promise of the index.js module
-nightsky.account()                 // open the Account panel
-nightsky.ui                        // { $, panel, btn, icon, closePanel } from the app
-nightsky.sky                       // { cities, saved(), at(site, time), open(site, time) }, used by events
+nightsky.account()                 // open Settings › Account & sharing (also the #account address)
+nightsky.ui                        // { $, panel, btn, icon, closePanel, esc, paths } and the UI kit
+nightsky.settings                  // { add, has, open, on, set }: the settings hub
+nightsky.busy()                    // true while a toast would interrupt
+nightsky.sky()                     // a snapshot of the chart, for share cards
+nightsky.sky.at(site, time)        // also .cities, .saved(), .open(site, time): used by events
 ```
+
+What loads at start-up is the log (`index.js`, `store.js`, `auth.js`, `sync.js`, `config.js`, `moon.js`, `tid.js`) and the four features' small entry files with the badge rules (`moonlog.js`, `achievements.js`, `badges.js`, `streak.js`, `events.js`, `share.js`). Everything that draws a page is fetched when the page opens. The first badge check waits for an idle moment.
 
 ## Adding a feature
 
 1. Write `public/social/<feature>.js` and import what you need from `./index.js`.
-2. Add its path to `FEATURES` in `index.js`. It is imported once after start-up, and its `init(api)` export, if any, is called. `api` is `{ log, getStore, getAgent, getAccount, registerSection, openAccount, syncNow, ui }`.
+2. Add its path to `FEATURES` in `index.js`. It is imported once after start-up, and its `init(api)` export, if any, is called. `api` is `{ log, getStore, getAgent, getAccount, registerSection, openAccount, openSettings, socialOn, syncNow, ui, busy }`.
 3. Add the file to `assets` in `public/sw.js` and raise the cache version there, or it will not work offline.
 4. Keep it out of the inline script. If the app must tell you something, add a `nightsky.log()` call there and listen for it.
+
+5. Keep `init()` small: register the page and the listeners, and `import()` the code that draws when it is needed.
 
 Features must work logged out. Show nothing until the person opens something of yours.
 
@@ -89,7 +99,7 @@ window.addEventListener('nightsky:activity', (e) => {
 });
 ```
 
-Other DOM events on `window`: `nightsky:auth` (detail: the account or `null`) and `nightsky:sync` (detail: `{ at, pushed, pulled, error }`).
+Other DOM events on `window`: `nightsky:auth` (detail: the account or `null`), `nightsky:sync` (detail: `{ at, pushed, pulled, error }`) and `nightsky:erased` (detail: `{ deleted, local }`).
 
 ## Store
 
@@ -128,7 +138,7 @@ window.addEventListener('nightsky:moon', (e) => {
 });
 ```
 
-On a tap the readout is already showing. `moonlog.js` puts "I see it" in that span when `live` and nothing is logged tonight, and "Seen tonight" afterwards. Aiming offers once a night at most (`prefs` key `moon.offered`).
+On a tap the readout is already showing. `moonlog.js` puts "I see it" in that span when `live` and nothing is logged tonight, and afterwards a line such as "Noted · Full Moon seen on 3 nights" with a "Moon log" link to Settings › Moon. Aiming offers once a night at most (`prefs` key `moon.offered`). `moon.seen` is set once there is a sighting, which is what lists the Moon page in Settings before the social features are turned on.
 
 ```js
 import { sightings, tally, seenTonight, logSighting, phaseIcon } from './moonlog.js';
@@ -180,11 +190,11 @@ repo:app.bsky.feed.post?action=create    post, but not edit or delete posts
 blob:image/*                             upload images
 ```
 
-There is no `rpc:` scope, so authenticated calls to the Bluesky app view (`getProfile`, `getTimeline`, `RichText.detectFacets` with an agent) will be refused. Read public data from `https://public.api.bsky.app` without auth. A new collection needs a `repo:` scope in `config.js` and in `client-metadata.json` (a test compares them), and people already signed in must sign in again to get it. If a PDS rejects these scopes as `invalid_scope`, login retries with `atproto transition:generic`; `getAccount().scope` shows what was granted.
+There is no `rpc:` scope, so authenticated calls to the Bluesky app view (`getProfile`, `getTimeline`, `RichText.detectFacets` with an agent) will be refused. Read public data from `https://public.api.bsky.app` without auth. A new collection needs a `repo:` scope in `config.js` and in `client-metadata.json` (a test compares them), and people already signed in must sign in again to get it; `missingScopes(account.scope)` notices, and Account & sharing then asks them to. If a PDS rejects these scopes as `invalid_scope`, login retries with `atproto transition:generic`; `getAccount().scope` shows what was granted.
 
 Sync turns each event into a `dev.atrin.nightsky.observation` record with `rkey` = `id`, `kind` = `type` and `createdAt` = `at`; the other fields are copied, except `place` unless location sharing is on. `syncNow()` pushes, then pulls records this device lacks. It runs after sign-in, on start-up, when the network returns, and five seconds after a new event. It resolves to `null` when logged out or when sync is off. Everything in an atproto repository is public: say so wherever you ask someone to sync or post.
 
-Preferences live in `prefs` (`nightsky.social.*` in localStorage): `account`, `sync`, `shareLocation`, `lastSync`. Use your own keys for your feature: `prefs.get('streak.shown', false)`, `prefs.set(...)`.
+Preferences live in `prefs` (`nightsky.social.*` in localStorage): `account`, `sync`, `shareLocation`, `lastSync`. The opt-in switch is the app's own `nightsky.social`. Use your own keys for your feature: `prefs.get('streak.shown', false)`, `prefs.set(...)`.
 
 ## Stargazing events
 
@@ -200,33 +210,41 @@ Events are `community.lexicon.calendar.event` records and replies are `community
 
 ## Sharing
 
-`nightsky.share(kind)` in the app, or `openShare(kind)` from `index.js`, opens the share sheet. `kind` is `'tour'`, `'view'` or `'photo'`; the sheet falls back to what there is. It is reached from three places: a Share button on the "Tour complete" card (only if something was found), a share button in the menu while the chart is showing, and the Sharing section of the Account panel.
+`nightsky.share(kind)` in the app, or `openShare(kind)` from `index.js`, opens the share sheet. `kind` is `'tour'`, `'view'` or `'photo'`; the sheet falls back to what there is. It is reached from three places: a Share button on the "Tour complete" card (only if something was found), a Share row in the menu while the chart is showing, and Settings › Sharing.
 
 - **Cards** are drawn by `share-card.js` on a canvas of their own, 1200×1500 or 1600×900, from `nightsky.sky()`: a snapshot of the stars, the camera and the tour that the app builds when asked and never per frame. The snapshot has no coordinates in it, so a card cannot show any. A place appears only when it has a name (a chosen city) and "Show the place name on cards" is on.
 - **Photos** are redrawn on a canvas and encoded afresh, so nothing stored in the file (EXIF, GPS, thumbnail, maker notes, a motion photo's video) comes along. `encodeClean()` then filters the JPEG segment by segment and refuses to return one in which metadata is found. Everything saved, shared or posted has been through it.
 - **Size**: `app.bsky.embed.images` allows 2,000,000 bytes (1,000,000 before 2025). `TARGET_BYTES` is 950,000, reached by lowering quality, then dimensions.
 - **Posting** needs the scopes already granted: `blob:image/*` for `com.atproto.repo.uploadBlob` and `repo:app.bsky.feed.post?action=create` for `com.atproto.repo.createRecord`. `share-post.js` builds the record: text of at most 300 graphemes, link facets with UTF-8 byte offsets, `langs`, and one image with `alt` and a whole-number `aspectRatio`. Mentions and hashtags are not turned into facets.
-- **Logged out**, the sheet offers Save image and the system share sheet (Web Share with files, where the browser has it). "Post to Bluesky…" is a text link to the Account panel.
+- **Logged out**, the sheet offers Save image and the system share sheet (Web Share with files, where the browser has it). "Post to Bluesky…" is a text link to Settings › Account & sharing.
 - **Preferences**: `share.link` (on), `share.place` (off), `share.shape`, `share.language`.
 
 `node --test test/share.test.mjs` covers the text, the record (against Bluesky's lexicons in `test/fixtures/lexicons/`), compression and metadata removal. `test/browser/share.mjs` drives the whole feature in a headless browser against a fake agent and writes the samples in `docs/share-cards/`; its header says how to run it.
 
-## A section in the Account panel
+## A page in Settings
+
+The settings hub in `index.html` lists five entries under Account: Account & sharing, Achievements, Moon, Events and Sharing. They are declared there, so they show at once; the modules here supply what is inside.
 
 ```js
 import { registerSection } from './index.js';
 
 registerSection({
-  id: 'badges',                    // unique, letters and dashes
-  title: 'Badges',                 // rendered as an <h3>
-  order: 20,                       // lower first, default 100
-  async render(el, { account }) {  // called every time the panel opens; account is null when logged out
-    el.innerHTML = '<p>3 earned</p>';
+  id: 'achievements',              // an entry the hub lists, or a new id
+  async render(page, hub) {        // called every time the page opens
+    page.innerHTML = ui().stats([{ icon: 'flame', label: 'Streak', value: 3, note: 'nights' }]);
   },
 });
 ```
 
-Register from your module's `init()`. Sections appear under the sign-in controls, logged in or not. The panel is `openAccount()` in `account.js`, opened by the `#account` button in the menu, by `nightsky.account()` and by the `#account` address shortcut.
+`hub` is `{ back, refresh, open, close, arg, account }`: `account` is null when logged out, and `arg` is what `openSettings(id, arg)` was given. A new id also takes `title`, `icon`, `subtitle` and `visible`; it goes under Account and stays hidden until the social features are on. Register from your module's `init()`. A page opened before your module has loaded shows "Loading…" and is drawn again when you register. `#settings/<id>` opens a page from a link, listed or not.
+
+- **Who sees what.** A newcomer sees one row, "Account & sharing · Optional · off". The switch inside it (`socialOn()`, also true for anyone signed in) lists all five. Achievements and Moon are listed without it once a badge is earned or the Moon has been noted, since both work with no account.
+- **Use the UI kit.** `ui()` has `heading`, `list`, `row`, `item`, `toggle`, `badges`, `stats`, `empty`, `note`, `link`, `tabs`, `actions` and `toast`, each returning HTML and escaping the text it is given. Open the app at `#ui-kit` to see them. A feature's own stylesheet is for what is only its own: the Moon wheel, the sky disc, the share preview. Colours come from the app's variables, so red light works without more code.
+- **Keep the logic testable.** Turn facts into what the kit draws in plain functions (`statTiles`, `badgeTile` in `achievements-ui.js`) and test those in Node.
+
+## Deleting what was synced
+
+Account & sharing has "Delete my Nightsky data from Bluesky". After a confirmation, `erase.js` turns sync off, then lists and deletes every record in `dev.atrin.nightsky.observation` and `dev.atrin.nightsky.badge` with `com.atproto.repo.applyWrites`, a hundred at a time, falling back to `deleteRecord` if the server refuses a batch. The scopes already granted allow it: a `repo:` scope with no `action` covers create, update and delete. Events, replies and Bluesky posts are in shared collections and are left alone, and the dialog says so. The log on the device stays, marked unsynced, unless "Also clear on this device" is on. `nightsky:erased` is sent on `window` when it is done.
 
 ## Achievements
 
@@ -244,16 +262,16 @@ streakOf(await store.all(), nightOf(Date.now()))   // the same, from stored even
 - **A missed night is forgiven** once in any seven for free, and up to twice in any seven when it was checked in as cloudy (a `cloudy` event, logged by the "Cloudy tonight" button, shown only while a streak is at stake). Forgiven nights keep the streak but do not lengthen it. Tonight never breaks a streak until it is over. The numbers are `REST` in `streak.js`.
 - **Unaided finds** (`findsIn` in `badges.js`): in a challenge, every star of the target tapped with no hint showing and the challenge then finished with `hints: 0`; on a tour, "I see it" with `pointer: false`, between 4 pm and 8 am by the device's clock, at least 15 seconds after the previous stop. A finished tour counts for tour badges at the same pace. Chart taps are not logged and so never count.
 - **A badge** is an entry in `BADGES`: `{ id, title, description, icon, group, tier?, secret?, earned(facts) }`, where `facts` is `summarise(events, tonight)` and `earned` returns a boolean or `{ progress, goal, evidence? }`. To add one, append to `BADGES`; the id is also its record key, so never rename one.
-- **Earned badges** are kept in `prefs` under `badges` as `{ [id]: { at, night, synced, seen, evidence? } }` and stay earned even if the log is cleared. Signed in with sync on, each is written once as a `dev.atrin.nightsky.badge` record (`rkey` = badge id, `level` = tier, `evidence` = at-uris of the observations already on the PDS). Badge records are pulled before they are pushed and the earlier date wins, so a reinstall gets badges back with their first dates.
-- **The toast** shows only after a `challenge`, `tourEnd` or `moon` event, never on start-up, never while a panel is open, and one at a time: several new badges share one toast. Badges found by the start-up check or arriving by sync are recorded silently.
+- **Earned badges** are kept in `prefs` under `badges` as `{ [id]: { at, night, synced, seen, evidence? } }` and stay earned even if the log is cleared. They are also what lists the Achievements page in Settings before the social features are turned on. Signed in with sync on, each is written once as a `dev.atrin.nightsky.badge` record (`rkey` = badge id, `level` = tier, `evidence` = at-uris of the observations already on the PDS). Badge records are pulled before they are pushed and the earlier date wins, so a reinstall gets badges back with their first dates.
+- **The toast** is the app's `ui.toast`, the only kind there is, so two never stack. It shows only after a `challenge`, `tourEnd` or `moon` event, never on start-up, and never while `busy()` says a panel is open or a challenge or tour stop is under way; badges that could not be announced wait for the next such moment, and several share one toast. Badges found by the start-up check or arriving by sync are recorded silently.
 
 ## Login, for whoever touches it
 
 - Production uses `https://nightsky.atrin.dev/client-metadata.json`. On localhost it uses atproto's loopback client and must run on `http://127.0.0.1:8080` (pressing Sign in on `localhost` moves you there). Any other host has login switched off.
 - The authorization server answers in the query string (`?code=…&state=…&iss=…`), so `#guide`, `#tour` and `#sky` are untouched. `auth.js` removes the parameters once it has read them.
-- Handles are resolved through `https://bsky.social`, which therefore sees the handle being signed in.
+- Handles are resolved through `https://bsky.social`, which therefore sees the handle being signed in. The privacy page in Settings says so.
 - Signing out revokes the session and forgets the account. The log on the device stays.
 
 ## Tests
 
-`node --test test/*.test.mjs` covers streaks across time zones and clock changes, every badge rule, badge records against a fake PDS, the moon maths (phases against the almanac, positions against JPL Horizons), the Moon log's counting, TIDs, the store on the memory and localStorage backends, the record mapping, push and pull against a fake PDS, and that `client-metadata.json` matches `config.js`.
+`node --test test/*.test.mjs` covers deleting synced records against a fake PDS, the scope checks, streaks across time zones and clock changes, every badge rule, badge records against a fake PDS, the moon maths (phases against the almanac, positions against JPL Horizons), the Moon log's counting, TIDs, the store on the memory and localStorage backends, the record mapping, push and pull against a fake PDS, and that `client-metadata.json` matches `config.js`.
