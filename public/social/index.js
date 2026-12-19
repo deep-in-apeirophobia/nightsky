@@ -13,7 +13,7 @@ export { moonAt, moonStamp, moonView, nextPhase } from './moon.js';
 
 // Feature modules, relative to this folder. Each is imported once the core is
 // running and, if it exports init(), that is called with this module.
-const FEATURES = ['./moonlog.js', './achievements.js', './events.js'];
+const FEATURES = ['./moonlog.js', './achievements.js', './events.js', './share.js'];
 
 let storeReady, hook, pushTimer;
 const registered = [];
@@ -59,6 +59,9 @@ export const sections = () => [...registered].sort((a, b) => a.order - b.order);
 
 /** Opens the Account panel. */
 export const openAccount = async (message) => (await import('./account.js')).openAccount(message);
+
+/** Opens the share sheet for 'tour', 'view' or 'photo' (see share.js). */
+export const openShare = async (kind) => (await import('./share.js')).openShare(kind);
 
 /** Called once by the hook in index.html. */
 export function start(from) {

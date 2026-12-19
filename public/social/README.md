@@ -21,6 +21,8 @@ A stargazing log kept on the device, and an optional atproto account that syncs 
 | `events.js` | Stargazing events: the Account section and the `#event=` link. Loads the two files below on first use. | no |
 | `events-core.js` | Event and RSVP records, links, the `.ics` file, darkness and Moon for an event, public reads. Runs in Node. | no |
 | `events-ui.js` | The event screens. | only when writing |
+| `share.js` | Sharing: the Account panel's Sharing section and `openShare()`. The only part loaded at start-up. | no |
+| `share-sheet.js`, `share-card.js`, `share-image.js`, `share-post.js` | The share sheet, the card renderer, the image encoder and the post builder. Fetched when someone shares. | no |
 | `../vendor/atproto.js` | `BrowserOAuthClient`, `Agent`, `RichText`, bundled (1 MB). See `../vendor/README.md`. | |
 | `../lexicons/` | `dev.atrin.nightsky.observation`, `dev.atrin.nightsky.badge`. | |
 | `../client-metadata.json` | The production OAuth client. Must equal `CLIENT_METADATA` in `config.js`. | |
@@ -68,6 +70,8 @@ Built-in types, with where the app logs them. Other fields passed for these type
 | `tourStart` | `stops` (planned), `pointer` | A tour begins. |
 | `tourEnd` | `stops` (seen), `total`, `completed: boolean`, `pointer` | The last stop is passed (`completed: true`) or the tour is closed early. Once per tour. |
 | `moon` | `moon`, `note?: string` | "I see it" is pressed on the Moon's readout in Sky, which is offered when the Moon is up and the chart shows the present. At most one a night (`moonlog.js`). |
+
+| `share` | `kind: 'tour' \| 'view' \| 'photo'`, `via: 'save' \| 'system' \| 'bluesky'`, `uri?` (the post) | An image is saved, handed to the system share sheet, or posted. A custom type, logged by `share-sheet.js`. |
 
 - `unaided` is `!hint && !pointer` for a star and `hints === 0` for a challenge. Tour finds are also marked by `context: 'tour'`, since the tour says where to look.
 - `moon` is `{ phase, lit, name }`, filled in by the store: degrees the Moon leads the Sun (0 new, 90 first quarter, 180 full, 270 last quarter), percent lit, and the phase in words.
@@ -193,6 +197,19 @@ Events are `community.lexicon.calendar.event` records and replies are `community
 - The reply count comes from the public backlink index at constellation.microcosm.blue. If it does not answer, the line is left out.
 - The last eight events opened are kept whole in `prefs` (`events.recent`), so an invited guest can find theirs again and it opens offline.
 - Hosting logs `{ type: 'eventHost', event }` and replying logs `{ type: 'eventRsvp', event, status }`, where `event` is the at:// address.
+
+## Sharing
+
+`nightsky.share(kind)` in the app, or `openShare(kind)` from `index.js`, opens the share sheet. `kind` is `'tour'`, `'view'` or `'photo'`; the sheet falls back to what there is. It is reached from three places: a Share button on the "Tour complete" card (only if something was found), a share button in the menu while the chart is showing, and the Sharing section of the Account panel.
+
+- **Cards** are drawn by `share-card.js` on a canvas of their own, 1200×1500 or 1600×900, from `nightsky.sky()`: a snapshot of the stars, the camera and the tour that the app builds when asked and never per frame. The snapshot has no coordinates in it, so a card cannot show any. A place appears only when it has a name (a chosen city) and "Show the place name on cards" is on.
+- **Photos** are redrawn on a canvas and encoded afresh, so nothing stored in the file (EXIF, GPS, thumbnail, maker notes, a motion photo's video) comes along. `encodeClean()` then filters the JPEG segment by segment and refuses to return one in which metadata is found. Everything saved, shared or posted has been through it.
+- **Size**: `app.bsky.embed.images` allows 2,000,000 bytes (1,000,000 before 2025). `TARGET_BYTES` is 950,000, reached by lowering quality, then dimensions.
+- **Posting** needs the scopes already granted: `blob:image/*` for `com.atproto.repo.uploadBlob` and `repo:app.bsky.feed.post?action=create` for `com.atproto.repo.createRecord`. `share-post.js` builds the record: text of at most 300 graphemes, link facets with UTF-8 byte offsets, `langs`, and one image with `alt` and a whole-number `aspectRatio`. Mentions and hashtags are not turned into facets.
+- **Logged out**, the sheet offers Save image and the system share sheet (Web Share with files, where the browser has it). "Post to Bluesky…" is a text link to the Account panel.
+- **Preferences**: `share.link` (on), `share.place` (off), `share.shape`, `share.language`.
+
+`node --test test/share.test.mjs` covers the text, the record (against Bluesky's lexicons in `test/fixtures/lexicons/`), compression and metadata removal. `test/browser/share.mjs` drives the whole feature in a headless browser against a fake agent and writes the samples in `docs/share-cards/`; its header says how to run it.
 
 ## A section in the Account panel
 

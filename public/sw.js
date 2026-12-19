@@ -1,6 +1,6 @@
 // Increment the version whenever the bundled HTML, manifest or icons change.
 const PREFIX = 'nightsky-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'v9';
+const CACHE = PREFIX + 'v10';
 const home = self.registration.scope;
 const assets = [
   './', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable.png', 'apple-touch-icon.png',
@@ -12,6 +12,8 @@ const assets = [
   'social/achievements.js', 'social/badges.js', 'social/streak.js',
   // Stargazing events.
   'social/events.js', 'social/events-core.js', 'social/events-ui.js',
+  // Sharing: cards, photos and posts.
+  'social/share.js', 'social/share-sheet.js', 'social/share-card.js', 'social/share-image.js', 'social/share-post.js',
 ].map(file => new URL(file, home).href);
 // Only fetched once someone signs in, so kept on first use instead of at install.
 const lazy = ['vendor/atproto.js'].map(file => new URL(file, home).href);
