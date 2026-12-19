@@ -5,12 +5,12 @@ import { runInNewContext } from 'node:vm';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const part = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
-const { moonOrbit, moonPhase, separation, sky } = runInNewContext(
+const { moonOrbit, moonPhase, moonPhases, moonRiseSet, moonAt, separation, sky } = runInNewContext(
   part('const D = Math.PI', 'const cities =') +
     'let place, base, offset = 0, northPole, southPole;' +
     part('const stamp =', '// Stereographic view') +
     part('const dot3', 'let shownAz') +
-    `({ moonOrbit, moonPhase, separation: (a, b) => acos(limit(a.v * b.v + a.u * b.u * cos((a.ra - b.ra) * D), -1, 1)) / D,
+    `({ moonOrbit, moonPhase, moonPhases, moonRiseSet, moonAt, separation: (a, b) => acos(limit(a.v * b.v + a.u * b.u * cos((a.ra - b.ra) * D), -1, 1)) / D,
       sky(lat, lon, time) {
         place = ['Test', lat, lon, 0];
         base = Date.parse(time);
@@ -59,4 +59,36 @@ test('parallax shifts the Moon by up to a degree, most near the horizon', () => 
     high = shifts.reduce((a, b) => (a[0] > b[0] ? a : b))[1];
   const gap = separation(low, high);
   assert.ok(gap > 0.6 && gap < 1.1, gap);
+});
+
+test('the main phases fall within 15 minutes of the published times', () => {
+  const published = [
+    ['Full Moon', '2026-01-03T10:03Z'],
+    ['Last quarter', '2026-01-10T15:48Z'],
+    ['New Moon', '2026-01-18T19:52Z'],
+    ['First quarter', '2026-01-26T04:47Z'],
+    ['Full Moon', '2026-02-01T22:09Z'],
+  ];
+  const found = moonPhases(Date.parse('2026-01-01T00:00Z'), 5);
+  found.forEach((p, i) => {
+    assert.equal(p.name, published[i][0]);
+    const off = Math.abs(p.time - Date.parse(published[i][1])) / 60000;
+    assert.ok(off < 15, `${p.name} is ${off.toFixed(1)} minutes out`);
+  });
+});
+
+test('moonrise and moonset alternate and drift later each day', () => {
+  const site = ['Test', 41.88, -87.63, -6],
+    from = Date.parse('2026-03-01T06:00Z'),
+    events = moonRiseSet(from, from + 30 * 86400000, site);
+  for (let i = 1; i < events.length; i++) assert.notEqual(events[i].rise, events[i - 1].rise);
+  const rises = events.filter((e) => e.rise).map((e) => e.time),
+    gaps = rises.slice(1).map((t, i) => (t - rises[i]) / 60000 - 1440);
+  assert.ok(rises.length >= 27 && rises.length <= 30);
+  const mean = gaps.reduce((a, b) => a + b) / gaps.length;
+  assert.ok(mean > 35 && mean < 65, mean);
+  // Halfway between a rise and the next set, the Moon is well up.
+  const up = events.findIndex((e) => e.rise),
+    middle = (events[up].time + events[up + 1].time) / 2;
+  assert.ok(moonAt(middle, site).alt > 10);
 });

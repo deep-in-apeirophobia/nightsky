@@ -1,6 +1,6 @@
 # Nightsky
 
-Learn the night sky by eye: a live star chart, with the Moon in its current phase, that can follow your phone, a tour of what's up where you are, a beginner's guide, and 13 short challenges. It installs as an app and works offline.
+Learn the night sky by eye: a live star chart, with the Moon in its current phase, that can follow your phone, a Moon calendar with rise and set times, a tour of what's up where you are, a beginner's guide, and 13 short challenges. It installs as an app and works offline.
 
 <https://nightsky.atrin.dev>
 
