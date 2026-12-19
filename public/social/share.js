@@ -1,5 +1,5 @@
-// Sharing: the small part that is always loaded. It adds the "Sharing"
-// section to the Account panel and opens the share sheet. The card renderer,
+// Sharing: the small part that is always loaded. It draws the Sharing page
+// in Settings and opens the share sheet. The card renderer,
 // the image encoder and the sheet itself (share-sheet.js and what it
 // imports) are fetched only when someone shares.
 
@@ -28,19 +28,27 @@ export const sharePrefs = {
  */
 export const openShare = async (kind) => (await import('./share-sheet.js')).openSheet(kind);
 
-/** Draws the Sharing section of the Account panel. */
-export function renderSharing(el) {
-  el.className = 'ns-share-settings';
-  el.innerHTML =
-    `<label><input type="checkbox" data-pref="link" aria-describedby="nsShareLinkNote" ${sharePrefs.link ? 'checked' : ''}>Add a link to Nightsky</label>` +
-    '<p id="nsShareLinkNote">Ends what you share with nightsky.atrin.dev. You can change it each time.</p>' +
-    `<label><input type="checkbox" data-pref="place" aria-describedby="nsSharePlaceNote" ${sharePrefs.place ? 'checked' : ''}>Show the place name on cards</label>` +
-    '<p id="nsSharePlaceNote">Only a place you chose by name, such as a city. Coordinates are never put on a card or in a post, and location data is removed from any photo you attach.</p>' +
-    '<button type="button" class="entry" data-open>Share a card or a photo<small>Save it, send it, or post it to Bluesky when signed in.</small></button>';
-  el.onchange = (e) => e.target.dataset.pref && sharePrefs.set(e.target.dataset.pref, e.target.checked);
-  el.querySelector('[data-open]').onclick = () => openShare();
+/** Draws Settings › Sharing: the defaults, and a way into the share sheet. */
+export function renderSharing(page, { ui }) {
+  const { list, row, toggle } = ui;
+  page.innerHTML =
+    list(
+      [
+        toggle({ id: 'shareLink', title: 'Add a link to Nightsky', subtitle: 'Ends what you share with nightsky.atrin.dev. You can change it each time.', on: sharePrefs.link }),
+        toggle({
+          id: 'sharePlace',
+          title: 'Show the place name on cards',
+          subtitle: 'Only a place you chose by name, such as a city. Coordinates are never put on a card or in a post, and location data is removed from any photo you attach.',
+          on: sharePrefs.place,
+        }),
+      ],
+      'Defaults',
+    ) + list(row({ id: 'shareOpen', icon: 'share', title: 'Share a card or a photo', subtitle: 'Save it, send it, or post it to Bluesky when signed in' }), 'Share');
+  ui.$('shareLink').onchange = (e) => sharePrefs.set('link', e.target.checked);
+  ui.$('sharePlace').onchange = (e) => sharePrefs.set('place', e.target.checked);
+  ui.$('shareOpen').onclick = () => openShare();
 }
 
-export function init({ registerSection }) {
-  registerSection({ id: 'sharing', title: 'Sharing', order: 60, render: renderSharing });
+export function init({ registerSection, ui }) {
+  registerSection({ id: 'sharing', render: (page) => renderSharing(page, { ui: ui() }) });
 }

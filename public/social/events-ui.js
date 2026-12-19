@@ -1,11 +1,14 @@
-// The screens for stargazing events, drawn in the app's own panel. Loaded the
-// first time someone opens the Events section or a shared event link.
+// The screens for stargazing events. Loaded the first time someone opens
+// Settings › Events or a shared event link.
 //
-// Each screen is one `open…` function that builds the panel from small
-// `render…` functions returning HTML, then wires its controls. Class names
-// start with `ne-`. Everything that came from a record goes through safe().
+// The list is the Events page of the settings hub (renderEvents). Every other
+// screen is one `open…` function that builds a panel from small `render…`
+// functions returning HTML, then wires its controls; its back button returns
+// to the list. Layout comes from the app's UI kit, and the few `ne-` classes
+// are this feature's own. Everything that came from a record is escaped, by
+// the kit or by safe().
 
-import { getAccount, getAgent, log, prefs, ui } from './index.js';
+import { getAccount, getAgent, log, openSettings, prefs, ui } from './index.js';
 import * as core from './events-core.js';
 
 const { EVENT, RSVP } = core;
@@ -55,7 +58,7 @@ const explain = (error) =>
     : error?.status === 400 || error?.status === 404
       ? 'That event can’t be found. It may have been deleted.'
       : /scope|permission|forbidden/i.test(error?.message || '') || error?.status === 403
-        ? 'Nightsky isn’t allowed to save that yet. Sign out and sign in again from Account, then try once more.'
+        ? 'Nightsky isn’t allowed to save that yet. Sign out and sign in again under Settings › Account & sharing, then try once more.'
         : 'That didn’t work. ' + (error?.message || 'Try again in a moment.');
 
 // ---- Styles, added once ----------------------------------------------------
@@ -65,26 +68,12 @@ function style() {
   const sheet = document.createElement('style');
   sheet.id = 'neStyle';
   sheet.textContent = `
-.ne-event .ne-when { font-size: 17px; color: var(--paper); margin-bottom: 6px; }
-.ne-event .ne-where, .ne-event .ne-host { margin-bottom: 6px; }
-.ne-event .ne-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 14px; }
-.ne-flag { border-color: var(--gold); color: var(--gold); }
-#panel .ne-flag p { color: inherit; margin: 0; }
-.ne-facts { list-style: none; margin: 0 0 14px; padding: 0; }
-.ne-facts li { font-size: 15px; line-height: 1.5; color: var(--soft); padding: 7px 0; border-bottom: 1px solid var(--edge); }
-.ne-facts li b { color: var(--paper); font-weight: 650; }
-.ne-facts li.ne-gentle { color: var(--gold); border-bottom: 0; }
-.ne-dome { display: block; width: min(100%, 260px); aspect-ratio: 1; margin: 4px auto 14px; }
-.ne-choice { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.ne-choice button { flex: 1; min-width: 96px; }
-.ne-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 8px; }
-.ne-actions button { flex: 1 1 140px; }
-.ne-host-tools { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--edge); }
-#panel .ne-note { font-size: 13px; min-height: 1.5em; }
-#panel .ne-empty { font-size: 14px; }
-.ne-row b { display: block; font-weight: 650; }
-.ne-form .ne-pair { display: flex; gap: 10px; }
-.ne-form .ne-problem { color: var(--gold); }
+#panel .ne-when { font-size: 17px; color: var(--paper); margin-bottom: 6px; }
+#panel .ne-where, #panel .ne-host { margin-bottom: 6px; }
+#panel .ne-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 14px; }
+.ne-flag { border-color: var(--gold); }
+#panel .ne-flag p { color: var(--gold); margin: 0; }
+.ne-dome { display: block; width: min(100%, 260px); aspect-ratio: 1; margin: 14px auto; }
 .ne-form textarea { resize: vertical; }
 `;
   document.head.append(sheet);
@@ -143,10 +132,12 @@ function skyFacts(sky, startsAt) {
 function renderSky(sky, startsAt) {
   if (!sky) return '';
   const facts = skyFacts(sky, startsAt);
+  const { item, list } = ui();
   return (
-    '<ul class="ne-facts">' +
-    facts.map((f) => `<li class="${f.gentle ? 'ne-gentle' : ''}">${f.label ? '<b>' + safe(f.label) + '</b> · ' : ''}${safe(f.text)}</li>`).join('') +
-    '</ul>' +
+    list(
+      facts.map((f) => item({ icon: f.gentle ? 'hint' : f.label === 'Moon' ? 'moon' : f.label === 'Darkness' ? 'clock' : 'stars', title: f.label || 'Moonlight', subtitle: f.text })),
+      'The sky that night',
+    ) +
     (sky.tour ? `<canvas class="ne-dome" id="neDome" width="520" height="520" role="img" aria-label="The sky at ${safe(clock(sky.at))}: the brightest stars and patterns above the horizon, north at the top."></canvas>` : '')
   );
 }
@@ -227,9 +218,18 @@ const fromRecent = (uri) => {
 
 function renderRow(event, extra = '') {
   const bits = [when(event), event.place?.name, event.status === 'cancelled' ? 'Cancelled' : '', extra].filter(Boolean);
-  return `<button type="button" class="entry ne-row" data-uri="${safe(event.uri)}"><b>${safe(event.name)}</b><span>${safe(bits.join(' · '))}</span></button>`;
+  return ui().row({ icon: 'calendar', title: event.name, subtitle: bits.join(' · '), data: { uri: event.uri } });
 }
-const renderEmpty = (text) => `<p class="ne-empty">${safe(text)}</p>`;
+const renderRows = (events, extra = () => '') => ui().list(events.map((e) => renderRow(e, extra(e))));
+const renderEmpty = (text) => ui().note(text);
+// Where signing in happens, as a link.
+const accountLink = () => ui().link({ label: 'Account & sharing', data: { account: '' } });
+const wireAccount = (root) => root.querySelectorAll('[data-account]').forEach((b) => (b.onclick = () => openSettings('account')));
+/** A screen under the Events page: its back button returns to the list. */
+const screen = (title, body) => {
+  ui().panel(title, body, true, () => openEvents());
+  wireAccount(ui().$('panel'));
+};
 // Coming up first, soonest at the top; then what has passed, latest first.
 function inOrder(events) {
   const ahead = events.filter((e) => !isPast(e)).sort((a, b) => (a.startsAt ?? Infinity) - (b.startsAt ?? Infinity)),
@@ -237,24 +237,25 @@ function inOrder(events) {
   return [...ahead, ...behind];
 }
 
-/** The Events screen: host one, open a link, and the events you host, replied to or opened. */
-export async function openEvents(message = '') {
+/** Opens the Events page of the settings hub. `message` is shown in its status line. */
+export const openEvents = (message = '') => openSettings('events', message ? { message } : undefined);
+
+/** Settings › Events: host one, open a link, and the events you host, replied to or opened. */
+export async function renderEvents(page, hub) {
   style();
-  const account = getAccount(),
+  const { heading, note } = ui(),
+    account = getAccount(),
     seen = recent().map(core.readEvent).filter(Boolean);
-  ui().panel(
-    'Stargazing events',
-    '<div class="ne-list">' +
-      (account
-        ? '<div class="row"><button type="button" class="primary" id="neNew">Plan an event</button></div>'
-        : '<p>Anyone can open an event and add it to their calendar. Hosting one, or saying you’re going, needs an account: sign in from Account.</p>') +
-      `<p class="ne-note" id="neNote" role="status">${safe(message)}</p>` +
-      '<form id="neOpenForm"><label>Open an event link<input id="neLink" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Paste a link someone sent you"></label><div class="row spread"><span></span><button>Open</button></div></form>' +
-      (account ? '<h3>You’re hosting</h3><div id="neMine">' + renderEmpty('Looking…') + '</div><h3>You replied to</h3><div id="neReplied">' + renderEmpty('Looking…') + '</div>' : '') +
-      (seen.length ? '<h3>Opened on this device</h3><div id="neRecent">' + seen.map((e) => renderRow(e)).join('') + '</div>' : '') +
-      '</div>',
-  );
-  const rows = (box) => box?.querySelectorAll('.ne-row').forEach((row) => (row.onclick = () => openEvent(row.dataset.uri)));
+  page.innerHTML =
+    (account
+      ? '<p>Plan a night under the stars with other people, or open one you were invited to.</p>' + ui().actions('<button type="button" class="primary" id="neNew">Plan an event</button>')
+      : '<p>Anyone can open an event and add it to their calendar. Hosting one, or saying you’re going, needs an account.</p>' + accountLink()) +
+    note(hub.arg?.message || '', 'neNote') +
+    '<form id="neOpenForm"><label>Open an event link<input id="neLink" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Paste a link someone sent you"></label><div class="row spread"><span></span><button>Open</button></div></form>' +
+    (account ? heading('You’re hosting') + '<div id="neMine">' + renderEmpty('Looking…') + '</div>' + heading('You replied to') + '<div id="neReplied">' + renderEmpty('Looking…') + '</div>' : '') +
+    (seen.length ? heading('Opened on this device') + '<div id="neRecent">' + renderRows(seen) + '</div>' : '');
+  wireAccount(page);
+  const rows = (box) => box?.querySelectorAll('[data-uri]').forEach((row) => (row.onclick = () => openEvent(row.dataset.uri)));
   rows($('neRecent'));
   if ($('neNew')) $('neNew').onclick = () => openForm();
   $('neOpenForm').onsubmit = (e) => {
@@ -266,7 +267,7 @@ export async function openEvents(message = '') {
   if (!account) return;
 
   const fill = (id, html) => {
-    if (!$(id)) return false; // the panel has moved on
+    if (!page.isConnected || !$(id)) return false; // the panel has moved on
     $(id).innerHTML = html;
     rows($(id));
     return true;
@@ -275,7 +276,7 @@ export async function openEvents(message = '') {
     (records) => {
       const events = inOrder(records.map(core.readEvent).filter(Boolean));
       for (const event of events) known.set(event.uri, { ...event, host: account.handle });
-      fill('neMine', events.map((e) => renderRow(e)).join('') || renderEmpty('Nothing yet. Plan one and share the link.'));
+      fill('neMine', events.length ? renderRows(events) : renderEmpty('Nothing yet. Plan one and share the link.'));
     },
     (error) => fill('neMine', renderEmpty(explain(error))),
   );
@@ -288,7 +289,7 @@ export async function openEvents(message = '') {
       }
       const events = (await Promise.allSettled([...replies.keys()].map((uri) => core.fetchEvent(uri)))).filter((r) => r.status === 'fulfilled').map((r) => r.value);
       for (const event of events) known.set(event.uri, event);
-      fill('neReplied', inOrder(events).map((e) => renderRow(e, REPLY[replies.get(e.uri)])).join('') || renderEmpty('No replies yet.'));
+      fill('neReplied', events.length ? renderRows(inOrder(events), (e) => REPLY[replies.get(e.uri)]) : renderEmpty('No replies yet.'));
     },
     (error) => fill('neReplied', renderEmpty(explain(error))),
   );
@@ -300,7 +301,7 @@ export function openFromHash(hash) {
   const uri = core.eventFromHash(hash);
   if (uri) return openEvent(uri);
   style();
-  ui().panel('Stargazing event', '<p>This link doesn’t point to an event. Ask whoever sent it for a new one.</p>');
+  screen('Stargazing event', '<p>This link doesn’t point to an event. Ask whoever sent it for a new one.</p>');
 }
 
 // ---- One event -------------------------------------------------------------
@@ -312,7 +313,7 @@ function renderHead(event) {
     (event.status === 'cancelled' ? '<div class="notice ne-flag"><p>This event has been cancelled.</p></div>' : '') +
     (event.status === 'postponed' ? '<div class="notice ne-flag"><p>This event has been postponed. No new date yet.</p></div>' : '') +
     `<p class="ne-when"><b>${safe(when(event))}</b></p>` +
-    (event.startsAt != null ? `<p class="small ne-zone">${isPast(event) ? 'This event has passed. ' : ''}Times are shown in ${safe(zoneName())} time.</p>` : '') +
+    (event.startsAt != null ? `<p class="ui-note">${isPast(event) ? 'This event has passed. ' : ''}Times are shown in ${safe(zoneName())} time.</p>` : '') +
     (place?.name || spot ? `<p class="ne-where">${safe(place.name || 'Location')}${spot}</p>` : event.mode === 'virtual' ? '<p class="ne-where">Online</p>' : '') +
     `<p class="ne-host">Hosted by ${event.host ? '<b>@' + safe(event.host) + '</b>' : 'someone on the AT Protocol'}</p>` +
     (event.description ? `<p class="ne-text">${safe(event.description)}</p>` : '') +
@@ -322,31 +323,28 @@ function renderHead(event) {
 }
 
 function renderReply(event, account) {
+  const { heading, note, tabs } = ui();
   if (isPast(event) || event.status === 'cancelled') return '';
-  if (!account) return '<h3>Going?</h3><p>To tell the host, sign in from Account. You don’t need an account to come along.</p><p class="ne-note" id="neCount"></p>';
+  if (!account) return heading('Going?') + '<p>You don’t need an account to come along. To tell the host, sign in.</p>' + accountLink() + note('', 'neCount');
   return (
-    '<h3>Going?</h3><div class="ne-choice" role="group" aria-label="Your reply">' +
-    core.RSVP_STATES.map((s) => `<button type="button" class="push" data-reply="${s}" aria-pressed="false">${REPLY[s]}</button>`).join('') +
-    '</div><p class="ne-note" id="neReplyNote" role="status">Your reply is public, like the event.</p><p class="ne-note" id="neCount"></p>'
+    heading('Going?') +
+    tabs(
+      core.RSVP_STATES.map((s) => ({ label: REPLY[s], data: { reply: s } })),
+      'Your reply',
+    ) +
+    note('Your reply is public, like the event.', 'neReplyNote') +
+    note('', 'neCount')
   );
 }
 
 function renderActions(event, account) {
-  const { btn } = ui();
+  const { actions, btn, heading, note } = ui();
   return (
-    '<div class="ne-actions">' +
-    (event.startsAt != null ? btn('neCal', 'Add to calendar') : '') +
-    btn('neShare', 'Share') +
-    (account ? btn('nePost', 'Post to Bluesky') : '') +
-    '</div><p class="ne-note" id="neActNote" role="status"></p>' +
+    actions([event.startsAt != null ? btn('neCal', 'Add to calendar') : '', btn('neShare', 'Share'), account ? btn('nePost', 'Post to Bluesky') : '']) +
+    note('', 'neActNote') +
     (account?.did === event.did
-      ? '<div class="ne-host-tools"><h3>Your event</h3><div class="ne-actions">' +
-        btn('neEdit', 'Edit') +
-        (event.status === 'cancelled' ? btn('neRestore', 'Un-cancel') : btn('neCancel', 'Cancel event')) +
-        btn('neDelete', 'Delete') +
-        '</div></div>'
-      : '') +
-    '<div class="row spread"><button type="button" id="neAll">All events</button><span></span></div>'
+      ? heading('Your event') + actions([btn('neEdit', 'Edit'), event.status === 'cancelled' ? btn('neRestore', 'Un-cancel') : btn('neCancel', 'Cancel event'), btn('neDelete', 'Delete')])
+      : '')
   );
 }
 
@@ -354,7 +352,7 @@ function renderEvent(event, sky, account) {
   return (
     '<div class="ne-event">' +
     renderHead(event) +
-    (sky ? '<section class="ne-sky"><h3>The sky that night</h3>' + renderSky(sky, event.startsAt) + (sky.tour ? '<div class="row"><button type="button" id="neSky">Open the sky at this time</button></div>' : '') + '</section>' : '') +
+    (sky ? ui().heading('The sky that night') + renderSky(sky, event.startsAt) + (sky.tour ? '<div class="row"><button type="button" id="neSky">Open the sky at this time</button></div>' : '') : '') +
     renderReply(event, account) +
     renderActions(event, account) +
     '</div>'
@@ -400,27 +398,26 @@ function showEvent(event, message = '') {
   const account = getAccount(),
     // An online event with no place has no sky to speak of.
     sky = event.mode === 'virtual' && event.place?.lat == null ? null : skyFor({ startsAt: event.startsAt, endsAt: event.endsAt, lat: event.place?.lat, lon: event.place?.lon });
-  ui().panel(safe(event.name), renderEvent(event, sky, account));
+  screen(safe(event.name), renderEvent(event, sky, account));
   const panelFor = event.uri,
-    here = () => $('neAll') && showing === panelFor,
+    here = () => document.querySelector('.ne-event') && showing === panelFor,
     note = (id) => (text) => here() && $(id) && ($(id).textContent = text);
   showing = panelFor;
   if (message) note('neActNote')(message);
   if (sky) drawDome($('neDome'), sky);
 
-  $('neAll').onclick = () => openEvents();
   if ($('neSky')) $('neSky').onclick = () => hook().open(siteFor(event.place.lat, event.place.lon, sky.at), sky.at);
   if ($('neCal')) $('neCal').onclick = () => download(fileName(event), core.toICS(event), 'text/calendar;charset=utf-8');
   $('neShare').onclick = () => share(event, note('neActNote'));
   if ($('nePost')) $('nePost').onclick = () => openPost(event);
 
   // Replies.
-  const buttons = [...document.querySelectorAll('.ne-choice button')],
+  const buttons = [...document.querySelectorAll('.ne-event [data-reply]')],
     mark = (status) => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.reply === status)));
   if (buttons.length) {
     if (!core.allowed(account.scope, RSVP)) {
       buttons.forEach((b) => (b.disabled = true));
-      note('neReplyNote')('To reply, sign out and sign in again from Account, so Nightsky can ask to save replies.');
+      note('neReplyNote')('To reply, sign out and sign in again under Settings › Account & sharing, so Nightsky can ask to save replies.');
     } else {
       core
         .listPublic(account.did, RSVP, 100)
@@ -437,7 +434,7 @@ function showEvent(event, message = '') {
           note('neReplyNote')('Saving…');
           try {
             const agent = await getAgent();
-            if (!agent) throw new Error(online() ? 'Your sign-in has run out. Sign in again from Account.' : '');
+            if (!agent) throw new Error(online() ? 'Your sign-in has run out. Sign in again under Settings › Account & sharing.' : '');
             await core.setRsvp(agent, event, status);
             if (here()) mark(status);
             note('neReplyNote')(status === 'notgoing' ? 'Saved. The host can see you can’t make it.' : 'Saved. The host can see your reply.');
@@ -462,7 +459,7 @@ function showEvent(event, message = '') {
     note('neActNote')(label);
     try {
       const agent = await getAgent();
-      if (!agent) throw new Error(online() ? 'Your sign-in has run out. Sign in again from Account.' : '');
+      if (!agent) throw new Error(online() ? 'Your sign-in has run out. Sign in again under Settings › Account & sharing.' : '');
       await work(agent);
       done();
     } catch (error) {
@@ -499,20 +496,19 @@ export async function openEvent(uri, { fresh = false, message = '' } = {}) {
   if (kept) showEvent(kept, message);
   else {
     showing = uri;
-    ui().panel('Stargazing event', '<p id="neLoading" role="status">Finding the event…</p>');
+    screen('Stargazing event', '<p id="neLoading" role="status">Finding the event…</p>');
   }
   try {
     const event = await core.fetchEvent(uri);
     // Still on this event, and not in the middle of anything.
-    if (showing !== uri || !($('neLoading') || $('neAll'))) return;
+    if (showing !== uri || !($('neLoading') || document.querySelector('.ne-event'))) return;
     if (!kept || kept.cid !== event.cid || kept.host !== event.host) showEvent(event, message);
   } catch (error) {
     if (showing !== uri) return;
     if (kept) {
       if ($('neActNote') && !message) $('neActNote').textContent = online() ? 'Showing the copy saved on this device.' : 'You’re offline. Showing the copy saved on this device.';
     } else if ($('neLoading')) {
-      ui().panel('Stargazing event', `<p role="status">${safe(explain(error))}</p><div class="row spread"><button type="button" id="neAll">All events</button><button type="button" class="primary" id="neRetry">Try again</button></div>`);
-      $('neAll').onclick = () => openEvents();
+      screen('Stargazing event', `<p role="status">${safe(explain(error))}</p><div class="row spread"><span></span><button type="button" class="primary" id="neRetry">Try again</button></div>`);
       $('neRetry').onclick = () => openEvent(uri);
     }
   }
@@ -556,27 +552,27 @@ function renderForm(values, editing) {
   return (
     '<form class="ne-form" id="neForm">' +
     `<label>Name<input id="neName" type="text" maxlength="${core.NAME_MAX}" required value="${safe(values.name)}" placeholder="Geminids from the dunes"></label>` +
-    '<div class="ne-pair">' +
+    '<div class="ui-pair">' +
     `<label style="flex:2">Starts<input id="neStart" type="datetime-local" required value="${safe(toField(values.startsAt))}"></label>` +
     `<label>Lasts<select id="neLength">${lengths.map((m) => `<option value="${m}" ${m === values.minutes ? 'selected' : ''}>${span(m)}</option>`).join('')}</select></label>` +
     '</div>' +
-    `<p class="small">In ${safe(zoneName())} time, this device’s zone. Guests see it in theirs.</p>` +
+    `<p class="ui-note">In ${safe(zoneName())} time, this device’s zone. Guests see it in theirs.</p>` +
     `<label>Where to meet<input id="nePlace" type="text" maxlength="${core.NAME_MAX}" required value="${safe(values.place)}" placeholder="Car park at West Beach"></label>` +
     '<fieldset><legend>Sky location, optional</legend>' +
-    '<p class="small">Lets Nightsky work out darkness, the Moon and the sky for you and your guests. It’s published with the event, rounded to about 11 km. Nothing is taken from this device’s location; choose it yourself or leave it out.</p>' +
+    '<p class="ui-note">Lets Nightsky work out darkness, the Moon and the sky for you and your guests. It’s published with the event, rounded to about 11 km. Nothing is taken from this device’s location; choose it yourself or leave it out.</p>' +
     '<label>Near<select id="neSpot"><option value="">Don’t include</option>' +
     (saved ? '<option value="saved">The place set in my sky, rounded</option>' : '') +
     (sky?.cities ?? []).map((c, i) => `<option value="${i}">${safe(c[0])}</option>`).join('') +
     '<option value="own">Other coordinates</option></select></label>' +
-    '<div class="ne-pair">' +
+    '<div class="ui-pair">' +
     `<label>Latitude (+ north)<input id="neLat" type="number" step="0.1" min="-90" max="90" inputmode="decimal" value="${safe(values.lat)}"></label>` +
     `<label>Longitude (+ east)<input id="neLon" type="number" step="0.1" min="-180" max="180" inputmode="decimal" value="${safe(values.lon)}"></label>` +
     '</div></fieldset>' +
-    '<section class="ne-sky" id="neFormSky" aria-live="polite"></section>' +
+    '<section id="neFormSky" aria-live="polite"></section>' +
     `<label>Details<textarea id="neText" maxlength="2400" placeholder="What to bring, where to park, what happens if it’s cloudy">${safe(values.description)}</textarea></label>` +
     `<label>What to look for, optional<input id="neLook" type="text" maxlength="300" value="${safe(values.lookFor)}" placeholder="Orion, the Pleiades, Jupiter"></label>` +
-    '<p class="small">Events are public. Anyone can read this one, here and in other calendar apps on the AT Protocol such as Smoke Signal.</p>' +
-    '<p class="ne-note ne-problem" id="neProblem" role="alert"></p>' +
+    '<p class="ui-note">Events are public. Anyone can read this one, here and in other calendar apps on the AT Protocol such as Smoke Signal.</p>' +
+    '<p class="ui-note warn" id="neProblem" role="alert"></p>' +
     `<div class="row spread"><button type="button" id="neBack">Back</button><button class="primary" id="neSave">${editing ? 'Save changes' : 'Publish event'}</button></div>` +
     '</form>'
   );
@@ -586,10 +582,10 @@ function renderForm(values, editing) {
 export function openForm(event = null) {
   style();
   const account = getAccount();
-  if (!account) return openEvents('Sign in from Account to plan an event.');
-  if (!core.allowed(account.scope, EVENT)) return openEvents('To plan an event, sign out and sign in again from Account, so Nightsky can ask to save events.');
+  if (!account) return openEvents('Sign in under Account & sharing to plan an event.');
+  if (!core.allowed(account.scope, EVENT)) return openEvents('To plan an event, sign out and sign in again under Account & sharing, so Nightsky can ask to save events.');
   const values = formValues(event);
-  ui().panel(event ? 'Edit event' : 'Plan an event', renderForm(values, !!event));
+  ui().panel(event ? 'Edit event' : 'Plan an event', renderForm(values, !!event), true, () => (event ? showEvent(event) : openEvents()));
 
   // "What to look for" follows the tour until the host types their own.
   let suggested = '';
@@ -611,7 +607,7 @@ export function openForm(event = null) {
     const now = read(),
       point = core.coarse(now.lat, now.lon),
       sky = skyFor({ startsAt: now.startsAt, endsAt: now.startsAt + now.minutes * MINUTE, lat: point ? Number(point.latitude) : null, lon: point ? Number(point.longitude) : null });
-    $('neFormSky').innerHTML = sky ? '<h3>The sky that night</h3>' + renderSky(sky, now.startsAt) + (point ? '' : '<p class="small">Add a sky location for darkness, moonrise and what the tour would show.</p>') : '';
+    $('neFormSky').innerHTML = sky ? ui().heading('The sky that night') + renderSky(sky, now.startsAt) + (point ? '' : ui().note('Add a sky location for darkness, moonrise and what the tour would show.')) : '';
     if (sky) drawDome($('neDome'), sky);
     const stops = sky?.tour?.stops.slice(0, 5).join(', ') ?? '';
     if ($('neLook').value === suggested) $('neLook').value = suggested = stops;
@@ -646,7 +642,7 @@ export function openForm(event = null) {
     $('neProblem').textContent = 'Publishing…';
     try {
       const agent = await getAgent();
-      if (!agent) throw new Error(online() ? 'Your sign-in has run out. Sign in again from Account.' : '');
+      if (!agent) throw new Error(online() ? 'Your sign-in has run out. Sign in again under Settings › Account & sharing.' : '');
       const made = event ? await core.updateEvent(agent, event, input) : await core.createEvent(agent, input);
       const written = { ...core.readEvent({ uri: made.uri, cid: made.cid, value: made.record }), host: getAccount()?.handle ?? null };
       if (!event) log({ type: 'eventHost', event: made.uri }).catch(() => {});
@@ -667,9 +663,11 @@ function openPost(event) {
     'Post to Bluesky',
     '<form class="ne-form" id="nePostForm">' +
       `<label>Your post<textarea id="nePostText" maxlength="270">${safe(draft)}</textarea></label>` +
-      '<p class="small">Posts are public. A link to the event is added at the end, with a card showing its name.</p>' +
-      '<p class="ne-note" id="nePostNote" role="status"></p>' +
+      '<p class="ui-note">Posts are public. A link to the event is added at the end, with a card showing its name.</p>' +
+      '<p class="ui-note" id="nePostNote" role="status"></p>' +
       '<div class="row spread"><button type="button" id="neBack">Back</button><button class="primary" id="nePostSend">Post</button></div></form>',
+    true,
+    () => showEvent(event),
   );
   $('neBack').onclick = () => showEvent(event);
   $('nePostForm').onsubmit = async (e) => {
@@ -678,7 +676,7 @@ function openPost(event) {
     $('nePostNote').textContent = 'Posting…';
     try {
       const agent = await getAgent();
-      if (!agent) throw new Error(online() ? 'Your sign-in has run out. Sign in again from Account.' : '');
+      if (!agent) throw new Error(online() ? 'Your sign-in has run out. Sign in again under Settings › Account & sharing.' : '');
       // The link in the post is always the real app, never a development copy.
       await agent.post(core.buildPost($('nePostText').value, event));
       showEvent(event, 'Posted to Bluesky.');

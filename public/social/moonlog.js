@@ -3,8 +3,9 @@
 // A sighting is a `moon` event in the on-device log (see README.md), so it
 // works logged out and syncs like every other event. The chart tells this
 // module when the Moon is tapped or aimed at through a `nightsky:moon` DOM
-// event; this module offers "I see it" there and adds a Moon section to the
-// Account panel. The counting at the top has no browser APIs and runs in Node.
+// event; this module offers "I see it" there. The Moon page in Settings is
+// drawn by moon-ui.js, fetched when it is opened. The counting at the top has
+// no browser APIs and runs in Node.
 
 import { prefs } from './config.js';
 import { moonAt, nextPhase, PHASE_NAMES, phaseIndex } from './moon.js';
@@ -85,98 +86,37 @@ export function phaseIcon(angle, size = 28, south = false) {
     // From the top of the disc down the lit limb, then back up the terminator.
     limb = a < 180 ? 1 : 0,
     back = a < 90 || a > 270 ? 1 - limb : limb,
-    lit = a < 1 || a > 359 ? '' : `<path class="nm-lit" d="M12 2A${r} ${r} 0 0 ${limb} 12 22A${bulge} ${r} 0 0 ${back} 12 2Z"/>`;
+    lit = a < 1 || a > 359 ? '' : `<path fill="currentColor" d="M12 2A${r} ${r} 0 0 ${limb} 12 22A${bulge} ${r} 0 0 ${back} 12 2Z"/>`;
+  // Drawn in the text colour, so it follows the theme and red light.
   return (
-    `<svg class="nm-moon" viewBox="0 0 24 24" aria-hidden="true" style="width:${size}px;height:${size}px${south ? ';transform:scaleX(-1)' : ''}">` +
-    `<circle class="nm-dark" cx="12" cy="12" r="${r}"/>${lit}<circle class="nm-rim" cx="12" cy="12" r="${r}"/></svg>`
+    `<svg viewBox="0 0 24 24" aria-hidden="true" style="width:${size}px;height:${size}px${south ? ';transform:scaleX(-1)' : ''}">` +
+    `<circle fill="currentColor" opacity=".13" cx="12" cy="12" r="${r}"/>${lit}<circle fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width=".8" cx="12" cy="12" r="${r}"/></svg>`
   );
 }
 
-const CSS = `
-.nm-moon .nm-dark{fill:currentColor;opacity:.13}
-.nm-moon .nm-lit{fill:currentColor}
-.nm-moon .nm-rim{fill:none;stroke:currentColor;stroke-opacity:.38;stroke-width:.8}
-.nm-hero{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
-.nm-hero .nm-moon{flex:none;color:var(--gold)}
-.nm-hero b{display:block;font-size:18px}
-.nm-hero span,.nm-empty,.nm-next{color:var(--soft);font-size:14px}
-.nm-wheel{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;margin:0 0 14px;padding:0;list-style:none}
-.nm-phase{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-variant-numeric:tabular-nums}
-.nm-phase.nm-unseen{opacity:.38}
-.nm-phase.nm-top{color:var(--gold)}
-.nm-tonight{display:flex;align-items:center;gap:10px;margin:0 0 6px}
-.nm-next{margin:0}
-#moonSeen{display:block}
-#moonSeen:empty{display:none}
-.nm-see,.nm-noted{margin-top:8px;font:inherit;font-size:14px;letter-spacing:normal;text-transform:none}
-.nm-see{padding:6px 14px;border-radius:999px;border:1px solid var(--gold);background:none;color:var(--gold);cursor:pointer}
-.nm-noted{display:block;color:var(--soft);font-weight:450}
-`;
-function style() {
-  if (document.getElementById('nm-style')) return;
-  const sheet = document.createElement('style');
-  sheet.id = 'nm-style';
-  sheet.textContent = CSS;
-  document.head.append(sheet);
-}
-
 // The place saved in the app, if any, only to know which way up the Moon looks.
-function southern() {
+export function southern() {
   try {
     return JSON.parse(localStorage.getItem('nightsky.place'))?.[1] < 0;
   } catch {
     return false;
   }
 }
-const nights = (n) => (n === 1 ? '1 night' : n + ' nights');
-const day = (date) => date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
-
-export function renderHero({ top, counts, nights: total }, south) {
-  if (top < 0)
-    return '<p class="nm-empty">No sightings yet. When you can see the Moon, tap it on the sky chart and choose “I see it”.</p>';
-  return (
-    `<div class="nm-hero">${phaseIcon(top * 45, 56, south)}<div><b>${PHASE_NAMES[top]}</b>` +
-    `<span>Your most-seen phase, on ${nights(counts[top])}${total > counts[top] ? ' of ' + total : ''}.</span></div></div>`
-  );
-}
-
-export function renderWheel({ counts, top }, south) {
-  return (
-    '<ol class="nm-wheel" aria-label="Nights you have seen each phase">' +
-    PHASE_NAMES.map(
-      (name, i) =>
-        `<li class="nm-phase${counts[i] ? '' : ' nm-unseen'}${i === top ? ' nm-top' : ''}" title="${name}" aria-label="${name}: ${nights(counts[i])}">` +
-        `${phaseIcon(i * 45, 26, south)}<span aria-hidden="true">${counts[i] || '·'}</span></li>`,
-    ).join('') +
-    '</ol>'
-  );
-}
-
-export function renderTonight(now, south, seen) {
-  const moon = moonAt(now);
-  return (
-    `<p class="nm-tonight">${phaseIcon(moon.angle, 26, south)}<span><b>Tonight</b> · ${moon.name}, ${Math.round(moon.illumination * 100)}% lit${seen ? ' · seen' : ''}</span></p>` +
-    `<p class="nm-next">New Moon ${day(nextPhase(now, 0))} · Full Moon ${day(nextPhase(now, 180))}</p>`
-  );
-}
-
-async function renderSection(el, store) {
-  style();
-  const now = Date.now(),
-    south = southern(),
-    counted = tally(await store.byType('moon'));
-  el.innerHTML =
-    renderHero(counted, south) + renderWheel(counted, south) + renderTonight(now, south, !!(await seenTonight(store, now)));
-}
+export const nights = (n) => (n === 1 ? '1 night' : n + ' nights');
 
 // ---- The "I see it" moment on the chart ----
 
+// The readout is the chart's own, so this borrows its look: a small gold
+// pill to press, then a line of small print with a way to the Moon page.
 function renderAction(slot, api, { live, seen }) {
-  style();
-  const noted = (text) => (slot.innerHTML = `<span class="nm-noted">${text}</span>`);
+  const { link } = api.ui();
+  const noted = (text) => {
+    slot.innerHTML = `<small>${text}</small>` + link({ label: 'Moon log' });
+    slot.lastChild.onclick = () => api.openSettings('moon');
+  };
   if (seen) return noted('Seen tonight');
   if (!live) return void (slot.innerHTML = '');
-  slot.innerHTML = '<button class="nm-see" type="button">I see it</button>';
+  slot.innerHTML = '<button class="primary" type="button">I see it</button>';
   slot.firstChild.onclick = async () => {
     slot.firstChild.disabled = true;
     try {
@@ -184,20 +124,23 @@ function renderAction(slot, api, { live, seen }) {
         { event } = await logSighting(store, api.log),
         index = phaseOf(event),
         count = tally(await store.byType('moon')).counts[index];
+      prefs.set('moon.seen', true);
       noted(`Noted · ${PHASE_NAMES[index]} seen on ${nights(count)}`);
     } catch {
-      noted('Couldn’t save that');
+      slot.innerHTML = '<small>Couldn’t save that</small>';
     }
   };
 }
 
 export function init(api) {
-  api.registerSection({
-    id: 'moon',
-    title: 'Moon',
-    order: 30,
-    render: async (el) => renderSection(el, await api.getStore()),
-  });
+  api.registerSection({ id: 'moon', render: async (page, hub) => (await import('./moon-ui.js')).render(page, hub, await api.getStore()) });
+  // The Moon page is listed in Settings once there is a sighting. A sighting
+  // made before this was kept, or on another device, is noticed here.
+  window.addEventListener('nightsky:activity', (e) => e.detail?.type === 'moon' && prefs.set('moon.seen', true));
+  if (!prefs.get('moon.seen'))
+    (window.requestIdleCallback || setTimeout)(async () => {
+      if (await (await api.getStore()).latest({ type: 'moon' })) prefs.set('moon.seen', true);
+    });
 
   const offer = async ({ source, live, card }) => {
     const seen = !!(await seenTonight(await api.getStore()));

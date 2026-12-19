@@ -1,15 +1,15 @@
 // Increment the version whenever the bundled HTML, manifest or icons change.
 const PREFIX = 'nightsky-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'v10';
+const CACHE = PREFIX + 'v11';
 const home = self.registration.scope;
 const assets = [
   './', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable.png', 'apple-touch-icon.png',
-  // The stargazing log and the Account panel, which also work offline.
+  // The stargazing log and the account page, which also work offline.
   'social/index.js', 'social/store.js', 'social/tid.js', 'social/moon.js', 'social/config.js',
-  'social/auth.js', 'social/sync.js', 'social/account.js',
+  'social/auth.js', 'social/sync.js', 'social/account.js', 'social/erase.js',
   // Features.
-  'social/moonlog.js',
-  'social/achievements.js', 'social/badges.js', 'social/streak.js',
+  'social/moonlog.js', 'social/moon-ui.js',
+  'social/achievements.js', 'social/achievements-ui.js', 'social/badges.js', 'social/streak.js',
   // Stargazing events.
   'social/events.js', 'social/events-core.js', 'social/events-ui.js',
   // Sharing: cards, photos and posts.

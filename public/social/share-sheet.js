@@ -13,32 +13,28 @@ import { sharePrefs } from './share.js';
 
 const safe = (text) => String(text).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
+// What the kit does not cover: the picture, and the fields around it.
 const CSS = `
 .ns-share{display:grid;gap:14px}
+.ns-share>*{margin-top:0!important;margin-bottom:0!important}
 .ns-share[aria-busy=true] .ns-share-preview img{opacity:.45}
-.ns-share-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.ns-share-tabs button{flex:1;min-height:40px;padding:6px 12px;border-radius:22px;font-size:14px;white-space:nowrap}
-.ns-share-tabs button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
-.ns-share-preview{margin:0;border:1px solid var(--edge);border-radius:14px;overflow:hidden;background:#03060f;display:grid;place-items:center;min-height:150px}
+.ns-share-preview{border:1px solid var(--edge);border-radius:18px;overflow:hidden;background:var(--ink);display:grid;place-items:center;min-height:150px}
 .ns-share-preview img{display:block;max-width:100%;max-height:44vh;transition:opacity .15s}
 .ns-share-preview p{margin:0!important;padding:26px 18px;text-align:center}
 .ns-share-pick{display:grid;gap:8px}
 .ns-share-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.ns-share label{margin:0}
 .ns-share-field{display:grid;gap:2px}
+.ns-share-field label{margin:0}
 .ns-share-field textarea{min-height:76px;resize:vertical;line-height:1.4}
-.ns-share-field .ns-share-alt{min-height:96px;font-size:14px}
-.ns-share-count{font-size:13px;color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.ns-share-field .ns-share-alt{min-height:96px}
+.ns-share-count{font-size:13.5px;color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
 .ns-share-count.over{color:var(--destructive)}
-.ns-share-hint{font-size:13px!important;margin:0!important}
 .ns-share-language input{max-width:9em}
-.ns-share-note{min-height:1.5em;margin:0!important}
-.ns-share-actions{display:flex;gap:8px;flex-wrap:wrap}
-.ns-share-actions button,.ns-share-actions a{flex:1;white-space:nowrap}
-.ns-share-quiet{justify-self:start;min-height:0;padding:2px 0;border:0;background:none!important;color:var(--soft);font-size:14px;font-weight:450;text-decoration:underline;text-underline-offset:3px}
+.ns-share .ui-note{margin:0}
+.ns-share .ui-link{justify-self:start}
 .ns-share-done{display:grid;gap:14px}
 .ns-share-done a{color:var(--gold);font-weight:650}
-.ns-share-settings button small{display:block}
+@media (prefers-reduced-motion:reduce){.ns-share-preview img{transition:none}}
 `;
 function style() {
   if (document.getElementById('nsShareStyle')) return;
@@ -49,10 +45,9 @@ const SOURCES = { tour: 'Tour', view: 'This view', photo: 'My photo' };
 
 function renderTabs(state) {
   if (state.sources.length < 2) return '';
-  return (
-    '<div class="ns-share-tabs" role="group" aria-label="What to share">' +
-    state.sources.map((s) => `<button type="button" data-source="${s}" aria-pressed="${s === state.source}">${SOURCES[s]}</button>`).join('') +
-    '</div>'
+  return ui().tabs(
+    state.sources.map((s) => ({ label: SOURCES[s], on: s === state.source, data: { source: s } })),
+    'What to share',
   );
 }
 function renderOptions(state) {
@@ -61,7 +56,7 @@ function renderOptions(state) {
       '<div class="ns-share-pick">' +
       `<button type="button" data-pick>${state.photo ? 'Choose another photo' : 'Choose or take a photo'}</button>` +
       '<input class="ns-share-file" type="file" accept="image/*" tabindex="-1" aria-hidden="true">' +
-      '<p class="ns-share-hint">Only the picture is used. Where and when it was taken, and everything else stored in the file, is removed before it leaves this device.</p>' +
+      ui().note('Only the picture is used. Where and when it was taken, and everything else stored in the file, is removed before it leaves this device.') +
       (state.photo
         ? `<label><input type="checkbox" data-toggle="caption" ${state.caption ? 'checked' : ''}>Add a caption strip</label>` +
           (state.caption ? `<label>What you saw<input type="text" data-field="captionText" maxlength="80" value="${safe(state.captionText)}"></label>` : '')
@@ -70,11 +65,10 @@ function renderOptions(state) {
     );
   const shapes = { portrait: 'Tall', landscape: 'Wide' };
   return (
-    '<div class="ns-share-tabs" role="group" aria-label="Shape">' +
-    Object.keys(shapes)
-      .map((s) => `<button type="button" data-shape="${s}" aria-pressed="${s === state.shape}">${shapes[s]}</button>`)
-      .join('') +
-    '</div>' +
+    ui().tabs(
+      Object.keys(shapes).map((s) => ({ label: shapes[s], on: s === state.shape, data: { shape: s } })),
+      'Shape',
+    ) +
     (state.placeName ? `<label><input type="checkbox" data-toggle="place" ${state.place ? 'checked' : ''}>Show “${safe(state.placeName)}” on the card</label>` : '')
   );
 }
@@ -86,7 +80,7 @@ function renderWords(state) {
     (state.account
       ? '<div class="ns-share-field"><label for="nsShareAlt">Image description</label>' +
         `<textarea id="nsShareAlt" class="ns-share-alt" data-field="alt" rows="4" aria-describedby="nsShareAltHint" required>${safe(state.alt)}</textarea>` +
-        `<p class="ns-share-hint" id="nsShareAltHint">${state.source === 'photo' ? 'Say what is in your photo. ' : ''}Read aloud to people who can’t see the image. Required.</p></div>` +
+        `<p class="ui-note" id="nsShareAltHint">${state.source === 'photo' ? 'Say what is in your photo. ' : ''}Read aloud to people who can’t see the image. Required.</p></div>` +
         `<label class="ns-share-language">Language<input type="text" data-field="language" list="nsShareLanguages" autocapitalize="none" spellcheck="false" maxlength="20" value="${safe(state.language)}"></label>` +
         `<datalist id="nsShareLanguages">${[...new Set(['en', ...(navigator.languages || [])])].map((l) => `<option value="${safe(l)}">`).join('')}</datalist>`
       : '')
@@ -96,14 +90,14 @@ function renderActions(state) {
   const off = state.image ? '' : ' disabled',
     button = (id, label, primary) => `<button type="button" id="${id}"${primary ? ' class="primary"' : ''}${off}>${label}</button>`;
   return (
-    '<p class="ns-share-note" role="status"></p><div class="ns-share-actions">' +
+    '<p class="ui-note ns-share-note" role="status"></p><div class="ui-actions">' +
     button('nsShareSave', 'Save image', !state.account && !state.canShare) +
     (state.canShare ? button('nsShareSend', 'Share…', !state.account) : '') +
     (state.account ? button('nsSharePost', 'Post to Bluesky', true) : '') +
     '</div>' +
     (state.account
-      ? `<p class="ns-share-hint">Posts as ${safe(state.account.handle ? '@' + state.account.handle : 'your account')}. Anyone can see it.</p>`
-      : '<button type="button" class="ns-share-quiet" data-account>Post to Bluesky…</button>')
+      ? ui().note(`Posts as ${state.account.handle ? '@' + state.account.handle : 'your account'}. Anyone can see it.`)
+      : `<button type="button" class="ui-link ns-share-quiet" data-account>Post to Bluesky…</button>`)
   );
 }
 function renderDone(url) {
@@ -307,7 +301,7 @@ export async function openSheet(kind) {
   async function post() {
     const wrong = problems(state);
     if (wrong.length) return note(wrong[0]);
-    if (canPost(state.account.scope) === false) return note('This sign-in can’t post. Sign out and in again under Account to allow it.');
+    if (canPost(state.account.scope) === false) return note('This sign-in can’t post. Sign out and in again under Settings › Account & sharing to allow it.');
     const button = $('nsSharePost');
     button.disabled = true;
     note('Posting…');

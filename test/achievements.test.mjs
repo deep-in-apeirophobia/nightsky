@@ -11,8 +11,8 @@ globalThis.localStorage = {
   removeItem: (k) => void disk.delete(k),
 };
 
-const { check, earnedBadges, mergeRecords, renderBadge, renderDetail, renderStats, renderTonight, syncBadges, toBadgeRecord } =
-  await import('../public/social/achievements.js');
+const { check, earnedBadges, markSeen, mergeRecords, syncBadges, toBadgeRecord } = await import('../public/social/achievements.js');
+const { badgeDetail, badgeTile, statTiles, tonightLine } = await import('../public/social/achievements-ui.js');
 const { BADGES, evaluate } = await import('../public/social/badges.js');
 const { getStore, NSID, prefs } = await import('../public/social/index.js');
 const { streak } = await import('../public/social/streak.js');
@@ -237,22 +237,33 @@ test('an unknown badge from a newer version is kept and never pushed', async () 
   assert.ok(state['from-the-future']);
 });
 
-test('tiles show earned, progress and nothing unsafe', () => {
+test('tiles show earned and progress, as plain data for the UI kit', () => {
   const results = evaluate([], '2026-12-19'),
     of = (id) => results.find((r) => r.badge.id === id);
-  const locked = renderBadge({ ...of('finds-5'), progress: 2 }, undefined);
-  assert.match(locked, /class="nb-badge is-locked"/);
-  assert.match(locked, /2 \/ 5/);
-  assert.match(locked, /width:40%/);
-  assert.match(locked, /aria-label="Star hopper, 2 of 5"/);
-  const earned = renderBadge(of('finds-5'), { at: NIGHT, seen: false });
-  assert.match(earned, /class="nb-badge is-earned is-new"/);
-  assert.ok(!earned.includes('nb-progress'));
-  assert.match(earned, /nb-pips/);
-  assert.match(renderBadge(of('find-polaris'), undefined), /North Star, not earned yet/);
-  assert.match(renderDetail(of('find-polaris'), { at: NIGHT, seen: true }), /Earned .*2026/);
-  assert.match(renderDetail({ ...of('moon-phases'), progress: 3 }, undefined), /3 of 7 so far/);
-  assert.match(renderDetail({ badge: { ...badge('find-belt'), title: '<b>x', description: 'a&b' }, progress: 0, goal: 1 }, undefined), /&#60;b&#62;x.*a&#38;b.*Not earned yet/);
+  const locked = badgeTile({ ...of('finds-5'), progress: 2 }, undefined);
+  assert.equal(locked.id, 'badge-finds-5');
+  assert.equal(locked.earned, false);
+  assert.equal(locked.note, '2 / 5');
+  assert.equal(locked.progress, 0.4);
+  assert.equal(locked.label, 'Star hopper, 2 of 5');
+  assert.equal(locked.tier, undefined);
+  const earned = badgeTile(of('finds-5'), { at: NIGHT, seen: false });
+  assert.equal(earned.earned, true);
+  assert.equal(earned.fresh, true);
+  assert.equal(earned.progress, undefined);
+  assert.equal(earned.tier, badge('finds-5').tier);
+  assert.match(earned.note, /Dec/);
+  assert.equal(earned.label, 'Star hopper, earned');
+  assert.equal(badgeTile(of('finds-5'), { at: NIGHT, seen: true }).fresh, false);
+  assert.equal(badgeTile(of('find-polaris'), undefined).label, 'North Star, not earned yet');
+  assert.equal(badgeTile(of('find-polaris'), undefined).note, undefined);
+  assert.match(badgeDetail(of('find-polaris'), { at: NIGHT, seen: true }).status, /Earned .*2026/);
+  assert.equal(badgeDetail({ ...of('moon-phases'), progress: 3 }, undefined).status, '3 of 7 so far.');
+  // Text is handed over as it is; the kit escapes it when it draws.
+  const odd = badgeDetail({ badge: { ...badge('find-belt'), title: '<b>x', description: 'a&b' }, progress: 0, goal: 1 }, undefined);
+  assert.deepEqual(odd, { title: '<b>x', description: 'a&b', status: 'Not earned yet.' });
+  // Every tile's icon is a key the page registers, never markup.
+  for (const r of results) assert.match(badgeTile(r, undefined).icon, /^badge-[a-z0-9-]+$/);
 });
 
 test('the streak tiles and tonight’s line', () => {
@@ -260,20 +271,38 @@ test('the streak tiles and tonight’s line', () => {
     going = streak(['2026-12-17', '2026-12-18'], '2026-12-19'),
     done = streak(['2026-12-17', '2026-12-18', '2026-12-19'], '2026-12-19'),
     cloudy = streak(['2026-12-17', '2026-12-18'], '2026-12-19', { cloudy: ['2026-12-19'] });
-  assert.match(renderStats(going, 4, 19), /<b>2<\/b><span>current streak.*<b>2<\/b><span>best streak.*<b>4<small> \/ 19<\/small><\/b><span>badges/);
-  assert.match(renderStats(going, 4, 19), /nb-stat is-live/);
-  assert.ok(!renderStats(none, 0, 19).includes('is-live'));
+  const tiles = statTiles(going, 4, 19);
+  assert.deepEqual(
+    tiles.map((t) => [t.label, t.value, t.of]),
+    [
+      ['Streak', 2, undefined],
+      ['Best', 2, undefined],
+      ['Badges', 4, 19],
+    ],
+  );
+  // Only a streak that is alive is picked out.
+  assert.equal(tiles[0].quiet, false);
+  assert.equal(statTiles(none, 0, 19)[0].quiet, true);
   // The cloudy button only shows when there is a streak to save and tonight is not settled.
-  assert.ok(!renderTonight(none).includes('nb-cloudy'));
-  assert.ok(renderTonight(going).includes('nb-cloudy'));
-  assert.ok(!renderTonight(done).includes('nb-cloudy'));
-  assert.match(renderTonight(done), /3 nights in a row/);
-  assert.ok(!renderTonight(cloudy).includes('nb-cloudy'));
-  assert.match(renderTonight(cloudy), /Marked cloudy/);
+  assert.equal(tonightLine(none).cloudy, false);
+  assert.equal(tonightLine(going).cloudy, true);
+  assert.equal(tonightLine(done).cloudy, false);
+  assert.match(tonightLine(done).line, /3 nights in a row/);
+  assert.equal(tonightLine(cloudy).cloudy, false);
+  assert.match(tonightLine(cloudy).line, /Marked cloudy/);
   // Both cloudy nights of the week used: no button to press.
   const spent = streak(['2026-12-14', '2026-12-15', '2026-12-18'], '2026-12-19', { cloudy: ['2026-12-16', '2026-12-17'] });
   assert.equal(spent.cloudyLeft, 0);
-  assert.ok(!renderTonight(spent).includes('nb-cloudy'));
+  assert.equal(tonightLine(spent).cloudy, false);
+});
+
+test('looking at the badges, or dismissing their toast, marks them seen', async () => {
+  const store = await reset();
+  await findPolaris(store);
+  await check({ now: NIGHT });
+  assert.ok(Object.values(earnedBadges()).some((e) => !e.seen));
+  markSeen();
+  assert.ok(Object.values(earnedBadges()).every((e) => e.seen));
 });
 
 test('prefs hold only this feature’s keys', async () => {

@@ -191,7 +191,9 @@ test('a sighting syncs as an ordinary observation record and comes back on anoth
 });
 
 test('the phase icon is lit on the right while waxing in the north, and mirrored in the south', () => {
-  assert.ok(!phaseIcon(0).includes('nm-lit'));
+  assert.ok(!phaseIcon(0).includes('<path') && phaseIcon(90).includes('<path'));
+  // Drawn in the text colour, so it needs no stylesheet and follows red light.
+  assert.ok(!phaseIcon(90).includes('class=') && phaseIcon(90).includes('currentColor'));
   assert.match(phaseIcon(90), /A10 10 0 0 1 12 22A0\.00 10/);
   assert.match(phaseIcon(270), /A10 10 0 0 0 12 22/);
   assert.match(phaseIcon(180), /A10\.00 10/);

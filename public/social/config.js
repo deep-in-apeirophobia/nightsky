@@ -27,6 +27,33 @@ export const SCOPE = [
 // requested after the server has refused SCOPE.
 export const FALLBACK_SCOPE = 'atproto transition:generic';
 
+/**
+ * Whether a granted scope lets us do `action` ('create', 'update' or
+ * 'delete') in a collection: true, false, or null when the scope is unknown
+ * (then we try, and the server has the last word).
+ */
+export function permits(scope, collection, action) {
+  if (!scope) return null;
+  const granted = String(scope).split(/\s+/);
+  if (granted.includes('transition:generic')) return true;
+  return granted.some((s) => {
+    const [, name, query = ''] = /^repo:([^?]+)(?:\?(.*))?$/.exec(s) || [];
+    if (name !== collection && name !== '*') return false;
+    const actions = new URLSearchParams(query).getAll('action');
+    return !actions.length || actions.includes(action);
+  });
+}
+
+/**
+ * What the app asks for now that a sign-in made earlier was not granted. Not
+ * empty means features added since then need the person to sign in again.
+ */
+export function missingScopes(scope) {
+  if (!scope) return [];
+  const granted = String(scope).split(/\s+/);
+  return granted.includes('transition:generic') ? [] : SCOPE.split(' ').filter((s) => !granted.includes(s));
+}
+
 export const PRODUCTION = 'https://nightsky.atrin.dev';
 // Must stay identical to public/client-metadata.json (a test checks).
 export const CLIENT_METADATA = {

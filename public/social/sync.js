@@ -85,6 +85,9 @@ const report = (status) => {
   return status;
 };
 
+/** Resolves once no sync is running. */
+export const idle = () => running ?? Promise.resolve();
+
 /** Whether sync would do anything: signed in and the sync toggle on. */
 export const syncEnabled = () => !!getAccount() && prefs.get('sync', false) === true;
 

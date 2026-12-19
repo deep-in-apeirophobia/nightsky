@@ -1107,8 +1107,87 @@ label:has(> input[type='checkbox']) {
   height: 18px;
   color: var(--soft);
 }
-.ui-row:has(input:disabled) {
+.ui-row:has(input:disabled),
+.ui-static {
   cursor: default;
+}
+.ui-static:active {
+  background: none;
+}
+.ui-list > .ui-static {
+  background: none;
+}
+/* A picture in place of an icon: a Moon phase, a badge. */
+.ui-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--gold);
+}
+#panel .ui-note {
+  margin: 8px 4px;
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+#panel .ui-note:empty {
+  display: none;
+}
+#panel .ui-note.warn {
+  color: var(--gold);
+}
+/* A text link that is still a full-size target. */
+.ui-link {
+  min-height: 44px;
+  padding: 4px 4px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 450;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ui-link.destructive {
+  color: var(--destructive);
+}
+button.danger {
+  border: 0;
+  background: var(--destructive);
+  color: var(--ink);
+  font-weight: 750;
+}
+.ui-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.ui-tabs button {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 22px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ui-tabs button[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--paper);
+  color: var(--ink);
+}
+.ui-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.ui-actions > * {
+  flex: 1 1 130px;
+}
+.ui-pair {
+  display: flex;
+  gap: 10px;
 }
 .ui-row:focus-within:has(input:focus-visible) {
   outline: 2px solid var(--gold);
@@ -1180,14 +1259,66 @@ label:has(> input[type='checkbox']) {
   font-size: 12px;
   font-weight: 450;
 }
-.ui-badge.locked {
+.ui-badge {
+  position: relative;
+}
+.ui-badge[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--paper);
+}
+.ui-badge.locked,
+.ui-badge.locked[aria-pressed='true'] {
   color: var(--soft);
+}
+.ui-badge.new::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.ui-badge small:empty {
+  display: none;
+}
+.ui-pips {
+  display: flex;
+  gap: 3px;
+  color: var(--gold);
+}
+.ui-pips u {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+}
+.ui-pips u.on {
+  opacity: 1;
+}
+.ui-bar {
+  display: block;
+  width: 44px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--edge);
+  overflow: hidden;
+}
+.ui-bar u {
+  display: block;
+  height: 100%;
+  background: var(--soft);
 }
 .ui-badge.locked i {
   border-style: dashed;
   border-color: var(--edge);
   background: none;
   color: var(--soft);
+}
+.ui-badge.locked i svg {
+  opacity: 0.6;
 }
 .ui-stats {
   display: grid;
@@ -1231,6 +1362,15 @@ label:has(> input[type='checkbox']) {
   color: var(--soft);
   font-size: 13px;
 }
+.ui-stat b small {
+  font:
+    450 15px/1 var(--font-sans),
+    sans-serif;
+  letter-spacing: 0;
+}
+.ui-stat.quiet span {
+  color: var(--soft);
+}
 .ui-empty {
   margin: 8px 0;
   padding: 28px 16px 20px;
@@ -1251,6 +1391,26 @@ label:has(> input[type='checkbox']) {
 #panel .ui-empty p {
   max-width: 36ch;
   margin: 0 auto 12px;
+}
+/* "I see it" under the Moon's readout (social/moonlog.js). */
+#moonSeen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 6px;
+}
+#moonSeen:empty {
+  display: none;
+}
+#moonSeen small {
+  margin: 0;
+}
+#moonSeen .primary {
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 22px;
+  font-size: 14px;
 }
 #toasts {
   position: absolute;
@@ -1430,8 +1590,13 @@ const btn = (id, label, style = '', title = '') =>
 //   ui.list(rows, 'Your sky')            groups rows in one rounded card
 //   ui.row({id, icon, title, subtitle, value, chevron = true, href})
 //   ui.toggle({id, icon, title, subtitle, on, disabled})   $(id).checked
-//   ui.badges([{id, icon, title, note, earned}])
-//   ui.stats([{icon, label, value, note}])
+//   ui.item({icon, art, title, subtitle, value})       a row that is not a control; `art` is trusted HTML
+//   ui.badges([{id, icon, title, note, earned, tier, progress, fresh, label, sealed}])
+//   ui.stats([{icon, label, value, of, note, quiet}])
+//   ui.note(text, id)                    small print; with an id it is a status line
+//   ui.link({id, label, danger})         a quiet text button
+//   ui.tabs([{label, on, data}], label)  a segmented choice; read aria-pressed, or data-* on click
+//   ui.actions(buttons)                  a row of buttons that share the width
 //   ui.empty({icon, title, text, action: {id, label}})
 //   ui.toast({icon, title, text, action, ms = 6000})   shows it; returns a function that closes it
 const esc = (text) =>
@@ -1444,10 +1609,14 @@ const ui = {
     '</div>',
   text: (title, subtitle) =>
     '<span class="ui-text">' + esc(title) + (subtitle ? '<small>' + esc(subtitle) + '</small>' : '') + '</span>',
-  row({ id, icon: name, title, subtitle, value, chevron = true, href }) {
+  data: (data) =>
+    Object.entries(data || {})
+      .map(([key, value]) => ' data-' + key + '="' + esc(value) + '"')
+      .join(''),
+  row({ id, icon: name, title, subtitle, value, chevron = true, href, data }) {
     const tag = href ? 'a' : 'button';
     return (
-      '<' + tag + ' class="ui-row"' + (id ? ' id="' + esc(id) + '"' : '') + (href ? ' href="' + esc(href) + '"' : '') + '>' +
+      '<' + tag + ' class="ui-row"' + (id ? ' id="' + esc(id) + '"' : '') + (href ? ' href="' + esc(href) + '"' : ' type="button"') + ui.data(data) + '>' +
       (name ? icon(name) : '') +
       ui.text(title, subtitle) +
       (value != null ? '<span class="ui-value">' + esc(value) + '</span>' : '') +
@@ -1466,16 +1635,28 @@ const ui = {
     (on ? ' checked' : '') +
     (disabled ? ' disabled' : '') +
     '></label>',
+  item: ({ icon: name, art, title, subtitle, value }) =>
+    '<div class="ui-row ui-static">' +
+    (art ? '<span class="ui-art">' + art + '</span>' : name ? icon(name) : '') +
+    ui.text(title, subtitle) +
+    (value != null ? '<span class="ui-value">' + esc(value) + '</span>' : '') +
+    '</div>',
+  // `tier` (1 to 3) draws pips, `progress` (0 to 1) a bar, `fresh` a dot.
+  // A locked tile shows a padlock; `sealed: false` shows its own icon, dimmed.
+  // With `label` the tile is a toggle: aria-pressed, and that text for screen readers.
   badges: (items) =>
     '<div class="ui-badges">' +
     items
       .map(
-        ({ id, icon: name = 'star', title, note, earned = true }) =>
-          '<button class="ui-badge' + (earned ? '' : ' locked') + '"' + (id ? ' id="' + esc(id) + '"' : '') + '><i>' +
-          icon(earned ? name : 'lock') +
+        ({ id, icon: name = 'star', title, note, earned = true, tier, progress, fresh, label, sealed = true }) =>
+          '<button type="button" class="ui-badge' + (earned ? '' : ' locked') + (fresh ? ' new' : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') +
+          (label ? ' aria-pressed="false" aria-label="' + esc(label) + '"' : '') + '><i>' +
+          icon(earned || !sealed ? name : 'lock') +
           '</i>' + esc(title) +
           '<small>' + esc(note ?? (earned ? '' : 'Not yet earned')) + '</small>' +
-          (earned ? '' : '<span class="sr"> Locked</span>') +
+          (tier ? '<span class="ui-pips" aria-hidden="true">' + [1, 2, 3].map((i) => '<u' + (i <= tier ? ' class="on"' : '') + '></u>').join('') + '</span>' : '') +
+          (progress != null ? '<span class="ui-bar" aria-hidden="true"><u style="width:' + Math.round(limit(progress, 0, 1) * 100) + '%"></u></span>' : '') +
+          (earned || label ? '' : '<span class="sr"> Locked</span>') +
           '</button>',
       )
       .join('') +
@@ -1484,22 +1665,35 @@ const ui = {
     '<div class="ui-stats">' +
     items
       .map(
-        ({ icon: name, label, value, note }) =>
-          '<div class="ui-stat"><span>' + (name ? icon(name) : '') + esc(label) + '</span><b>' + esc(value) + '</b>' +
+        ({ icon: name, label, value, of, note, quiet }) =>
+          '<div class="ui-stat' + (quiet ? ' quiet' : '') + '"><span>' + (name ? icon(name) : '') + esc(label) + '</span><b>' + esc(value) +
+          (of != null ? '<small> / ' + esc(of) + '</small>' : '') + '</b>' +
           (note ? '<small>' + esc(note) + '</small>' : '') +
           '</div>',
       )
       .join('') +
     '</div>',
+  note: (text, id) => '<p class="ui-note"' + (id ? ' id="' + esc(id) + '" role="status"' : '') + '>' + esc(text) + '</p>',
+  link: ({ id, label, danger, data }) =>
+    '<button type="button" class="ui-link' + (danger ? ' destructive' : '') + '"' + (id ? ' id="' + esc(id) + '"' : '') + ui.data(data) + '>' + esc(label) + '</button>',
+  tabs: (items, label = '') =>
+    '<div class="ui-tabs" role="group"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' +
+    items
+      .map(({ label: text, on, data, id }) => '<button type="button"' + (id ? ' id="' + esc(id) + '"' : '') + ' aria-pressed="' + !!on + '"' + ui.data(data) + '>' + esc(text) + '</button>')
+      .join('') +
+    '</div>',
+  actions: (buttons) => '<div class="ui-actions">' + (Array.isArray(buttons) ? buttons.join('') : buttons) + '</div>',
   empty: ({ icon: name = 'star', title, text, action }) =>
     '<div class="ui-empty">' + icon(name) + '<b>' + esc(title) + '</b>' +
     (text ? '<p>' + esc(text) + '</p>' : '') +
     (action ? btn(esc(action.id), esc(action.label), action.style ?? 'primary') : '') +
     '</div>',
-  // One quiet line at the top of the screen. It makes no sound, never takes
-  // focus, and leaves on its own, on its close button, or when the next one
-  // arrives. `action` runs when the message itself is tapped.
-  toast({ icon: name = 'star', title, text, action, ms = 6000 }) {
+  // One quiet line at the top of the screen, and the only kind of toast in
+  // the app. It makes no sound, never takes focus, and leaves on its own, on
+  // its close button, or when the next one arrives, so two never stack.
+  // `action` runs when the message itself is tapped; `closed` runs when it
+  // leaves by its button or its timer.
+  toast({ icon: name = 'star', title, text, action, closed, ms = 6000 }) {
     const box = $('toasts');
     const body =
       icon(name) + ui.text(title, text);
@@ -1511,16 +1705,20 @@ const ui = {
       '<button class="ui-toast-close" aria-label="Dismiss">' + icon('close') + '</button></div>';
     const toast = box.firstChild;
     const close = () => toast.remove();
-    toast.lastChild.onclick = close;
+    const leave = () => {
+      if (toast.isConnected) closed?.();
+      close();
+    };
+    toast.lastChild.onclick = leave;
     if (action)
       toast.firstChild.onclick = () => {
         close();
         action();
       };
     // Stay while it is being read with a pointer or the keyboard.
-    let timer = ms && setTimeout(close, ms);
+    let timer = ms && setTimeout(leave, ms);
     toast.onpointerenter = toast.onfocusin = () => clearTimeout(timer);
-    toast.onpointerleave = toast.onfocusout = () => ms && (timer = setTimeout(close, ms));
+    toast.onpointerleave = toast.onfocusout = () => ms && (timer = setTimeout(leave, ms));
     return close;
   },
 };
@@ -3651,7 +3849,7 @@ let level = 0,
   beat = 0,
   anim = 0,
   lastPaint = 0,
-  sound = false,
+  sound = recall('sound', false) === true,
   audio,
   cacheMap = null,
   focusIndex = -1,
@@ -5894,22 +6092,39 @@ c.addEventListener('keydown', (e) => {
 //   });
 //
 // `render` gets an empty element and `hub`: hub.back() returns to the list,
-// hub.refresh() draws this page again, hub.open(id) goes to another section and
-// hub.close() closes the panel. Give `toggle: {get, set}` in place of `render`
-// for a setting that is a single switch in the list. Adding a section whose id
-// is already there replaces it, which is how a feature takes over a placeholder
-// ('account', 'achievements', 'events'). openSettings(id) opens a section from
-// anywhere. Social features stay out of sight until the user turns them on
-// under Account & sharing: read socialOn(), change it with setSocial(true).
+// hub.refresh() draws this page again, hub.open(id, arg) goes to another section,
+// hub.close() closes the panel and hub.arg is whatever openSettings was given.
+// Give `toggle: {get, set}` in place of `render` for a setting that is a single
+// switch in the list. Adding a section whose id is already there changes the
+// fields given and keeps the rest, which is how a feature module supplies the
+// `render` of an entry listed below ('account', 'achievements', 'moon',
+// 'events', 'sharing'); an open hub or page is drawn again when that happens.
+// openSettings(id, arg) opens a section from anywhere, listed or not.
+//
+// Social features stay out of sight until the user turns them on under
+// Account & sharing: read socialOn(), change it with setSocial(true). Their
+// modules load after startup (see `nightsky` below), so their entries are
+// declared here and show at once; only the page inside waits for the module.
 const settingsSections = [];
 const settingsGroups = ['Your sky', 'App', 'Account'];
+let settingsArg;
 function addSettingsSection(section) {
   const at = settingsSections.findIndex((s) => s.id === section.id);
   if (at < 0) settingsSections.push(section);
-  else settingsSections[at] = section;
+  else settingsSections[at] = { ...settingsSections[at], ...section };
   if ($('hubList')) openSettings();
+  else if ($('settingsPage')?.dataset.section === section.id) openSettings(section.id, settingsArg);
 }
-const socialOn = () => recall('social', false) === true;
+// What the social modules keep in local storage, read without loading them.
+function socialPref(key, fallback = null) {
+  try {
+    return JSON.parse(localStorage.getItem('nightsky.social.' + key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+// On by choice, and for anyone who is signed in.
+const socialOn = () => recall('social', false) === true || !!socialPref('account');
 const setSocial = (on) => remember('social', !!on);
 const sectionShown = (s) => (s.visible ? !!s.visible() : !s.social || socialOn());
 const sectionNote = (s) => (typeof s.subtitle === 'function' ? s.subtitle() : s.subtitle);
@@ -5918,17 +6133,21 @@ function openMenu() {
   panel('Nightsky', '', true);
   $('panel').append($('tray'));
 }
-function openSettings(id) {
+function openSettings(id, arg) {
   // The last one added with an id wins, so a plain push also replaces.
-  const shown = [...new Map(settingsSections.map((s) => [s.id, s])).values()].filter(sectionShown);
-  const section = shown.find((s) => s.id === id && s.render);
+  const all = [...new Map(settingsSections.map((s) => [s.id, s])).values()],
+    shown = all.filter(sectionShown),
+    section = all.find((s) => s.id === id && s.render);
   if (section) {
+    settingsArg = arg;
     panel(esc(section.title), '<div id="settingsPage"></div>', true, () => openSettings());
+    $('settingsPage').dataset.section = section.id;
     section.render($('settingsPage'), {
       back: () => openSettings(),
-      refresh: () => openSettings(section.id),
+      refresh: () => openSettings(section.id, arg),
       open: openSettings,
       close: closePanel,
+      arg,
     });
     return;
   }
@@ -5961,7 +6180,18 @@ function openSettings(id) {
     else $('hub-' + s.id).onclick = () => openSettings(s.id);
   }
 }
-const badgesEarned = () => recall('achievements', []);
+// The page of a social section until its module arrives and takes over.
+function socialPage(page) {
+  page.innerHTML = '<p id="socialWait" role="status">Loading…</p>';
+  nightsky
+    .load()
+    .then((social) => social.ready)
+    .catch(() => {})
+    .then(() => {
+      if (page.isConnected && $('socialWait')) $('socialWait').textContent = 'Couldn’t load this part of Nightsky. Check your connection and try again.';
+    });
+}
+const count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 settingsSections.push(
   {
     id: 'place',
@@ -5988,7 +6218,7 @@ settingsSections.push(
     toggle: {
       get: () => sound,
       set(on) {
-        sound = on;
+        remember('sound', (sound = on));
         tone(2);
       },
     },
@@ -6008,62 +6238,65 @@ settingsSections.push(
     icon: 'shield',
     subtitle: 'What stays on this device',
     render(page) {
+      const signedIn = !!socialPref('account');
       page.innerHTML =
-        '<p>Your location, journal, notes and progress stay on this device. Nightsky sets no cookies.</p>' +
+        '<p>Your location, journal, notes, progress and stargazing log stay on this device. Nightsky sets no cookies.</p>' +
         ui.list(ui.toggle({ id: 'statistics', title: 'Share usage statistics' }), 'Analytics') +
         '<p id="statisticsNote" role="status"></p>';
       $('statistics').setAttribute('aria-describedby', 'statisticsNote');
       usage.controls();
+      page.insertAdjacentHTML(
+        'beforeend',
+        ui.heading('If you sign in') +
+          '<p>Signing in with Bluesky is optional' + (signedIn ? '' : ', and you are not signed in') + '. With sync on, your stargazing log is copied to your account’s AT Protocol repository: what you found and when, the challenges and tours you finished, the Moon phases you noted, the badges you earned, cloudy-night check-ins, and that you shared a picture. <b>Everything in an AT Protocol repository is public</b>, so anyone can read it.</p>' +
+          '<p><b>Location is off by default.</b> It is left out of what syncs unless you turn on “Share approximate location”, and is then rounded to 0.1°, about 11 km. Pictures you share never show coordinates, and location data is removed from photos before they leave this device.</p>' +
+          '<p>A stargazing event you host, and a reply to one, are public calendar records. If you give an event a sky location, it is published rounded to 0.1°. A post to Bluesky is public like any other post.</p>' +
+          ui.heading('Other services') +
+          '<p>Signing in looks up your handle through bsky.social, which sees the handle and nothing else. An event shows how many people replied using the public Constellation index at constellation.microcosm.blue, which sees the event’s address. Opening an event fetches it from its host’s server.</p>' +
+          '<p>You can delete what Nightsky saved to your account at any time under Account & sharing.</p>' +
+          ui.list(ui.row({ id: 'privacyAccount', icon: 'person', title: 'Account & sharing', subtitle: sectionNote(settingsSections.find((s) => s.id === 'account')) })),
+      );
+      $('privacyAccount').onclick = () => openSettings('account');
     },
   },
-  // Placeholders. The features that own these replace them by id.
+  // The social sections. Their modules supply `render` (see social/index.js).
   {
     id: 'account',
     group: 'Account',
     title: 'Account & sharing',
     icon: 'person',
-    subtitle: () => (socialOn() ? 'On' : 'Optional · off'),
-    render(page, hub) {
-      page.innerHTML =
-        ui.empty({
-          icon: 'person',
-          title: 'Nightsky works without an account',
-          text: 'Sharing is optional. Turn it on to keep achievements and see stargazing events. Signing in comes later.',
-        }) +
-        ui.list(
-          ui.toggle({ id: 'socialOn', title: 'Sharing features', subtitle: 'Adds Achievements and Events to Settings', on: socialOn() }),
-          'Sharing',
-        ) +
-        ui.list(ui.row({ id: 'openAccount', icon: 'person', title: 'Bluesky account', subtitle: 'Sign in, sync, badges, Moon log, events' }), 'Account');
-      $('openAccount').onclick = () => nightsky.account();
-      $('socialOn').onchange = (e) => {
-        setSocial(e.target.checked);
-        $('announce').textContent = e.target.checked ? 'Achievements and Events added to Settings.' : 'Sharing features hidden.';
-      };
+    subtitle() {
+      const account = socialPref('account');
+      return account ? (account.handle ? '@' + account.handle : 'Signed in') : socialOn() ? 'On · not signed in' : 'Optional · off';
     },
+    render: socialPage,
   },
   {
     id: 'achievements',
     group: 'Account',
     title: 'Achievements',
     icon: 'medal',
-    social: true,
-    // Shown without opting in once there is something to show.
-    visible: () => socialOn() || badgesEarned().length > 0,
-    render(page) {
-      page.innerHTML = ui.empty({ icon: 'medal', title: 'No badges yet', text: 'Finish a challenge or a tour stop to earn your first.' });
+    // Badges are earned on this device with no account, so this shows
+    // without opting in once there is one.
+    visible: () => socialOn() || Object.keys(socialPref('badges', {})).length > 0,
+    subtitle() {
+      const earned = Object.keys(socialPref('badges', {})).length;
+      return earned ? count(earned, 'badge') : 'Streaks and badges';
     },
+    render: socialPage,
   },
   {
-    id: 'events',
+    id: 'moon',
     group: 'Account',
-    title: 'Events',
-    icon: 'calendar',
-    social: true,
-    render(page) {
-      page.innerHTML = ui.empty({ icon: 'calendar', title: 'No events yet', text: 'Meteor showers and stargazing nights near you will be listed here.' });
-    },
+    title: 'Moon',
+    icon: 'moon',
+    // The same rule: listed once the Moon has been noted.
+    visible: () => socialOn() || socialPref('moon.seen', false) === true,
+    subtitle: 'The phases you have seen',
+    render: socialPage,
   },
+  { id: 'events', group: 'Account', title: 'Events', icon: 'calendar', social: true, subtitle: 'Plan or join a stargazing night', render: socialPage },
+  { id: 'sharing', group: 'Account', title: 'Sharing', icon: 'share', social: true, subtitle: 'Cards, photos and posts', render: socialPage },
 );
 // Every part of the UI kit in one panel, for building features against. Not linked from the app.
 function uiKit() {
@@ -6072,7 +6305,7 @@ function uiKit() {
     ui.heading('Stat tiles · ui.stats') +
       ui.stats([
         { icon: 'flame', label: 'Streak', value: 7, note: 'nights in a row' },
-        { icon: 'star', label: 'Found', value: '12', note: 'of 13 challenges' },
+        { icon: 'star', label: 'Found', value: '12', of: 13, note: 'challenges', quiet: true },
         { icon: 'moon', label: 'Moon', value: '82%', note: 'waxing gibbous' },
       ]) +
       ui.heading('List rows · ui.list, ui.row') +
@@ -6080,6 +6313,7 @@ function uiKit() {
         [
           ui.row({ id: 'kitRow', icon: 'person', title: 'Account', subtitle: '@stargazer.bsky.social' }),
           ui.row({ icon: 'calendar', title: 'Geminids peak', subtitle: 'Sunday night, best after 22:00', value: 'Dec 13' }),
+          ui.item({ icon: 'moon', title: 'A row that is not a control', subtitle: 'ui.item', value: '82%' }),
           ui.row({ icon: 'book', title: 'A link row', subtitle: 'Opens the shareable guide', href: './guide/' }),
           ui.row({ title: 'No icon, no chevron', value: 'Off', chevron: false }),
         ],
@@ -6097,12 +6331,18 @@ function uiKit() {
       ui.heading('Badge grid · ui.badges') +
       ui.badges([
         { id: 'kitBadge', icon: 'stars', title: 'Big Dipper', note: 'Dec 14' },
-        { icon: 'compass', title: 'True north', note: 'Dec 14' },
-        { icon: 'flame', title: 'Seven nights', note: 'Dec 19' },
+        { icon: 'compass', title: 'True north', note: 'Dec 14', tier: 2 },
+        { icon: 'flame', title: 'Seven nights', note: 'Dec 19', fresh: true },
         { icon: 'moon', title: 'Full Moon', earned: false },
         { icon: 'route', title: 'First tour', earned: false },
-        { icon: 'medal', title: 'Sky mastered', note: '12 of 13', earned: false },
+        { icon: 'medal', title: 'Sky mastered', note: '12 / 13', progress: 12 / 13, earned: false },
       ]) +
+      ui.heading('Choices · ui.tabs') +
+      ui.tabs([{ label: 'Going', on: true }, { label: 'Interested' }, { label: 'Not going' }], 'Example') +
+      ui.heading('Buttons and small print · ui.actions, ui.link, ui.note') +
+      ui.actions([btn('kitA', 'Save image'), btn('kitB', 'Post', 'primary')]) +
+      ui.note('Small print sits under the thing it explains.') +
+      ui.link({ label: 'A quiet link' }) +
       ui.heading('Toast · ui.toast') +
       '<div class="row">' + btn('kitToast', 'Show a toast') + btn('kitToastTap', 'With an action') + '</div>' +
       ui.heading('Empty state · ui.empty') +
@@ -6145,7 +6385,11 @@ $('tray').addEventListener(
 const nightsky = (window.nightsky = {
   queue: [],
   hints: 0,
-  ui: { $, panel, btn, icon, closePanel },
+  // The app's own parts, for the modules: the panel, the UI kit above and the settings hub.
+  ui: { $, panel, btn, icon, closePanel, esc, paths, ...ui },
+  settings: { add: addSettingsSection, has: (id) => settingsSections.some((s) => s.id === id), open: openSettings, on: socialOn, set: setSocial },
+  // True while a toast would interrupt: a panel is open, or a challenge or a tour stop is under way.
+  busy: () => !$('panel').hidden || (mode === 1 && !victory) || !!tour?.stop,
   load() {
     return (this.ready ||= import('./social/index.js').then(
       (social) => (social.start(this), social),
@@ -6177,7 +6421,8 @@ const nightsky = (window.nightsky = {
   },
   // [share] A copy of what the chart shows, for the share card.
   // Read when someone shares, never per frame. It holds no coordinates.
-  sky() {
+  // `nightsky.sky()` is this; `nightsky.sky.at()` and the rest are added below.
+  snapshot() {
     const lat = place[1] * D,
       L = lst();
     return {
@@ -6218,15 +6463,11 @@ const nightsky = (window.nightsky = {
     );
   },
   // [/share]
-  account() {
-    this.load().then(
-      (social) => social.openAccount(),
-      () => panel('Account', '<p>Couldn’t load this part of Nightsky. Check your connection and try again.</p>'),
-    );
-  },
+  account: () => openSettings('account'),
   // For the events feature (social/events.js): the sky at a place and time,
   // worked out without disturbing the chart, and a way to show it.
-  sky: {
+  // One name for both: sharing calls nightsky.sky(), events use nightsky.sky.at() and .open().
+  sky: Object.assign(() => nightsky.snapshot(), {
     cities,
     saved: () => recall('place', null),
     // site is [name, latitude, longitude, UTC hours]; time is epoch milliseconds.
@@ -6256,7 +6497,7 @@ const nightsky = (window.nightsky = {
       lines = labels = true;
       mapControls();
     },
-  },
+  }),
 });
 $('sizer').style.height = '800px';
 palette();
@@ -6274,7 +6515,7 @@ requestAnimationFrame(loop);
 function openShortcut() {
   if (location.hash === '#guide') guide();
   if (location.hash === '#ui-kit') uiKit();
-  if (location.hash.startsWith('#settings')) openSettings(location.hash.slice(10));
+  if (/^#settings(\/|$)/.test(location.hash)) openSettings(location.hash.slice(10));
   if (location.hash === '#tour') startTour();
   if (location.hash === '#account') nightsky.account();
   // A shared stargazing event. social/events.js reads the address itself.
