@@ -646,7 +646,7 @@ test('sharing is lazy, cached for offline use and hooked into the app in three s
   // The app never draws a card itself and never names these modules.
   assert.ok(!/share-(card|sheet|image|post)/.test(html));
   assert.ok(html.includes("nightsky.share('tour')"));
-  assert.ok(html.includes("btn('share', icon('share'), '', 'Share this view')"));
+  assert.ok(html.includes("ui.row({ id: 'share', icon: 'share', title: 'Share'"));
   // The snapshot handed to the card has no coordinates in it.
   const snapshot = html.slice(html.indexOf('  sky() {'), html.indexOf('  tourShot() {'));
   assert.ok(snapshot.length > 200);
