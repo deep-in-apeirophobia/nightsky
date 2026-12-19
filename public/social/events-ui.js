@@ -398,7 +398,8 @@ function showEvent(event, message = '') {
   known.set(event.uri, event);
   remember(event);
   const account = getAccount(),
-    sky = skyFor({ startsAt: event.startsAt, endsAt: event.endsAt, lat: event.place?.lat, lon: event.place?.lon });
+    // An online event with no place has no sky to speak of.
+    sky = event.mode === 'virtual' && event.place?.lat == null ? null : skyFor({ startsAt: event.startsAt, endsAt: event.endsAt, lat: event.place?.lat, lon: event.place?.lon });
   ui().panel(safe(event.name), renderEvent(event, sky, account));
   const panelFor = event.uri,
     here = () => $('neAll') && showing === panelFor,
