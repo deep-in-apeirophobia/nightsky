@@ -5328,7 +5328,7 @@ const nightsky = (window.nightsky = {
     tour.logged = true;
     this.log({ type: 'tourEnd', stops: tour.saw.size, total: tour.stops.length, completed, pointer: tracking });
   },
-  // [share] A copy of what the chart shows, for the share card (social/share-card.js).
+  // [share] A copy of what the chart shows, for the share card.
   // Read when someone shares, never per frame. It holds no coordinates.
   sky() {
     const lat = place[1] * D,
