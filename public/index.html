@@ -1175,92 +1175,6 @@ function coords() {
   }
   northPole = { az: 0, alt: place[1] };
   southPole = { az: 180, alt: -place[1] };
-  placeMoon();
-}
-// ---- The Moon on the live chart. Its position is worked out here, when the clock or the place
-// changes, never per frame. The maths is ./social/moon.js, fetched the first time Sky opens.
-let moonMaths = null,
-  luna = null,
-  moonSpot = null,
-  moonHeld = 0;
-function placeMoon() {
-  luna = null;
-  if (mode) return;
-  if (!moonMaths) {
-    moonMaths = import('./social/moon.js').then(
-      (maths) => {
-        moonMaths = maths;
-        placeMoon();
-        draw();
-      },
-      () => (moonMaths = null),
-    );
-  }
-  if (!moonMaths.moonView) return;
-  luna = moonMaths.moonView(stamp(), place[1], place[2]);
-  luna.e = horizonVector(luna.az, luna.alt);
-  // The lit edge faces the Sun: the part of the Sun's direction that lies across the line of sight.
-  const sun = horizonVector(luna.sun.az, luna.sun.alt),
-    along = dot3(sun, luna.e);
-  luna.lit = unit(sun.map((v, i) => v - along * luna.e[i]));
-}
-function paintMoon() {
-  moonSpot = null;
-  if (!luna || luna.alt < -2) return;
-  const [x, y] = projectVector(luna.e),
-    r = max(limit(6.5 + 3.5 * zoom, 9, 16), 0.0045 * F);
-  if (x < -3 * r || x > W + 3 * r || y < -3 * r || y > H + 3 * r) return;
-  const edge = projectVector(unit(luna.e.map((v, i) => v + 0.01 * luna.lit[i]))),
-    turn = atan2(edge[1] - y, edge[0] - x),
-    k = luna.illumination,
-    bulge = r * abs(cos(luna.angle * D)),
-    lit = mix(white, amber, 0.1);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(Number.isFinite(turn) ? turn : 0);
-  glow(ctx, 0, 0, r * (2.4 + 2 * k), lit, 0.05 + 0.2 * k);
-  // The unlit part still hides the stars behind it, with a trace of earthshine.
-  dot(ctx, 0, 0, r, mix(mix(black, blue, 0.12), white, 0.1));
-  ctx.fillStyle = lit;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
-  ctx.ellipse(0, 0, bulge, r, 0, Math.PI / 2, k < 0.5 ? -Math.PI / 2 : Math.PI * 1.5, k < 0.5);
-  ctx.fill();
-  ctx.strokeStyle = faded(lit, 0.3);
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-  if (luna.alt > 0 && luna.alt > skyline(luna.az) && x >= 0 && x < W && y >= 0 && y < H) moonSpot = [x, y, r];
-}
-function moonCard() {
-  if (!luna) return null;
-  selected = [];
-  say(
-    '<b>Moon</b> · ' +
-      luna.name +
-      '<small>' +
-      luna.alt.toFixed(1) +
-      '° high · ' +
-      luna.az.toFixed(1) +
-      '° ' +
-      directions[Math.round(luna.az / 45) % 8] +
-      ' · ' +
-      Math.round(luna.illumination * 100) +
-      '% lit</small><span id="moonSeen"></span>',
-  );
-  return $('moonSeen');
-}
-// Tells the moon feature (./social/moonlog.js) that the Moon was tapped or aimed at. `live` says
-// the chart shows the present moment, so the Moon on it is the one overhead.
-function moonNotice(source) {
-  const detail = { source, live: abs(stamp() - Date.now()) < 1200000, card: moonCard };
-  if (source === 'tap') moonCard();
-  nightsky
-    .load()
-    .then(() => window.dispatchEvent(new CustomEvent('nightsky:moon', { detail })))
-    .catch(() => {});
 }
 // Stereographic view through the current camera, `pose`.
 function project(a, b) {
@@ -1885,6 +1799,91 @@ function compass() {
 function draw() {
   dirty = true;
 }
+// ---- The Moon on the live chart. Its position is worked out with the stars', when the clock or
+// the place changes, never per frame. The maths is ./social/moon.js, fetched the first time Sky opens.
+let moonMaths = null,
+  luna = null,
+  moonSpot = null,
+  moonHeld = 0;
+function placeMoon() {
+  luna = null;
+  if (mode) return;
+  if (!moonMaths) {
+    moonMaths = import('./social/moon.js').then(
+      (maths) => {
+        moonMaths = maths;
+        placeMoon();
+        draw();
+      },
+      () => (moonMaths = null),
+    );
+  }
+  if (!moonMaths.moonView) return;
+  luna = moonMaths.moonView(stamp(), place[1], place[2]);
+  luna.e = horizonVector(luna.az, luna.alt);
+  // The lit edge faces the Sun: the part of the Sun's direction that lies across the line of sight.
+  const sun = horizonVector(luna.sun.az, luna.sun.alt),
+    along = dot3(sun, luna.e);
+  luna.lit = unit(sun.map((v, i) => v - along * luna.e[i]));
+}
+function paintMoon() {
+  moonSpot = null;
+  if (!luna || luna.alt < -2) return;
+  const [x, y] = projectVector(luna.e),
+    r = max(limit(7.5 + 3.5 * zoom, 11, 18), 0.0045 * F);
+  if (x < -3 * r || x > W + 3 * r || y < -3 * r || y > H + 3 * r) return;
+  const edge = projectVector(unit(luna.e.map((v, i) => v + 0.01 * luna.lit[i]))),
+    turn = atan2(edge[1] - y, edge[0] - x),
+    k = luna.illumination,
+    bulge = r * abs(cos(luna.angle * D)),
+    lit = mix(white, amber, 0.1);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Number.isFinite(turn) ? turn : 0);
+  glow(ctx, 0, 0, r * (2.4 + 2 * k), lit, 0.05 + 0.2 * k);
+  // The unlit part still hides the stars behind it, with a trace of earthshine.
+  dot(ctx, 0, 0, r, mix(mix(black, blue, 0.12), white, 0.1));
+  ctx.fillStyle = lit;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+  ctx.ellipse(0, 0, bulge, r, 0, Math.PI / 2, k < 0.5 ? -Math.PI / 2 : Math.PI * 1.5, k < 0.5);
+  ctx.fill();
+  ctx.strokeStyle = faded(lit, 0.3);
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  if (luna.alt > 0 && luna.alt > skyline(luna.az) && x >= 0 && x < W && y >= 0 && y < H) moonSpot = [x, y, r];
+}
+function moonCard() {
+  if (!luna) return null;
+  selected = [];
+  say(
+    '<b>Moon</b> · ' +
+      luna.name +
+      '<small>' +
+      luna.alt.toFixed(1) +
+      '° high · ' +
+      luna.az.toFixed(1) +
+      '° ' +
+      directions[Math.round(luna.az / 45) % 8] +
+      ' · ' +
+      Math.round(luna.illumination * 100) +
+      '% lit</small><span id="moonSeen"></span>',
+  );
+  return $('moonSeen');
+}
+// Tells the moon feature (./social/moonlog.js) that the Moon was tapped or aimed at. `live` says
+// the chart shows the present moment, so the Moon on it is the one overhead.
+function moonNotice(source) {
+  const detail = { source, live: abs(stamp() - Date.now()) < 1200000, card: moonCard };
+  if (source === 'tap') moonCard();
+  nightsky
+    .load()
+    .then(() => window.dispatchEvent(new CustomEvent('nightsky:moon', { detail })))
+    .catch(() => {});
+}
 const lineLight = new Map();
 let restless = false,
   aimed = null,
@@ -2352,6 +2351,7 @@ function configure(city, date, heading, tilt, z = 1) {
   offset = 0;
   timeGoal = move = null;
   coords();
+  placeMoon();
   home = [heading, tilt, z];
   [az, pitch, zoom] = home;
   selected = [];
@@ -2893,6 +2893,7 @@ function updateClock(sliding = false) {
   if (!sliding) $('time').value = offset;
   $('time').setAttribute('aria-valuetext', $('moment').textContent);
   coords();
+  placeMoon();
   readStar();
   draw();
 }
@@ -3911,6 +3912,7 @@ function exploreSky() {
     ({ place, base, offset, az, pitch, zoom, home, labels, lines, mag, grid, measure } = cacheMap);
     selected = [];
     coords();
+    placeMoon();
   } else {
     const saved = recall('place', null);
     if (saved) {

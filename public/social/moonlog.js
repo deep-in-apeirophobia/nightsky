@@ -87,7 +87,7 @@ export function phaseIcon(angle, size = 28, south = false) {
     back = a < 90 || a > 270 ? 1 - limb : limb,
     lit = a < 1 || a > 359 ? '' : `<path class="nm-lit" d="M12 2A${r} ${r} 0 0 ${limb} 12 22A${bulge} ${r} 0 0 ${back} 12 2Z"/>`;
   return (
-    `<svg class="nm-moon" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"${south ? ' style="transform:scaleX(-1)"' : ''}>` +
+    `<svg class="nm-moon" viewBox="0 0 24 24" aria-hidden="true" style="width:${size}px;height:${size}px${south ? ';transform:scaleX(-1)' : ''}">` +
     `<circle class="nm-dark" cx="12" cy="12" r="${r}"/>${lit}<circle class="nm-rim" cx="12" cy="12" r="${r}"/></svg>`
   );
 }
