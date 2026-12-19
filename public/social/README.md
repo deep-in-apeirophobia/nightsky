@@ -15,6 +15,9 @@ A stargazing log kept on the device, and an optional atproto account that syncs 
 | `sync.js` | Event ↔ record mapping, push and pull. | no |
 | `account.js` | The Account panel. | no |
 | `moonlog.js` | Feature: the Moon log. "I see it" on the chart's Moon, and the Moon section in Account. | no |
+| `streak.js` | Streak rules and maths. No browser APIs, runs in Node. | no |
+| `badges.js` | Badge definitions and what earns them. No browser APIs. | no |
+| `achievements.js` | Earned badges, their records, the Achievements section and the toast. | no |
 | `../vendor/atproto.js` | `BrowserOAuthClient`, `Agent`, `RichText`, bundled (1 MB). See `../vendor/README.md`. | |
 | `../lexicons/` | `dev.atrin.nightsky.observation`, `dev.atrin.nightsky.badge`. | |
 | `../client-metadata.json` | The production OAuth client. Must equal `CLIENT_METADATA` in `config.js`. | |
@@ -190,6 +193,25 @@ registerSection({
 
 Register from your module's `init()`. Sections appear under the sign-in controls, logged in or not. The panel is `openAccount()` in `account.js`, opened by the `#account` button in the menu, by `nightsky.account()` and by the `#account` address shortcut.
 
+## Achievements
+
+Badges and streaks work logged out. They are worked out from the log on the device, so nothing in the app has to report to them.
+
+```js
+import { streak, streakOf, activeNights, isActive } from './streak.js';
+
+streak(['2026-12-17', '2026-12-18'], nightOf(Date.now()), { cloudy: ['2026-12-19'] })
+// { current, best, activeTonight, cloudyTonight, start, last, bestStart, bestEnd, rested, freeLeft, cloudyLeft }
+streakOf(await store.all(), nightOf(Date.now()))   // the same, from stored events
+```
+
+- **A night counts** when it has a `star`, `challenge` or `moon` event, or a `tourEnd` with at least one stop seen. A `session` or `tourStart` alone does not. A feature whose own event type should count needs adding to `ACTIVE_TYPES` in `streak.js`.
+- **A missed night is forgiven** once in any seven for free, and up to twice in any seven when it was checked in as cloudy (a `cloudy` event, logged by the "Cloudy tonight" button, shown only while a streak is at stake). Forgiven nights keep the streak but do not lengthen it. Tonight never breaks a streak until it is over. The numbers are `REST` in `streak.js`.
+- **Unaided finds** (`findsIn` in `badges.js`): in a challenge, every star of the target tapped with no hint showing and the challenge then finished with `hints: 0`; on a tour, "I see it" with `pointer: false`, between 4 pm and 8 am by the device's clock, at least 15 seconds after the previous stop. A finished tour counts for tour badges at the same pace. Chart taps are not logged and so never count.
+- **A badge** is an entry in `BADGES`: `{ id, title, description, icon, group, tier?, secret?, earned(facts) }`, where `facts` is `summarise(events, tonight)` and `earned` returns a boolean or `{ progress, goal, evidence? }`. To add one, append to `BADGES`; the id is also its record key, so never rename one.
+- **Earned badges** are kept in `prefs` under `badges` as `{ [id]: { at, night, synced, seen, evidence? } }` and stay earned even if the log is cleared. Signed in with sync on, each is written once as a `dev.atrin.nightsky.badge` record (`rkey` = badge id, `level` = tier, `evidence` = at-uris of the observations already on the PDS). Badge records are pulled before they are pushed and the earlier date wins, so a reinstall gets badges back with their first dates.
+- **The toast** shows only after a `challenge`, `tourEnd` or `moon` event, never on start-up, never while a panel is open, and one at a time: several new badges share one toast. Badges found by the start-up check or arriving by sync are recorded silently.
+
 ## Login, for whoever touches it
 
 - Production uses `https://nightsky.atrin.dev/client-metadata.json`. On localhost it uses atproto's loopback client and must run on `http://127.0.0.1:8080` (pressing Sign in on `localhost` moves you there). Any other host has login switched off.
@@ -199,4 +221,4 @@ Register from your module's `init()`. Sections appear under the sign-in controls
 
 ## Tests
 
-`node --test test/*.test.mjs` covers the moon maths (phases against the almanac, positions against JPL Horizons), the Moon log's counting, TIDs, the store on the memory and localStorage backends, the record mapping, push and pull against a fake PDS, and that `client-metadata.json` matches `config.js`.
+`node --test test/*.test.mjs` covers streaks across time zones and clock changes, every badge rule, badge records against a fake PDS, the moon maths (phases against the almanac, positions against JPL Horizons), the Moon log's counting, TIDs, the store on the memory and localStorage backends, the record mapping, push and pull against a fake PDS, and that `client-metadata.json` matches `config.js`.
