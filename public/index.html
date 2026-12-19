@@ -2248,7 +2248,7 @@ function render(dt = 0) {
         score = Infinity;
       for (const { s, x, y } of view) {
         const d = hypot(x - W / 2, y - cy),
-          value = d + s.m * 2 - (s === aimed ? 9 : 0);
+          value = d + max(s.m, -1.5) * 2 - (s === aimed ? 9 : 0);
         if (d <= (s === aimed ? 26 : 16) + (s === moon ? moon.r : 0) && value < score && !s.name.startsWith('HYG')) {
           best = s;
           score = value;
@@ -3121,7 +3121,8 @@ const moonTabs = [
 const hourMs = 3600000,
   dayMs = 86400000,
   shift = () => place[3] * hourMs,
-  clockAt = (time) => new Date(time + shift()).toISOString().slice(11, 16),
+  // To the nearest minute, as almanacs give them.
+  clockAt = (time) => new Date(time + shift() + 30000).toISOString().slice(11, 16),
   dateAt = (time, form = { weekday: 'short', month: 'short', day: 'numeric' }) =>
     new Date(time + shift()).toLocaleDateString('en-US', { timeZone: 'UTC', ...form }),
   // Local midnight that starts the day containing `time`.
@@ -3138,6 +3139,7 @@ function moonIcon(k, waxing, size = 24) {
           : `<path class="lit"${flip} d="M0-10A10 10 0 0 1 0 10A${rx} 10 0 0 ${k > 0.5 ? 1 : 0} 0-10Z"/>`;
   return `<svg class="moon" viewBox="-11 -11 22 22" style="width:${size}px;height:${size}px" aria-hidden="true"><circle r="10" class="dark"/>${lit}</svg>`;
 }
+const placeName = () => (place[0] === 'Custom' || place[0] === 'My location' ? 'your place' : place[0]);
 function moonAge(phase) {
   const days = (phase / 360) * 29.53;
   return days < 1 ? 'under a day old' : Math.round(days) + (Math.round(days) === 1 ? ' day' : ' days') + ' old';
@@ -3190,15 +3192,17 @@ function moonTip(m) {
     return 'Bright enough to wash out the faintest stars. Bright patterns such as Orion or the Big Dipper still show well.';
   return 'Full Moon rises around sunset and stays up all night. Its glare hides faint stars, so stick to the bright patterns.';
 }
-// The time on one day's night, noon to noon, when the Moon stands highest in a dark sky.
-// When it isn't up after dark, the time it is highest in daylight. `alt` is its best height.
+// The time on one day's night, noon to noon, when the Moon stands highest above the hills in a
+// dark sky. When it isn't up after dark, the time it is highest in daylight. `alt` is how far it
+// then clears the hills, so at or below zero the chart can't show it.
 function moonNight(day) {
   let best = day + 21 * hourMs,
     dark = -90,
     any = -90,
     fallback = best;
   for (let t = day + 12 * hourMs; t <= day + 36 * hourMs; t += 20 * 60000) {
-    const alt = moonAt(t, place).alt;
+    const m = moonAt(t, place),
+      alt = m.alt - max(0, skyline(m.az));
     if (sunAltitude(t) < -8 && alt > dark) [best, dark] = [t, alt];
     if (alt > any) [fallback, any] = [t, alt];
   }
@@ -3237,7 +3241,7 @@ function moonTonight() {
     ', ' +
     clockAt(now) +
     ' · ' +
-    place[0] +
+    placeName() +
     '</span></div></div>' +
     moonFacts([
       ['Now', m.alt > 0 ? Math.round(m.alt) + '° high in the ' + directions[Math.round(m.az / 45) % 8] : 'Below the horizon'],
@@ -3248,7 +3252,7 @@ function moonTonight() {
     '<p>' +
     moonTip(m) +
     '</p>' +
-    (m.alt > 0 ? btn('faceMoon', icon('focus') + 'Face the Moon', 'primary full') : '')
+    (m.alt > max(0, skyline(m.az)) ? btn('faceMoon', icon('focus') + 'Face the Moon', 'primary full') : '')
   );
 }
 function moonCalendar() {
@@ -3293,7 +3297,7 @@ function moonCalendar() {
   }
   const note =
     '<p class="note">Pick a day to see its Moon. Shapes are for 9 pm, times are local to ' +
-    (place[0] === 'Custom' || place[0] === 'My location' ? 'your place' : place[0]) +
+    placeName() +
     '.</p>';
   const day = moonState.day,
     light = moonLight(day + 21 * hourMs),
@@ -3391,6 +3395,18 @@ function moonPanel(tab = moonState.tab) {
   });
   showMoonTab(tab);
 }
+// Scroll the picked day's details into view, but never so far that the day itself goes under the
+// panel's header: on a short screen, the day stays in sight and the details show as far as they fit.
+function revealDay() {
+  const pane = $('panel'),
+    box = pane.getBoundingClientRect(),
+    cell = pane.querySelector('.month [aria-pressed="true"]').getBoundingClientRect(),
+    detail = pane.querySelector('.moonDay').getBoundingClientRect(),
+    head = pane.firstElementChild.getBoundingClientRect().bottom,
+    need = detail.bottom + 12 - min(box.bottom, innerHeight),
+    room = cell.top - head - 8;
+  pane.scrollBy({ top: max(0, min(need, room)), behavior: reduce ? 'auto' : 'smooth' });
+}
 function showMoonTab(tab) {
   moonState.tab = tab;
   for (const [key] of moonTabs) {
@@ -3424,12 +3440,10 @@ function showMoonTab(tab) {
       if (!cell) return;
       moonState.day = +cell.dataset.day;
       showMoonTab('calendar');
-      view.querySelector('[data-day="' + moonState.day + '"]').focus();
-      view.querySelector('.moonDay').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+      view.querySelector('[data-day="' + moonState.day + '"]').focus({ preventScroll: true });
+      revealDay();
     };
     $('moonNight').onclick = () => showMoonNight(moonState.day);
-    if (moonState.scroll) view.querySelector('.moonDay').scrollIntoView({ block: 'nearest' });
-    moonState.scroll = false;
   }
   if (tab === 'phases')
     for (const row of view.querySelectorAll('.phaseRow'))
@@ -3438,9 +3452,9 @@ function showMoonTab(tab) {
           at = new Date(day + shift());
         moonState.month = [at.getUTCFullYear(), at.getUTCMonth()];
         moonState.day = day;
-        moonState.scroll = true;
         showMoonTab('calendar');
-        $('tab-calendar').focus();
+        $('tab-calendar').focus({ preventScroll: true });
+        revealDay();
       };
 }
 
@@ -3544,7 +3558,7 @@ function mapControls() {
       'Measure angular distance',
     ) +
     btn('layers', icon('layers') + '<span class="wide">Layers</span>', '', 'Map layers') +
-    btn('moonTool', moonIcon(moon.lit, moon.waxing, 21) + 'Moon calendar', '', 'Moon phases and calendar');
+    btn('moonTool', moonIcon(moon.lit, moon.waxing, 21) + 'Moon calendar', '', 'Moon calendar and phases');
   moonToolIcon();
   $('moonTool').onclick = () => moonPanel();
   $('live').onclick = realTime;

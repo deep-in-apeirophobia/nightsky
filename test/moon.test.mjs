@@ -105,3 +105,43 @@ test('the Moon is drawn in the same J2000 frame as the stars', () => {
   const drift = separation(moonAt(time, site), moonAt(time, site, true));
   assert.ok(drift > 0.3 && drift < 0.42, drift);
 });
+
+// The Moon panel's helpers, on a flat horizon.
+const panel = runInNewContext(
+  part('const D = Math.PI', 'const cities =') +
+    'let place, base = 0, offset = 0, northPole, southPole; const skyline = () => 0;' +
+    part('const stamp =', '// Stereographic view') +
+    part('const dot3', 'let shownAz') +
+    part('function sunAltitude', 'function minutesToDark') +
+    part('// The Moon panel', 'function moonTonight') +
+    `({ riseSetText, nextRiseSetText, moonNight, clockAt, dayStart, at(site) { place = site; } })`,
+  {},
+);
+
+test('far north, a day says whether the Moon is up or down all of it', () => {
+  const tromso = ['Custom', 69.65, 18.96, 1];
+  panel.at(tromso);
+  const day = (date) => panel.dayStart(Date.parse(date + 'T12:00:00Z'));
+  // Arrays from another realm compare by value through JSON.
+  assert.equal(JSON.stringify(panel.riseSetText(day('2026-12-23'))), '[["Moonrise and set","Up all day"]]');
+  assert.equal(JSON.stringify(panel.riseSetText(day('2026-06-28'))), '[["Moonrise and set","Down all day"]]');
+  // And on that day there is nothing to show.
+  assert.ok(panel.moonNight(day('2026-06-28')).alt <= 0);
+  assert.ok(panel.moonNight(day('2026-12-23')).alt > 0);
+});
+
+test('tonight lists the next moonset before the next moonrise when it comes first', () => {
+  // Chicago, 2026 December 19, 20:00 local: the Moon is up and sets after midnight.
+  panel.at(['Chicago', 41.88, -87.63, -6]);
+  const rows = panel.nextRiseSetText(Date.parse('2026-12-20T02:00:00Z'));
+  assert.equal(rows[0][0], 'Next moonset');
+  assert.match(rows[0][1], /^Tomorrow, 0[23]:\d\d$/);
+  assert.equal(rows[1][0], 'Next moonrise');
+  assert.match(rows[1][1], /^Tomorrow, 1[23]:\d\d$/);
+});
+
+test('times round to the nearest minute', () => {
+  panel.at(['Test', 0, 0, 0]);
+  assert.equal(panel.clockAt(Date.parse('2026-01-01T12:40:31Z')), '12:41');
+  assert.equal(panel.clockAt(Date.parse('2026-01-01T12:40:29Z')), '12:40');
+});
