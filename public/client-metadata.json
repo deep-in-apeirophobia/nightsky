@@ -6,7 +6,7 @@
   "redirect_uris": [
     "https://nightsky.atrin.dev/"
   ],
-  "scope": "atproto repo:dev.atrin.nightsky.observation repo:dev.atrin.nightsky.badge repo:app.bsky.feed.post?action=create blob:image/* transition:generic",
+  "scope": "atproto repo:dev.atrin.nightsky.observation repo:dev.atrin.nightsky.badge repo:community.lexicon.calendar.event repo:community.lexicon.calendar.rsvp repo:app.bsky.feed.post?action=create blob:image/* transition:generic",
   "grant_types": [
     "authorization_code",
     "refresh_token"

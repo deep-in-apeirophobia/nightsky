@@ -5444,6 +5444,39 @@ const nightsky = (window.nightsky = {
       () => panel('Account', '<p>Couldn’t load this part of Nightsky. Check your connection and try again.</p>'),
     );
   },
+  // For the events feature (social/events.js): the sky at a place and time,
+  // worked out without disturbing the chart, and a way to show it.
+  sky: {
+    cities,
+    saved: () => recall('place', null),
+    // site is [name, latitude, longitude, UTC hours]; time is epoch milliseconds.
+    at(site, time) {
+      const keep = [place, base, offset];
+      [place, base, offset] = [site, time, 0];
+      try {
+        coords();
+        return {
+          stops: planTour().map((stop) => stop.name),
+          stars: stars.filter((s) => s.m < 3.6 && s.alt > 0).map((s) => [s.az, s.alt, s.m]),
+          lines: patterns.flatMap(([, ...parts]) =>
+            parts.map((ids) => ids.map(star)).filter((list) => list.every((s) => s.alt > 0)).map((list) => list.map((s) => [s.az, s.alt])),
+          ),
+        };
+      } finally {
+        [place, base, offset] = keep;
+        coords();
+      }
+    },
+    open(site, time) {
+      if (tour) endTour();
+      if (mode) exploreSky();
+      stopMotion();
+      dissolve();
+      configure(site, new Date(time + site[3] * 3600000).toISOString().slice(0, 16), site[1] < 0 ? 180 : 0, 31);
+      lines = labels = true;
+      mapControls();
+    },
+  },
 });
 $('sizer').style.height = '800px';
 palette();
@@ -5462,6 +5495,8 @@ function openShortcut() {
   if (location.hash === '#guide') guide();
   if (location.hash === '#tour') startTour();
   if (location.hash === '#account') nightsky.account();
+  // A shared stargazing event. social/events.js reads the address itself.
+  if (location.hash.startsWith('#event=')) nightsky.load().catch(() => {});
   if (location.hash === '#sky') {
     closePanel();
     exploreSky();

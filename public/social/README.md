@@ -18,6 +18,9 @@ A stargazing log kept on the device, and an optional atproto account that syncs 
 | `streak.js` | Streak rules and maths. No browser APIs, runs in Node. | no |
 | `badges.js` | Badge definitions and what earns them. No browser APIs. | no |
 | `achievements.js` | Earned badges, their records, the Achievements section and the toast. | no |
+| `events.js` | Stargazing events: the Account section and the `#event=` link. Loads the two files below on first use. | no |
+| `events-core.js` | Event and RSVP records, links, the `.ics` file, darkness and Moon for an event, public reads. Runs in Node. | no |
+| `events-ui.js` | The event screens. | only when writing |
 | `../vendor/atproto.js` | `BrowserOAuthClient`, `Agent`, `RichText`, bundled (1 MB). See `../vendor/README.md`. | |
 | `../lexicons/` | `dev.atrin.nightsky.observation`, `dev.atrin.nightsky.badge`. | |
 | `../client-metadata.json` | The production OAuth client. Must equal `CLIENT_METADATA` in `config.js`. | |
@@ -29,6 +32,7 @@ nightsky.log({ type, ...fields })  // record an event; safe to call any time
 nightsky.load()                    // Promise of the index.js module
 nightsky.account()                 // open the Account panel
 nightsky.ui                        // { $, panel, btn, icon, closePanel } from the app
+nightsky.sky                       // { cities, saved(), at(site, time), open(site, time) }, used by events
 ```
 
 ## Adding a feature
@@ -166,6 +170,8 @@ The session is granted exactly this (`SCOPE` in `config.js`):
 atproto
 repo:dev.atrin.nightsky.observation      create, update, delete
 repo:dev.atrin.nightsky.badge            create, update, delete
+repo:community.lexicon.calendar.event    host a stargazing event
+repo:community.lexicon.calendar.rsvp     reply to one
 repo:app.bsky.feed.post?action=create    post, but not edit or delete posts
 blob:image/*                             upload images
 ```
@@ -175,6 +181,18 @@ There is no `rpc:` scope, so authenticated calls to the Bluesky app view (`getPr
 Sync turns each event into a `dev.atrin.nightsky.observation` record with `rkey` = `id`, `kind` = `type` and `createdAt` = `at`; the other fields are copied, except `place` unless location sharing is on. `syncNow()` pushes, then pulls records this device lacks. It runs after sign-in, on start-up, when the network returns, and five seconds after a new event. It resolves to `null` when logged out or when sync is off. Everything in an atproto repository is public: say so wherever you ask someone to sync or post.
 
 Preferences live in `prefs` (`nightsky.social.*` in localStorage): `account`, `sync`, `shareLocation`, `lastSync`. Use your own keys for your feature: `prefs.get('streak.shown', false)`, `prefs.set(...)`.
+
+## Stargazing events
+
+Events are `community.lexicon.calendar.event` records and replies are `community.lexicon.calendar.rsvp` records, the shared calendar lexicons from [lexicon-community](https://github.com/lexicon-community/lexicon) that Smoke Signal and other apps use. Nightsky adds no fields and no record of its own, so an event made here is an ordinary event to them, and theirs open here. The schemas are copied into `test/fixtures/lexicons/` and the tests check every record built here against them.
+
+- A shared link is `https://nightsky.atrin.dev/#event=<at:// address, URL-encoded>`. It opens logged out: the DID's document (plc.directory, or `/.well-known/did.json` for did:web) names the PDS, and `com.atproto.repo.getRecord` there returns the record.
+- The lexicon has no field for "what to look for", and a place that is only a name fits neither location type (an address needs a country, a geo needs coordinates). Both are written into `description` as `Look for: …` and `Where: …` lines and split out again on reading.
+- Coordinates are optional, chosen by the host in the form, never read from the device, and rounded to 0.1° before publishing.
+- Darkness, the Moon and the tour for an event are not stored. They are worked out from its time and place wherever it is shown: `darkness()` and `moonFor()` in `events-core.js`, and `nightsky.sky.at()` in `index.html` for the tour stops and the preview disc.
+- The reply count comes from the public backlink index at constellation.microcosm.blue. If it does not answer, the line is left out.
+- The last eight events opened are kept whole in `prefs` (`events.recent`), so an invited guest can find theirs again and it opens offline.
+- Hosting logs `{ type: 'eventHost', event }` and replying logs `{ type: 'eventRsvp', event, status }`, where `event` is the at:// address.
 
 ## A section in the Account panel
 
