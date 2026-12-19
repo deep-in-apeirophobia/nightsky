@@ -77,7 +77,7 @@ export function moonAt(time = Date.now()) {
     angle = turn(moon.lon - sunLongitude(time)),
     // The Sun is far enough away that the phase angle is 180° minus the elongation.
     illumination = (1 - cos(moon.lat) * cos(angle)) / 2,
-    index = Math.floor(turn(angle + 22.5) / 45);
+    index = Math.floor(turn(angle + 22.5) / 45); // phaseIndex(), below
   return {
     angle,
     illumination,
@@ -116,4 +116,62 @@ export function nextPhase(time = Date.now(), angle = 180) {
     else high = middle;
   }
   return new Date(Math.round(high / 1000) * 1000);
+}
+
+// ---- Where the Moon is in someone's sky ----
+
+/** The index (0–7) into PHASE_NAMES for a phase angle in degrees. */
+export const phaseIndex = (angle) => Math.floor(turn(angle + 22.5) / 45);
+
+/** Right ascension (hours) and declination (degrees) of the Sun. */
+export function sunEquatorial(time) {
+  const lon = sunLongitude(time),
+    tilt = 23.439 - 0.0000004 * days(time);
+  return { ra: turn(Math.atan2(cos(tilt) * sin(lon), cos(lon)) / D) / 15, dec: Math.asin(sin(tilt) * sin(lon)) / D };
+}
+
+/** The Moon's equatorial horizontal parallax in degrees: how far it shifts between the Earth's centre and its rim. */
+export function moonParallax(time) {
+  const T = days(time) / 36525;
+  return (
+    0.9508 +
+    0.0518 * cos(135.0 + 477198.87 * T) +
+    0.0095 * cos(259.3 - 413335.36 * T) +
+    0.0078 * cos(235.7 + 890534.22 * T) +
+    0.0028 * cos(269.9 + 954397.74 * T)
+  );
+}
+
+// East, north, up for a point on the celestial sphere, seen from lat/lon.
+function horizonVector(time, { ra, dec }, lat, lon) {
+  const hour = 280.46061837 + 360.98564736629 * days(time) + lon - ra * 15;
+  return [
+    -cos(dec) * sin(hour),
+    cos(lat) * sin(dec) - sin(lat) * cos(dec) * cos(hour),
+    sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(hour),
+  ];
+}
+const altAz = ([e, n, u]) => ({ alt: Math.asin(Math.max(-1, Math.min(1, u))) / D, az: turn(Math.atan2(e, n) / D) });
+
+/**
+ * The Moon as seen from a place (degrees, east positive), without refraction.
+ *
+ * alt, az   where it is: degrees above the horizon and clockwise from north.
+ *           The Moon is close enough that standing on the Earth's surface
+ *           instead of at its centre lowers it by up to a degree; that is
+ *           allowed for.
+ * sun       { alt, az } of the Sun, which is the way the lit edge faces.
+ * angle, illumination, index, name, waxing, age   as moonAt().
+ */
+export function moonView(time, lat, lon) {
+  const v = horizonVector(time, moonEquatorial(time), lat, lon),
+    reach = sin(moonParallax(time)),
+    // Step from the Earth's centre to the observer, one Earth radius up.
+    seen = [v[0], v[1], v[2] - reach],
+    length = Math.hypot(...seen);
+  return {
+    ...moonAt(time),
+    ...altAz(seen.map((x) => x / length)),
+    sun: altAz(horizonVector(time, sunEquatorial(time), lat, lon)),
+  };
 }
