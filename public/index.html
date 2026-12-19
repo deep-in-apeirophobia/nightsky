@@ -1081,6 +1081,9 @@ const stars = data.map(([id, ra, dec, m, b, name]) => ({
   })),
   byId = new Map(stars.map((s) => [s.id, s])),
   star = (id) => byId.get(id);
+// The Moon moves, so `coords` works out where it is and how much of it is lit.
+const moon = { id: 'moon', name: 'Moon', m: -12.7, b: 0.5, lit: 1, r: 0 };
+byId.set('moon', moon);
 const patterns = [
   ['Big Dipper', [67301, 65378, 62956, 59774, 58001, 53910, 54061, 59774]],
   ['Little Dipper', [11767, 85822, 82080, 77055, 79822, 75097, 72607, 77055]],
@@ -1160,15 +1163,135 @@ function coords() {
     sa = sin(a),
     ca = cos(a);
   for (let s of stars) {
-    let h = (L - s.ra) * D,
-      k = s.u * cos(h);
-    // Local east, north, up. Projection uses this directly.
-    s.e = [-s.u * sin(h), ca * s.v - sa * k, limit(sa * s.v + ca * k, -1, 1)];
+    s.e = toHorizon(s.ra, s.u, s.v, L, sa, ca);
     s.alt = asin(s.e[2]) / D;
     s.az = wrap(atan2(s.e[0], s.e[1]) / D);
   }
+  placeMoon(L, sa, ca);
   northPole = { az: 0, alt: place[1] };
   southPole = { az: 180, alt: -place[1] };
+}
+// Local east, north, up from right ascension and the cosine and sine of declination.
+// Projection uses this directly.
+function toHorizon(ra, u, v, L, sa, ca) {
+  const h = (L - ra) * D,
+    k = u * cos(h);
+  return [-u * sin(h), ca * v - sa * k, limit(sa * v + ca * k, -1, 1)];
+}
+// The largest terms of Meeus's lunar theory (Astronomical Algorithms, ch. 47), good to about
+// 0.1°. Each row is D, M, M', F, then longitude in 1e-6° and distance in metres.
+const moonLon = [
+    [0, 0, 1, 0, 6288774, -20905355],
+    [2, 0, -1, 0, 1274027, -3699111],
+    [2, 0, 0, 0, 658314, -2955968],
+    [0, 0, 2, 0, 213618, -569925],
+    [0, 1, 0, 0, -185116, 48888],
+    [0, 0, 0, 2, -114332, -3149],
+    [2, 0, -2, 0, 58793, 246158],
+    [2, -1, -1, 0, 57066, -152138],
+    [2, 0, 1, 0, 53322, -170733],
+    [2, -1, 0, 0, 45758, -204586],
+    [0, 1, -1, 0, -40923, -129620],
+    [1, 0, 0, 0, -34720, 108743],
+    [0, 1, 1, 0, -30383, 104755],
+    [2, 0, 0, -2, 15327, 10321],
+    [0, 0, 1, 2, -12528, 0],
+    [0, 0, 1, -2, 10980, 79661],
+    [4, 0, -1, 0, 10675, -34782],
+    [0, 0, 3, 0, 10034, -23210],
+    [4, 0, -2, 0, 8548, -21636],
+    [2, 1, -1, 0, -7888, 24208],
+    [2, 1, 0, 0, -6766, 30824],
+    [1, 0, -1, 0, -5163, -8379],
+    [1, 1, 0, 0, 4987, -16675],
+    [2, -1, 1, 0, 4036, -12831],
+    [2, 0, 2, 0, 3994, -10445],
+  ],
+  moonLat = [
+    [0, 0, 0, 1, 5128122],
+    [0, 0, 1, 1, 280602],
+    [0, 0, 1, -1, 277693],
+    [2, 0, 0, -1, 173237],
+    [2, 0, -1, 1, 55413],
+    [2, 0, -1, -1, 46271],
+    [2, 0, 0, 1, 32573],
+    [0, 0, 2, 1, 17198],
+    [2, 0, 1, -1, 9266],
+    [0, 0, 2, -1, 8822],
+    [2, -1, 0, -1, 8216],
+    [2, 0, -2, -1, 4324],
+    [2, 0, 1, 1, 4200],
+  ];
+// Geocentric ecliptic longitude and latitude in degrees, distance in km.
+function moonOrbit(time) {
+  const T = (time / 86400000 - 10957.5) / 36525,
+    args = [
+      297.8501921 + 445267.1114034 * T,
+      357.5291092 + 35999.0502909 * T,
+      134.9633964 + 477198.8675055 * T,
+      93.272095 + 483202.0175233 * T,
+    ].map((x) => wrap(x) * D),
+    angle = (row) => row[0] * args[0] + row[1] * args[1] + row[2] * args[2] + row[3] * args[3];
+  let lon = 218.3164477 + 481267.88123421 * T,
+    lat = 0,
+    km = 385000.56;
+  for (const row of moonLon) {
+    lon += (row[4] * sin(angle(row))) / 1e6;
+    km += (row[5] * cos(angle(row))) / 1000;
+  }
+  for (const row of moonLat) lat += (row[4] * sin(angle(row))) / 1e6;
+  return { lon: wrap(lon), lat, km };
+}
+// The Sun's ecliptic longitude and its place on the sky, to about 0.01°.
+function sunPlace(time) {
+  const n = time / 86400000 - 10957.5,
+    g = (357.528 + 0.9856003 * n) * D,
+    l = (280.46 + 0.9856474 * n + 1.915 * sin(g) + 0.02 * sin(2 * g)) * D,
+    tilt = 23.439 * D;
+  return {
+    lon: wrap(l / D),
+    ra: wrap(atan2(cos(tilt) * sin(l), cos(l)) / D),
+    dec: asin(sin(tilt) * sin(l)) / D,
+  };
+}
+// Seen from the ground, not Earth's centre: the Moon is close enough to shift by up to a degree.
+function placeMoon(L, sa, ca) {
+  const time = stamp(),
+    { lon, lat, km } = moonOrbit(time),
+    sun = sunPlace(time),
+    l = lon * D,
+    b = lat * D,
+    tilt = 23.439 * D,
+    far = km / 6378.14,
+    a = place[1] * D,
+    v = [
+      far * cos(b) * cos(l) - cos(a) * cos(L * D),
+      far * (cos(b) * sin(l) * cos(tilt) - sin(b) * sin(tilt)) - cos(a) * sin(L * D),
+      far * (cos(b) * sin(l) * sin(tilt) + sin(b) * cos(tilt)) - sin(a),
+    ],
+    near = hypot(...v),
+    // Elongation from the Sun, then the phase angle at the Moon.
+    apart = acos(limit(cos(b) * cos(l - sun.lon * D), -1, 1)),
+    phase = atan2(1.496e8 * sin(apart), km - 1.496e8 * cos(apart));
+  Object.assign(moon, {
+    ra: wrap(atan2(v[1], v[0]) / D),
+    dec: asin(v[2] / near) / D,
+    size: asin(1737.4 / (near * 6378.14)) / D,
+    lit: (1 + cos(phase)) / 2,
+    waxing: wrap(lon - sun.lon) < 180,
+  });
+  moon.u = cos(moon.dec * D);
+  moon.v = sin(moon.dec * D);
+  moon.e = toHorizon(moon.ra, moon.u, moon.v, L, sa, ca);
+  moon.alt = asin(moon.e[2]) / D;
+  moon.az = wrap(atan2(moon.e[0], moon.e[1]) / D);
+  moon.sun = toHorizon(sun.ra, cos(sun.dec * D), sin(sun.dec * D), L, sa, ca);
+}
+function moonPhase(k = moon.lit, waxing = moon.waxing) {
+  if (k < 0.03) return 'New Moon';
+  if (k > 0.97) return 'Full Moon';
+  if (abs(k - 0.5) < 0.04) return waxing ? 'First quarter' : 'Last quarter';
+  return (waxing ? 'Waxing ' : 'Waning ') + (k < 0.5 ? 'crescent' : 'gibbous');
 }
 // Stereographic view through the current camera, `pose`.
 function project(a, b) {
@@ -1801,8 +1924,8 @@ const around = [
   [0, 20],
 ];
 function beside(s, big = false) {
-  const gap = big ? 21 : 18,
-    half = textSprite(s.name, white, big).half + 13;
+  const gap = (big ? 21 : 18) + (s === moon ? max(0, moon.r - 5) : 0),
+    half = textSprite(s.name, white, big).half + 13 + (s === moon ? moon.r : 0);
   return [
     [0, gap],
     [0, -gap],
@@ -1902,6 +2025,8 @@ function render(dt = 0) {
   }
   ctx.globalAlpha = 1;
   if (!mode) {
+    const at = drawMoon();
+    if (at && visible(moon, at)) view.push({ s: moon, x: at[0], y: at[1] });
     paintEarth();
     if (tour) moving = drawTour(dt) || moving;
     const wanted = [],
@@ -1910,14 +2035,16 @@ function render(dt = 0) {
         [0, deckY - 22, W, H],
       ];
     if (!$('readout').hidden) taken.push([0, 96, W, 150]);
-    for (const { s, x, y } of view)
-      if (s.group || s.m < 1.6 || s.id === 11767) taken.push([x - 6, y - 6, x + 6, y + 6]);
+    for (const { s, x, y } of view) {
+      const r = s === moon ? moon.r + 2 : 6;
+      if (s.group || s.m < 1.6 || s.id === 11767) taken.push([x - r, y - r, x + r, y + r]);
+    }
     const name = (s, col, bold = false) =>
       wanted.push({ key: s.id, text: s.name, col, bold, at: () => pt(s), slots: beside(s, bold) });
     for (const s of selected) {
       const at = pt(s);
       if (!visible(s, at)) continue;
-      ring(...at, 10);
+      ring(...at, s === moon ? moon.r + 5 : 10);
       name(s, mix(amber, white, 0.43), true);
     }
     if (tour) for (const s of tourStars()) if (visible(s, pt(s))) name(s, mix(amber, white, 0.43), true);
@@ -1928,7 +2055,7 @@ function render(dt = 0) {
       for (const { s, x, y } of view) {
         const d = hypot(x - W / 2, y - cy),
           value = d + s.m * 2 - (s === aimed ? 9 : 0);
-        if (d <= (s === aimed ? 26 : 16) && value < score && !s.name.startsWith('HYG')) {
+        if (d <= (s === aimed ? 26 : 16) + (s === moon ? moon.r : 0) && value < score && !s.name.startsWith('HYG')) {
           best = s;
           score = value;
         }
@@ -1937,6 +2064,7 @@ function render(dt = 0) {
       if (aimed) name(aimed, amber, true);
     }
     if (labels) {
+      if (view.some(({ s }) => s === moon)) name(moon, mix(amber, white, 0.7), true);
       const north = star(11767),
         at = pt(north);
       if (visible(north, at)) {
@@ -1973,7 +2101,8 @@ function render(dt = 0) {
           (s.m < 1.38 || (!tour && zoom > (tags.has(s.id) ? 1.6 : 1.8) && s.m < 2.8)) &&
           !s.name.startsWith('HYG') &&
           !s.name.endsWith(' B') &&
-          s.id !== 71681
+          s.id !== 71681 &&
+          s !== moon
         )
           name(s, white);
     }
@@ -1993,6 +2122,57 @@ function render(dt = 0) {
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
+}
+// The disc is drawn at least 18 px across so the phase reads at any zoom. Its bright limb
+// faces the Sun along the sky, and the dark part dims the stars behind it.
+function drawMoon() {
+  moon.r = 0;
+  const s = moon,
+    e = s.e;
+  if (s.alt < -2 || 1 + dot3(pose.forward, e) < 0.3) return;
+  const [x, y] = projectVector(e),
+    away = (v) => v.map((c, i) => c - dot3(v, e) * e[i]);
+  let side = away(s.sun);
+  if (hypot(...side) < 1e-6) side = away([0, 0, 1]);
+  if (hypot(...side) < 1e-6) side = [0, 1, 0];
+  side = unit(side);
+  const a = s.size * D,
+    edge = projectVector(e.map((c, i) => c * cos(a) + side[i] * sin(a))),
+    r = max(9, hypot(edge[0] - x, edge[1] - y)),
+    turn = atan2(edge[1] - y, edge[0] - x);
+  if (x < -r * 6 || x > W + r * 6 || y < -r * 6 || y > H + r * 6) return;
+  moon.r = r;
+  const light = mix(white, amber, 0.16),
+    k = s.lit;
+  glow(ctx, x, y, r * 7, light, 0.05 + 0.25 * k);
+  glow(ctx, x, y, r * 2, light, 0.1 + 0.3 * k);
+  // Earthshine keeps the unlit part faintly visible on a dark sky, and lets twilight through.
+  ctx.globalAlpha = 0.55;
+  dot(ctx, x, y, r, mix(mix(black, blue, 0.3), white, 0.06));
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = light;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.arc(x, y, r - 0.4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  if (k > 0.005) {
+    const rx = r * (2 * k - 1);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+    if (rx > 0) ctx.ellipse(0, 0, rx, r, 0, Math.PI / 2, (3 * Math.PI) / 2);
+    else ctx.ellipse(0, 0, max(0.01, -rx), r, 0, Math.PI / 2, -Math.PI / 2, true);
+    const shade = ctx.createRadialGradient(r * 0.35, -r * 0.2, 0, 0, 0, r);
+    shade.addColorStop(0, light);
+    shade.addColorStop(1, mix(light, black, 0.18));
+    ctx.fillStyle = shade;
+    ctx.fill();
+    ctx.restore();
+  }
+  return [x, y];
 }
 // Background specks drift a little as the view turns, which gives the scene depth.
 function paintDust() {
@@ -2054,7 +2234,21 @@ function readStar() {
           ' fists at arm’s length</small>',
       );
     }
-  } else
+  } else if (s === moon)
+    say(
+      '<b>Moon</b> · ' +
+        moonPhase() +
+        '<small>' +
+        Math.round(s.lit * 100) +
+        '% lit · ' +
+        s.alt.toFixed(1) +
+        '° high · ' +
+        s.az.toFixed(1) +
+        '° ' +
+        directions[Math.round(s.az / 45) % 8] +
+        '</small>',
+    );
+  else
     say(
       '<b>' +
         s.name +
@@ -2075,7 +2269,7 @@ function tap(x, y) {
   if (mode === 1) return gameTap(x, y);
   let close = view
     .map(({ s, x: a, y: b }) => [s, hypot(x - a, y - b)])
-    .filter(([s, d]) => d < 15)
+    .filter(([s, d]) => d < (s === moon ? max(15, moon.r + 6) : 15))
     .sort(([a, d], [b, e]) => d + a.m * 1.3 - e - b.m * 1.3);
   if (!close.length) {
     selected = [];
@@ -2242,7 +2436,7 @@ function configure(city, date, heading, tilt, z = 1) {
   closePanel();
 }
 function targetName(id) {
-  if (id > 0) return star(id).name;
+  if (id === 'moon' || id > 0) return star(id).name;
   return {
     '-1': 'North horizon below Polaris',
     '-2': 'South celestial pole',
@@ -2670,11 +2864,11 @@ function realTime() {
 function locateStar() {
   panel(
     'Find a star',
-    '<label>Star or pattern<input id="searchStars" type="search" autocomplete="off" placeholder="Polaris, Sirius, Orion…" /></label><p>Choose a star to face it. Heights are relative to the horizon at the selected time.</p><div id="matches"></div>',
+    '<label>Star or pattern<input id="searchStars" type="search" autocomplete="off" placeholder="Polaris, Sirius, Orion, Moon…" /></label><p>Choose a star to face it. Heights are relative to the horizon at the selected time.</p><div id="matches"></div>',
   );
   function results() {
     const term = $('searchStars').value.trim().toLowerCase();
-    const options = stars
+    const options = [moon, ...stars]
       .filter((s) =>
         !term
           ? s.alt >= 0 && s.name && !s.name.startsWith('HYG')
@@ -4718,12 +4912,9 @@ function minutesLeft(stop) {
 }
 function sunAltitude(time, site = place) {
   const n = time / 86400000 - 10957.5,
-    g = (357.528 + 0.9856003 * n) * D,
-    l = (280.46 + 0.9856474 * n + 1.915 * sin(g) + 0.02 * sin(2 * g)) * D,
-    tilt = 23.439 * D,
-    ra = atan2(cos(tilt) * sin(l), cos(l)),
-    dec = asin(sin(tilt) * sin(l)),
-    h = (280.46061837 + 360.98564736629 * n + site[2]) * D - ra;
+    sun = sunPlace(time),
+    dec = sun.dec * D,
+    h = (280.46061837 + 360.98564736629 * n + site[2] - sun.ra) * D;
   return asin(sin(site[1] * D) * sin(dec) + cos(site[1] * D) * cos(dec) * cos(h)) / D;
 }
 // Minutes until it is dark enough. 0 means now, -1 means it stays light for the next day.
