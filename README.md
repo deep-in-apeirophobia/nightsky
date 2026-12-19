@@ -34,7 +34,7 @@ ap deploy
 
 ## Privacy
 
-The public site sends a short list of usage events to PostHog, such as which challenge was finished. It never sends your location, journal or searches, sets no cookies, and respects Do Not Track and Global Privacy Control. You can turn it off under Guide → Privacy.
+The public site sends a short list of usage events to PostHog, such as which challenge was finished. It never sends your location, journal or searches, sets no cookies, and respects Do Not Track and Global Privacy Control. You can turn it off under Menu → Settings → Privacy & analytics.
 
 The app keeps a log of what you found and when on your device. It goes nowhere unless you sign in under Menu → Account and leave sync on, which copies it to your own AT Protocol repository, where it is public. Your location is left out of that copy unless you switch it on, and is then rounded to about 11 km.
 
