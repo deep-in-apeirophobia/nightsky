@@ -13,7 +13,7 @@ export { moonAt, moonStamp, nextPhase } from './moon.js';
 
 // Feature modules, relative to this folder. Each is imported once the core is
 // running and, if it exports init(), that is called with this module.
-const FEATURES = [];
+const FEATURES = ['./achievements.js'];
 
 let storeReady, hook, pushTimer;
 const registered = [];
