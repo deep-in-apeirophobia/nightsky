@@ -529,19 +529,35 @@ progress {
   gap: 12px;
 }
 #dock,
-#options,
 #tools,
 #zoom,
 #bar {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* Five places to go: three on the first row, two on the second. */
+#dock {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 #dock button {
+  grid-column: span 2;
   flex-direction: column;
-  min-height: 78px;
-  font-size: 16px;
+  gap: 6px;
+  min-height: 76px;
+  padding: 10px 4px;
+  font-size: 15px;
   border: 0;
+}
+#dock button:nth-child(n + 4) {
+  grid-column: span 3;
+}
+#dock small {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  margin-top: -4px;
 }
 #dock button[aria-current='true'] {
   background: color-mix(in srgb, var(--gold) 13%, transparent);
@@ -551,31 +567,26 @@ progress {
   color: var(--soft);
   font-size: 14px;
 }
-#options,
 #tools {
   border-top: 1px solid var(--edge);
   padding-top: 12px;
 }
-#options button,
 #tools button,
 #zoom button {
   font-size: 14px;
   padding: 10px 5px;
 }
-#install:after {
-  content: 'Offline';
+#tools #place {
+  grid-column: 1 / -1;
+  padding: 10px 14px;
+  font-size: 16px;
 }
-#expand:after {
-  content: 'Full screen';
+#more {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
 }
-#sound:after {
-  content: 'Sound';
-}
-#points:before {
-  content: 'Stars';
-}
-#place {
-  grid-column: span 2;
+#more .ui-row {
+  margin: 0;
 }
 #bar {
   grid-template-columns: auto 1fr auto;
@@ -587,9 +598,6 @@ progress {
 }
 #moment {
   text-align: center;
-}
-#zoom {
-  grid-template-columns: repeat(3, 1fr);
 }
 #panel #moment span {
   color: var(--gold);
@@ -981,6 +989,338 @@ progress {
     display: none;
   }
 }
+/* Checkbox rows are a full 44px target, not just the 20px box. */
+label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+#panel > .row:first-child h2 {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-height: 500px) {
+  #dock {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #dock button,
+  #dock button:nth-child(n + 4) {
+    grid-column: auto;
+    min-height: 60px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active {
+    transform: none;
+  }
+}
+
+/* ---- UI kit --------------------------------------------------------------
+   Small parts shared by the menu, the settings hub and feature panels. Each
+   class has a render helper on `ui` in the script. See them all at #ui-kit. */
+.ui-heading {
+  margin: 22px 4px 8px;
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.ui-list {
+  margin: 8px 0;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--wash);
+  overflow: hidden;
+}
+.ui-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  margin: 8px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--wash);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  outline-offset: -3px;
+}
+.ui-list > .ui-row {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.ui-list > .ui-row + .ui-row {
+  border-top: 1px solid var(--edge);
+}
+.ui-row:active {
+  transform: none;
+  background: #ffffff14;
+}
+.ui-row > svg:first-child {
+  width: 22px;
+  height: 22px;
+  color: var(--gold);
+}
+.ui-text {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui-text small {
+  display: block;
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 13.5px;
+  font-weight: 450;
+  line-height: 1.35;
+}
+.ui-value {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.ui-row > .ui-chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--soft);
+}
+.ui-row:has(input:disabled) {
+  cursor: default;
+}
+.ui-row:focus-within:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+}
+.ui-toggle input {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: 28px;
+  background: #ffffff26;
+  cursor: inherit;
+  outline: none;
+}
+.ui-toggle input::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.ui-toggle input:checked {
+  border-color: transparent;
+  background: var(--gold);
+}
+.ui-toggle input:checked::before {
+  translate: 18px 0;
+  background: var(--ink);
+}
+.ui-toggle input:disabled {
+  opacity: 0.45;
+}
+.ui-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.ui-badge {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 112px;
+  padding: 12px 6px;
+  border-radius: 18px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ui-badge i {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+  color: var(--gold);
+}
+.ui-badge small {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 450;
+}
+.ui-badge.locked {
+  color: var(--soft);
+}
+.ui-badge.locked i {
+  border-style: dashed;
+  border-color: var(--edge);
+  background: none;
+  color: var(--soft);
+}
+.ui-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.ui-stat {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--wash);
+}
+.ui-stat span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ui-stat span svg {
+  width: 15px;
+  height: 15px;
+}
+.ui-stat b {
+  display: block;
+  margin: 8px 0 2px;
+  color: var(--paper);
+  font:
+    italic 500 36px/1 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ui-stat small {
+  color: var(--soft);
+  font-size: 13px;
+}
+.ui-empty {
+  margin: 8px 0;
+  padding: 28px 16px 20px;
+  border: 1px dashed var(--edge);
+  border-radius: 18px;
+  text-align: center;
+}
+.ui-empty > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+}
+.ui-empty b {
+  display: block;
+  margin: 8px 0 4px;
+  font-size: 17px;
+}
+#panel .ui-empty p {
+  max-width: 36ch;
+  margin: 0 auto 12px;
+}
+#toasts {
+  position: absolute;
+  top: max(env(safe-area-inset-top), 3%, 16px);
+  left: var(--side);
+  right: calc(var(--side) + 56px);
+  display: flex;
+  pointer-events: none;
+}
+.ui-toast {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 400px;
+  min-height: 46px;
+  border: 1px solid var(--edge);
+  border-radius: 23px;
+  background: var(--surface);
+  box-shadow: 0 8px 30px #0007;
+  pointer-events: auto;
+}
+.ui-toast-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px 6px 14px;
+  border: 0;
+  border-radius: 23px 0 0 23px;
+  background: none;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
+}
+.ui-toast-body > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+}
+.ui-toast .ui-text small {
+  font-size: 13px;
+}
+.ui-toast-close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--soft);
+}
+.ui-toast-close svg {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-toggle input::before {
+    transition:
+      translate 0.2s,
+      background-color 0.2s;
+  }
+  .ui-toast {
+    animation: toast 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
 </style></head>
 <body><noscript><style>main{display:none}body{padding:24px;color:#fffaf1;overflow:auto}a{color:#ffce77}</style><h1>Nightsky</h1><p>Nightsky is a live star map and beginner’s guide to the night sky. It needs JavaScript to run. The <a href="./guide/">guide to finding stars</a> works without it.</p></noscript><div id="sizer"></div><main>
 <button id="skyList">Choose sky targets from a list</button>
@@ -994,13 +1334,14 @@ progress {
 <div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="hint"></button><button id="tonight" hidden>Tonight’s tour</button></div></div>
 <div id="readout" role="status" hidden></div>
 <div id="stash" hidden><div id="tray">
-<nav id="dock"></nav>
+<nav id="dock" aria-label="Main"></nav>
 <button id="realign" hidden>Align to north</button>
 <button id="pointMenu" hidden>Point at sky</button>
 <div id="status"></div><div id="tools"></div><div id="zoom"></div><div id="bar"></div>
-<div id="options"><button id="points" title="Open sky journal"></button><button id="sound" aria-pressed="false" aria-label="Toggle sounds"></button><button id="expand" aria-label="Toggle full screen"></button></div></div>
+<div id="more"></div></div>
 </div>
 <div id="shade" hidden></div><div id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" class="card" hidden></div>
+<div id="toasts"></div>
 <div hidden id="notes"><details><summary>Before you head outside</summary>
 <p><b>Pick your spot in daylight.</b> Find a safe, open view away from traffic and direct lights. A bright Moon washes out faint objects. Bring a reliable compass and map. These exercises give rough directions and should never be your only way home.</p>
 <p><b>Give your eyes 20–30 minutes.</b> Put the screen away and avoid white light. If you need the guide, dim the display and switch to red light. Shield your eyes from nearby lamps.</p>
@@ -1010,7 +1351,7 @@ progress {
 </details>
 <details><summary>How the sky map works &amp; sources</summary>
 <p>The game uses magnified practice views and an illustrated horizon. In Sky, the landscape is decorative. Use the altitude readout for the true geometric horizon.</p><p>Drag horizontally to turn and vertically to look up or down. Use + and − to zoom. The target button restores the view. Tap any plotted star to read its altitude above a flat horizon and its azimuth clockwise from true north. A smaller magnitude means a brighter star. At the zenith, direction is undefined.</p>
-<p>In Sky, open the menu and tap the location pin to change place and time. The clock uses a fixed UTC offset, including across daylight saving changes. Check the offset for your date. Lessons use example skies. The time slider covers six hours either side of the starting time.</p>
+<p>In Sky, open the menu and tap your location to change place and time. The clock uses a fixed UTC offset, including across daylight saving changes. Check the offset for your date. Lessons use example skies. The time slider covers six hours either side of the starting time.</p>
 <p>This is a teaching chart. It plots an approximate geometric sky even in daylight. It omits the Sun, Moon, planets, refraction, precession, proper motion and local obstructions. Star sizes and colors are exaggerated. The mountain horizon and light haze are illustrative. Visibility settings are simplified magnitude cutoffs. The identification scenes are simulations.</p>
 <p>Star data from David Nash, <a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md">HYG 4.1</a>. The filtered, rounded catalog through magnitude 6.2 is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Coordinates use <a href="https://aa.usno.navy.mil/faq/alt_az">US Naval Observatory horizon geometry</a>.</p>
 <p>Further reading from <a href="https://science.nasa.gov/solar-system/how-to-find-good-places-to-stargaze/">NASA on observing</a>, <a href="https://www.lpi.usra.edu/education/skytellers/polaris/">LPI on finding Polaris</a>, <a href="https://teara.govt.nz/en/diagram/7486/navigating-by-the-southern-cross">Te Ara on the Southern Cross</a> and <a href="https://skyandtelescope.org/astronomy-resources/why-do-stars-twinkle/">Sky &amp; Telescope on twinkling</a>.</p></details>
@@ -1062,6 +1403,124 @@ const btn = (id, label, style = '', title = '') =>
   '>' +
   label +
   '</button>';
+
+// ---- UI kit ----------------------------------------------------------------
+// Render helpers for the `.ui-*` classes. Each returns an HTML string, so they
+// compose with `panel()` and `btn()`. Titles, subtitles and values are plain
+// text and are escaped here, which makes them safe for names, handles and post
+// text from the network. `icon` is a key of `paths`. Give a part an `id` and
+// wire it up after it is in the page: `$(id).onclick`, or `onchange` for a
+// toggle. Open the app at #ui-kit to see every part.
+//
+//   ui.heading('Your sky')
+//   ui.list(rows, 'Your sky')            groups rows in one rounded card
+//   ui.row({id, icon, title, subtitle, value, chevron = true, href})
+//   ui.toggle({id, icon, title, subtitle, on, disabled})   $(id).checked
+//   ui.badges([{id, icon, title, note, earned}])
+//   ui.stats([{icon, label, value, note}])
+//   ui.empty({icon, title, text, action: {id, label}})
+//   ui.toast({icon, title, text, action, ms = 6000})   shows it; returns a function that closes it
+const esc = (text) =>
+  String(text ?? '').replace(/[&<>"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
+const ui = {
+  heading: (text) => '<h3 class="ui-heading">' + esc(text) + '</h3>',
+  list: (rows, label = '') =>
+    '<div class="ui-list" role="group"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' +
+    (Array.isArray(rows) ? rows.join('') : rows) +
+    '</div>',
+  text: (title, subtitle) =>
+    '<span class="ui-text">' + esc(title) + (subtitle ? '<small>' + esc(subtitle) + '</small>' : '') + '</span>',
+  row({ id, icon: name, title, subtitle, value, chevron = true, href }) {
+    const tag = href ? 'a' : 'button';
+    return (
+      '<' + tag + ' class="ui-row"' + (id ? ' id="' + esc(id) + '"' : '') + (href ? ' href="' + esc(href) + '"' : '') + '>' +
+      (name ? icon(name) : '') +
+      ui.text(title, subtitle) +
+      (value != null ? '<span class="ui-value">' + esc(value) + '</span>' : '') +
+      (chevron ? icon('chevron').replace('<svg', '<svg class="ui-chevron"') : '') +
+      '</' + tag + '>'
+    );
+  },
+  // A real checkbox with the switch role, so it has a `checked` state, fires
+  // `change` and works from the keyboard with no script.
+  toggle: ({ id, icon: name, title, subtitle, on, disabled }) =>
+    '<label class="ui-row ui-toggle">' +
+    (name ? icon(name) : '') +
+    ui.text(title, subtitle) +
+    '<input type="checkbox" role="switch"' +
+    (id ? ' id="' + esc(id) + '"' : '') +
+    (on ? ' checked' : '') +
+    (disabled ? ' disabled' : '') +
+    '></label>',
+  badges: (items) =>
+    '<div class="ui-badges">' +
+    items
+      .map(
+        ({ id, icon: name = 'star', title, note, earned = true }) =>
+          '<button class="ui-badge' + (earned ? '' : ' locked') + '"' + (id ? ' id="' + esc(id) + '"' : '') + '><i>' +
+          icon(earned ? name : 'lock') +
+          '</i>' + esc(title) +
+          '<small>' + esc(note ?? (earned ? '' : 'Not yet earned')) + '</small>' +
+          (earned ? '' : '<span class="sr"> Locked</span>') +
+          '</button>',
+      )
+      .join('') +
+    '</div>',
+  stats: (items) =>
+    '<div class="ui-stats">' +
+    items
+      .map(
+        ({ icon: name, label, value, note }) =>
+          '<div class="ui-stat"><span>' + (name ? icon(name) : '') + esc(label) + '</span><b>' + esc(value) + '</b>' +
+          (note ? '<small>' + esc(note) + '</small>' : '') +
+          '</div>',
+      )
+      .join('') +
+    '</div>',
+  empty: ({ icon: name = 'star', title, text, action }) =>
+    '<div class="ui-empty">' + icon(name) + '<b>' + esc(title) + '</b>' +
+    (text ? '<p>' + esc(text) + '</p>' : '') +
+    (action ? btn(esc(action.id), esc(action.label), action.style ?? 'primary') : '') +
+    '</div>',
+  // One quiet line at the top of the screen. It makes no sound, never takes
+  // focus, and leaves on its own, on its close button, or when the next one
+  // arrives. `action` runs when the message itself is tapped.
+  toast({ icon: name = 'star', title, text, action, ms = 6000 }) {
+    const box = $('toasts');
+    const body =
+      icon(name) + ui.text(title, text);
+    box.innerHTML =
+      '<div class="ui-toast" role="status">' +
+      (action
+        ? '<button class="ui-toast-body">' + body + '</button>'
+        : '<div class="ui-toast-body">' + body + '</div>') +
+      '<button class="ui-toast-close" aria-label="Dismiss">' + icon('close') + '</button></div>';
+    const toast = box.firstChild;
+    const close = () => toast.remove();
+    toast.lastChild.onclick = close;
+    if (action)
+      toast.firstChild.onclick = () => {
+        close();
+        action();
+      };
+    // Stay while it is being read with a pointer or the keyboard.
+    let timer = ms && setTimeout(close, ms);
+    toast.onpointerenter = toast.onfocusin = () => clearTimeout(timer);
+    toast.onpointerleave = toast.onfocusout = () => ms && (timer = setTimeout(close, ms));
+    return close;
+  },
+};
+Object.assign(paths, {
+  chevron: 'm9 5 7 7-7 7',
+  gear: 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+  lock: 'M6 11h12v10H6ZM8 11V8a4 4 0 0 1 8 0v3',
+  shield: 'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM9 12l2 2 4-4',
+  person: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21q0-7 8-7t8 7',
+  medal: 'M18 9A6 6 0 1 1 6 9a6 6 0 1 1 12 0M8.5 14 7 22l5-3 5 3-1.5-8',
+  calendar: 'M4 5h16v16H4ZM4 10h16M8 3v4M16 3v4',
+  flame: 'M12 22a7 7 0 0 1-7-7q0-4 4-7 0 3 2 4 0-6 3-10 1 5 3 7t2 6a7 7 0 0 1-7 7Z',
+  route: 'M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',
+});
 const D = Math.PI / 180,
   { sin, cos, asin, atan2, acos, hypot, min, max, abs } = Math,
   wrap = (x) => ((x % 360) + 360) % 360,
@@ -2012,11 +2471,15 @@ function resize() {
   H = c.clientHeight;
   if (!W || !H) return;
   scale = min(2, window.devicePixelRatio || 1);
-  c.width = W * scale;
-  c.height = H * scale;
+  // The first ResizeObserver call repeats the size already set. Clearing the
+  // caches then would paint the whole landscape a second time at startup.
+  if (c.width !== Math.trunc(W * scale) || c.height !== Math.trunc(H * scale)) {
+    c.width = W * scale;
+    c.height = H * scale;
+    cached = '';
+    texts.clear();
+  }
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  cached = '';
-  texts.clear();
   deck = deckY = deckTop();
   skyY = tour ? (96 + deck) / 2 : H / 2;
   render();
@@ -2309,17 +2772,21 @@ let panelTrigger;
 function parkMenu() {
   if ($('panel').contains($('tray'))) $('stash').append($('tray'));
 }
-function panel(title, body, keepClock = false) {
+// `back`, when given, adds a back button before the title and runs on tap.
+function panel(title, body, keepClock = false, back = null) {
   parkMenu();
   if (!tracking && !keepClock) stop();
   if ($('panel').hidden) {
     panelTrigger = document.activeElement;
-    for (const child of main.children) if (child !== $('panel') && child !== $('shade')) child.inert = true;
+    for (const child of main.children)
+      if (child !== $('panel') && child !== $('shade') && child !== $('toasts')) child.inert = true;
   }
   document.querySelector('.leaving')?.remove();
   $('shade').hidden = false;
   $('panel').innerHTML =
-    '<div class="row spread"><h2 id="panelTitle">' +
+    '<div class="row spread">' +
+    (back ? btn('panelBack', icon('back'), 'square', 'Back') : '') +
+    '<h2 id="panelTitle">' +
     title +
     '</h2>' +
     btn('close', icon('close'), 'square', 'Close panel') +
@@ -2328,7 +2795,8 @@ function panel(title, body, keepClock = false) {
   $('panel').hidden = false;
   $('panel').scrollTop = 0;
   $('close').onclick = dismissPanel;
-  $('close').focus({ preventScroll: true });
+  if (back) $('panelBack').onclick = back;
+  ($('panelBack') || $('close')).focus({ preventScroll: true });
 }
 // Closed by hand, which also drops a tour that was waiting for a place or sensor.
 function dismissPanel() {
@@ -2544,13 +3012,13 @@ let installEvent,
 function updateInstall(message) {
   offlineMessage = message;
   if ($('offlineState')) $('offlineState').textContent = message;
-  $('install').title = 'Install & offline · ' + message;
-  $('install').classList.toggle('saved', message === 'Ready offline');
+  const row = $('hub-install')?.querySelector('small');
+  if (row) row.textContent = message;
 }
-function installPanel() {
+const installPanel = () => openSettings('install');
+function installPage(page) {
   const running = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  panel(
-    'Install & offline',
+  page.innerHTML =
     '<div class="notice" role="status" id="offlineState"></div>' +
       (!hosted
         ? '<p>Open the hosted Nightsky link directly in Safari or Chrome to install it. The embedded preview and downloaded HTML work as a demo.</p>'
@@ -2561,8 +3029,7 @@ function installPanel() {
               '<p><b>iPhone or iPad</b><br>In Safari, choose Share, then Add to Home Screen. Enable Open as Web App if shown, then tap Add.</p>' +
               '<p><b>Android or desktop</b><br>In Chrome, use the browser menu and choose Install app or Add to Home screen, then Install.</p>') +
           '<p>Launch from the new icon while online and check for <b>Ready offline</b> here. Try reopening in airplane mode before going out. External reading links require internet. Clearing site data removes offline files and progress.</p>' +
-          btn('checkCache', 'Check offline files')),
-  );
+          btn('checkCache', 'Check offline files'));
   updateInstall(offlineMessage);
   if ($('addApp'))
     $('addApp').onclick = async () => {
@@ -2713,15 +3180,24 @@ function locateStar() {
   $('searchStars').focus();
 }
 
-function settings() {
-  panel(
-    'Set your sky',
-    `<form id="site"><button type="button" class="entry" id="locate">Use my location</button><p id="locateNote" role="status">Optional. Your coordinates stay on this device. You can also pick a city or enter coordinates.</p><label>Location<select id="city">${cities.map((p, i) => '<option value="' + i + '" ' + (p[0] === place[0] ? 'selected' : '') + '>' + p[0] + '</option>').join('')}<option value="-1" ${!cities.some((p) => p[0] === place[0]) ? 'selected' : ''}>Custom coordinates</option></select></label>
+const settings = () => openSettings('place');
+// Challenges run on example skies, so these pages change the Sky chart only.
+function needsSky(page, id, text) {
+  page.innerHTML = ui.empty({ icon: 'compass', title: 'This applies to the Sky chart', text, action: { id: 'toSky', label: 'Switch to Sky' } });
+  $('toSky').onclick = () => {
+    exploreSky();
+    openSettings(id);
+  };
+}
+function placePage(page) {
+  if (mode)
+    return needsSky(page, 'place', 'Challenges use example skies. Switch to Sky to set your own place and time.');
+  if (!tracking) stop();
+  page.innerHTML = `<form id="site"><button type="button" class="entry" id="locate">Use my location</button><p id="locateNote" role="status">Optional. Your coordinates stay on this device. You can also pick a city or enter coordinates.</p><label>Location<select id="city">${cities.map((p, i) => '<option value="' + i + '" ' + (p[0] === place[0] ? 'selected' : '') + '>' + p[0] + '</option>').join('')}<option value="-1" ${!cities.some((p) => p[0] === place[0]) ? 'selected' : ''}>Custom coordinates</option></select></label>
  <div class="row"><label>Latitude (+ north)<input type="number" step="any" min="-89.99" max="89.99" required id="lat" value="${place[1]}"></label><label>Longitude (+ east)<input type="number" step="any" min="-180" max="180" required id="lon" value="${place[2]}"></label></div>
  <div class="row"><label style="flex:2.2">Local date and time<input type="datetime-local" id="when" required value="${local().toISOString().slice(0, 16)}" min="1900-01-01T00:00" max="2100-12-31T23:59"></label><label>UTC hours<input type="number" step=".25" min="-12" max="14" id="zone" required value="${place[3]}"></label></div>
  <p class="small" style="margin-top:7px">Check the UTC offset for daylight saving time. The chart always shows stars, even in daylight.</p>
- <div class="row spread"><button type="button" id="now">Use current time</button><button class="primary">Apply sky</button></div></form>`,
-  );
+ <div class="row spread"><button type="button" id="now">Use current time</button><button class="primary">Apply sky</button></div></form>`;
   $('locate').onclick = useDevice;
   $('city').onchange = () => {
     let p = cities[+$('city').value];
@@ -2745,14 +3221,53 @@ function settings() {
     if (tourPending || tour) beginTour();
   };
 }
-function layers() {
-  panel(
-    'Map layers',
-    `<label><input id="names" type="checkbox" ${labels ? 'checked' : ''}>Names</label><label><input id="lines" type="checkbox" ${lines ? 'checked' : ''}>Constellation lines</label><label><input id="grid" type="checkbox" ${grid ? 'checked' : ''}>Altitude and azimuth grid</label><label>Sky brightness<select id="mag"><option value="6.2">Dark countryside · mag 6.2</option><option value="4.6">Suburbs · mag 4.6</option><option value="3.2">Bright city · mag 3.2</option></select></label><p style="margin-top:9px">Only complete patterns get outlines. A brighter sky can hide even a familiar shape.</p>`,
-  );
-  $('mag').value = mag;
-  $('panel').onchange = (e) => {
-    if ($('names')) {
+const layers = () => openSettings('display');
+function setRed(on) {
+  red = !!on;
+  main.classList.toggle('red', red);
+  palette();
+  draw();
+}
+async function setFullscreen(on) {
+  try {
+    if (!on) await document.exitFullscreen();
+    else await main.requestFullscreen();
+    return true;
+  } catch {
+    return false;
+  }
+}
+function displayPage(page) {
+  const canExpand = document.fullscreenEnabled && main.requestFullscreen;
+  page.innerHTML =
+    (mode
+      ? ''
+      : ui.heading('Sky chart') +
+        ui.list(
+          [
+            ui.toggle({ id: 'names', title: 'Names', on: labels }),
+            ui.toggle({ id: 'lines', title: 'Constellation lines', subtitle: 'Only complete patterns get outlines', on: lines }),
+            ui.toggle({ id: 'grid', title: 'Altitude and azimuth grid', on: grid }),
+          ],
+          'Sky chart',
+        ) +
+        '<label>Sky brightness<select id="mag"><option value="6.2">Dark countryside · mag 6.2</option><option value="4.6">Suburbs · mag 4.6</option><option value="3.2">Bright city · mag 3.2</option></select></label><p style="margin-top:9px">A brighter sky can hide even a familiar shape.</p>') +
+    ui.heading('Screen') +
+    ui.list(
+      [
+        ui.toggle({ id: 'redLight', icon: 'moon', title: 'Red light', subtitle: 'Keeps your eyes adapted to the dark', on: red }),
+        canExpand
+          ? ui.toggle({ id: 'fullScreen', icon: 'expand', title: 'Full screen', on: !!document.fullscreenElement })
+          : '',
+      ],
+      'Screen',
+    ) +
+    '<p role="status" id="displayNote">' +
+    (mode ? 'Names, lines, the grid and sky brightness apply to the Sky chart. Open Sky from the menu to change them.' : '') +
+    '</p>';
+  if (!mode) {
+    $('mag').value = mag;
+    page.onchange = () => {
       labels = $('names').checked;
       lines = $('lines').checked;
       grid = $('grid').checked;
@@ -2760,8 +3275,15 @@ function layers() {
       selected = [];
       say('');
       draw();
-    }
-  };
+    };
+  }
+  $('redLight').onchange = (e) => setRed(e.target.checked);
+  if (canExpand)
+    $('fullScreen').onchange = async (e) => {
+      if (await setFullscreen(e.target.checked)) return;
+      e.target.checked = !!document.fullscreenElement;
+      $('displayNote').textContent = 'This viewer limits full-screen access. Open Nightsky in a browser tab to use it.';
+    };
 }
 function updateClock(sliding = false) {
   const t = local();
@@ -2794,8 +3316,7 @@ function stop() {
 }
 function mapControls() {
   $('tools').innerHTML =
-    btn('place', icon('pin') + place[0] + icon('down')) +
-    btn('live', 'Now', '', 'Use current time') +
+    ui.row({ id: 'place', icon: 'pin', title: place[0], subtitle: 'Location & time' }) +
     btn('find', icon('search') + '<span class="wide">Find</span>', '', 'Find a star') +
     btn(
       'measure',
@@ -2803,11 +3324,10 @@ function mapControls() {
       'push' + (measure ? ' active' : ''),
       'Measure angular distance',
     ) +
-    btn('layers', icon('layers') + '<span class="wide">Layers</span>', '', 'Map layers');
+    btn('live', icon('clock') + '<span class="wide">Now</span>', '', 'Use current time');
   $('live').onclick = realTime;
   $('find').onclick = locateStar;
   $('place').onclick = settings;
-  $('layers').onclick = layers;
   $('measure').setAttribute('aria-pressed', measure);
   $('measure').onclick = () => {
     closePanel();
@@ -3542,7 +4062,7 @@ function win(txt) {
   try {
     localStorage.nightsky = JSON.stringify([...won]);
   } catch {}
-  $('points').innerHTML = icon('star') + won.size + ' / ' + names.length;
+  $('points').textContent = won.size + ' / ' + names.length;
   mission();
   draw();
   setTimeout(() => tone(4), 130);
@@ -3567,10 +4087,7 @@ function mission() {
     active = hint && !victory;
   $('hint').hidden = victory || finished || (flash && hint);
   $('skyList').hidden = flash || victory;
-  $('points').setAttribute(
-    'aria-label',
-    'Open sky journal, ' + won.size + ' of ' + names.length + ' discoveries',
-  );
+  $('journal').setAttribute('aria-label', 'Journal, ' + won.size + ' of ' + names.length + ' discoveries');
   $('hint').innerHTML = icon('hint') + 'Hint';
   let title = victory
     ? flash
@@ -4076,20 +4593,16 @@ function guide() {
         .join('') +
       btn('toNotes', 'Write an observing note', 'entry') +
       btn('offlineHelp', 'Install & offline', 'entry') +
-      '<p>The star-finding tips are also <a href="./guide/">a web page you can share</a>.</p><h3>Privacy</h3><label><input id="statistics" type="checkbox" aria-describedby="statisticsNote">Share usage statistics</label><p id="statisticsNote"></p>' +
+      '<p>The star-finding tips are also <a href="./guide/">a web page you can share</a>.</p>' +
       $('notes').innerHTML,
   );
-  usage.controls();
   updateProgress();
   if (canList) $('listAction').onclick = skyList;
   $('toTour').onclick = startTour;
   $('toNotes').onclick = journal;
   $('offlineHelp').onclick = installPanel;
   $('night').onclick = () => {
-    red = !red;
-    main.classList.toggle('red', red);
-    palette();
-    draw();
+    setRed(!red);
     $('night').innerHTML = icon('moon') + (red ? 'Restore color' : 'Red light');
   };
   checklist.forEach((_, i) => ($('task' + i).onchange = (e) => remember('task' + i, e.target.checked)));
@@ -5161,8 +5674,9 @@ function figure(kind, lat = 90) {
 nav.innerHTML =
   btn('game', icon('stars') + 'Play') +
   btn('explore', icon('compass') + 'Sky') +
+  btn('tourMenu', icon('route') + 'Tour') +
   btn('field', icon('book') + 'Guide') +
-  btn('journal', icon('quiz') + 'Journal');
+  btn('journal', icon('quiz') + 'Journal<small id="points"></small>');
 $('game').onclick = () => {
   if (!mode) loadQuest(level);
   else if (finished) loadQuest(0);
@@ -5178,29 +5692,11 @@ $('game').onclick = () => {
 };
 $('explore').onclick = exploreSky;
 $('journal').onclick = journal;
-$('points').innerHTML = icon('star') + won.size + ' / ' + names.length;
-$('points').onclick = journal;
-$('sound').innerHTML = icon('mute');
-$('sound').onclick = () => {
-  sound = !sound;
-  $('sound').setAttribute('aria-pressed', sound);
-  $('sound').innerHTML = icon(sound ? 'sound' : 'mute');
-  tone(2);
-};
+$('tourMenu').onclick = startTour;
+$('points').textContent = won.size + ' / ' + names.length;
+$('more').innerHTML = ui.row({ id: 'openSettings', icon: 'gear', title: 'Settings', subtitle: 'Location, display, sound, offline, privacy' });
+$('openSettings').onclick = () => openSettings();
 $('skyList').onclick = skyList;
-$('expand').hidden = !document.fullscreenEnabled || !main.requestFullscreen;
-$('expand').innerHTML = icon('expand');
-$('expand').onclick = async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await main.requestFullscreen();
-  } catch {
-    panel(
-      'Full screen',
-      '<p>Open the standalone HTML file in a browser to use full screen. This viewer limits full-screen access.</p>',
-    );
-  }
-};
 $('hint').onclick = () => {
   if (!hint) usage.track('hint used', level + 1);
   hint = true;
@@ -5217,12 +5713,7 @@ $('zoom').innerHTML =
 $('plus').onclick = () => zoomBy(1.3);
 $('minus').onclick = () => zoomBy(1 / 1.3);
 $('home').onclick = restore;
-$('options').insertAdjacentHTML(
-  'afterbegin',
-  btn('install', icon('download'), '', 'Install and offline status'),
-);
 $('field').onclick = guide;
-$('install').onclick = installPanel;
 c.addEventListener('keydown', (e) => {
   if (mode !== 1 || victory) return;
   let ids = challenges[level][4];
@@ -5236,10 +5727,242 @@ c.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Enter' && focusIndex >= 0) gameTap(...scenePoint(ids[focusIndex]));
 });
-$('menu').onclick = () => {
+
+// ---- Settings hub ----------------------------------------------------------
+// Everything secondary lives here, one tap past the menu. A feature adds its
+// own entry without touching the hub:
+//
+//   addSettingsSection({
+//     id: 'events',                 // unique. Also the link #settings/events
+//     title: 'Events',
+//     icon: 'calendar',             // a key of `paths`; add yours with Object.assign(paths, {...})
+//     group: 'Account',             // heading it sits under. One of settingsGroups, or a new one
+//     subtitle: () => 'Geminids peak tonight',   // optional, text or a function returning text
+//     social: true,                 // optional. Hidden until socialOn()
+//     visible: () => true,          // optional. Decides alone when given, whatever `social` says
+//     render(page, hub) { ... },    // fill `page` when the entry is opened
+//   });
+//
+// `render` gets an empty element and `hub`: hub.back() returns to the list,
+// hub.refresh() draws this page again, hub.open(id) goes to another section and
+// hub.close() closes the panel. Give `toggle: {get, set}` in place of `render`
+// for a setting that is a single switch in the list. Adding a section whose id
+// is already there replaces it, which is how a feature takes over a placeholder
+// ('account', 'achievements', 'events'). openSettings(id) opens a section from
+// anywhere. Social features stay out of sight until the user turns them on
+// under Account & sharing: read socialOn(), change it with setSocial(true).
+const settingsSections = [];
+const settingsGroups = ['Your sky', 'App', 'Account'];
+function addSettingsSection(section) {
+  const at = settingsSections.findIndex((s) => s.id === section.id);
+  if (at < 0) settingsSections.push(section);
+  else settingsSections[at] = section;
+  if ($('hubList')) openSettings();
+}
+const socialOn = () => recall('social', false) === true;
+const setSocial = (on) => remember('social', !!on);
+const sectionShown = (s) => (s.visible ? !!s.visible() : !s.social || socialOn());
+const sectionNote = (s) => (typeof s.subtitle === 'function' ? s.subtitle() : s.subtitle);
+function openMenu() {
   panel('Nightsky', '', true);
   $('panel').append($('tray'));
-};
+}
+function openSettings(id) {
+  // The last one added with an id wins, so a plain push also replaces.
+  const shown = [...new Map(settingsSections.map((s) => [s.id, s])).values()].filter(sectionShown);
+  const section = shown.find((s) => s.id === id && s.render);
+  if (section) {
+    panel(esc(section.title), '<div id="settingsPage"></div>', true, () => openSettings());
+    section.render($('settingsPage'), {
+      back: () => openSettings(),
+      refresh: () => openSettings(section.id),
+      open: openSettings,
+      close: closePanel,
+    });
+    return;
+  }
+  const groups = [...new Set([...settingsGroups, ...shown.map((s) => s.group || 'App')])];
+  panel(
+    'Settings',
+    '<div id="hubList">' +
+      groups
+        .map((group) => [group, shown.filter((s) => (s.group || 'App') === group)])
+        .filter(([, list]) => list.length)
+        .map(
+          ([group, list]) =>
+            ui.heading(group) +
+            ui.list(
+              list.map((s) =>
+                s.toggle
+                  ? ui.toggle({ id: 'hub-' + s.id, icon: s.icon, title: s.title, subtitle: sectionNote(s), on: s.toggle.get() })
+                  : ui.row({ id: 'hub-' + s.id, icon: s.icon, title: s.title, subtitle: sectionNote(s) }),
+              ),
+              group,
+            ),
+        )
+        .join('') +
+      '</div>',
+    true,
+    openMenu,
+  );
+  for (const s of shown) {
+    if (s.toggle) $('hub-' + s.id).onchange = (e) => s.toggle.set(e.target.checked);
+    else $('hub-' + s.id).onclick = () => openSettings(s.id);
+  }
+}
+const badgesEarned = () => recall('achievements', []);
+settingsSections.push(
+  {
+    id: 'place',
+    group: 'Your sky',
+    title: 'Location & time',
+    icon: 'pin',
+    subtitle: () => (recall('place', null) ? recall('place')[0] + ' · saved on this device' : 'Not set · showing a sample sky'),
+    render: placePage,
+  },
+  {
+    id: 'display',
+    group: 'Your sky',
+    title: 'Display',
+    icon: 'layers',
+    subtitle: 'Names, lines, grid, red light',
+    render: displayPage,
+  },
+  {
+    id: 'sound',
+    group: 'App',
+    title: 'Sound',
+    icon: 'sound',
+    subtitle: 'Soft tones when you find a star',
+    toggle: {
+      get: () => sound,
+      set(on) {
+        sound = on;
+        tone(2);
+      },
+    },
+  },
+  {
+    id: 'install',
+    group: 'App',
+    title: 'Install & offline',
+    icon: 'download',
+    subtitle: () => offlineMessage,
+    render: installPage,
+  },
+  {
+    id: 'privacy',
+    group: 'App',
+    title: 'Privacy & analytics',
+    icon: 'shield',
+    subtitle: 'What stays on this device',
+    render(page) {
+      page.innerHTML =
+        '<p>Your location, journal, notes and progress stay on this device. Nightsky sets no cookies.</p>' +
+        ui.list(ui.toggle({ id: 'statistics', title: 'Share usage statistics' }), 'Analytics') +
+        '<p id="statisticsNote" role="status"></p>';
+      $('statistics').setAttribute('aria-describedby', 'statisticsNote');
+      usage.controls();
+    },
+  },
+  // Placeholders. The features that own these replace them by id.
+  {
+    id: 'account',
+    group: 'Account',
+    title: 'Account & sharing',
+    icon: 'person',
+    subtitle: () => (socialOn() ? 'On' : 'Optional · off'),
+    render(page, hub) {
+      page.innerHTML =
+        ui.empty({
+          icon: 'person',
+          title: 'Nightsky works without an account',
+          text: 'Sharing is optional. Turn it on to keep achievements and see stargazing events. Signing in comes later.',
+        }) +
+        ui.list(
+          ui.toggle({ id: 'socialOn', title: 'Sharing features', subtitle: 'Adds Achievements and Events to Settings', on: socialOn() }),
+          'Sharing',
+        );
+      $('socialOn').onchange = (e) => {
+        setSocial(e.target.checked);
+        $('announce').textContent = e.target.checked ? 'Achievements and Events added to Settings.' : 'Sharing features hidden.';
+      };
+    },
+  },
+  {
+    id: 'achievements',
+    group: 'Account',
+    title: 'Achievements',
+    icon: 'medal',
+    social: true,
+    // Shown without opting in once there is something to show.
+    visible: () => socialOn() || badgesEarned().length > 0,
+    render(page) {
+      page.innerHTML = ui.empty({ icon: 'medal', title: 'No badges yet', text: 'Finish a challenge or a tour stop to earn your first.' });
+    },
+  },
+  {
+    id: 'events',
+    group: 'Account',
+    title: 'Events',
+    icon: 'calendar',
+    social: true,
+    render(page) {
+      page.innerHTML = ui.empty({ icon: 'calendar', title: 'No events yet', text: 'Meteor showers and stargazing nights near you will be listed here.' });
+    },
+  },
+);
+// Every part of the UI kit in one panel, for building features against. Not linked from the app.
+function uiKit() {
+  panel(
+    'UI kit',
+    ui.heading('Stat tiles · ui.stats') +
+      ui.stats([
+        { icon: 'flame', label: 'Streak', value: 7, note: 'nights in a row' },
+        { icon: 'star', label: 'Found', value: '12', note: 'of 13 challenges' },
+        { icon: 'moon', label: 'Moon', value: '82%', note: 'waxing gibbous' },
+      ]) +
+      ui.heading('List rows · ui.list, ui.row') +
+      ui.list(
+        [
+          ui.row({ id: 'kitRow', icon: 'person', title: 'Account', subtitle: '@stargazer.bsky.social' }),
+          ui.row({ icon: 'calendar', title: 'Geminids peak', subtitle: 'Sunday night, best after 22:00', value: 'Dec 13' }),
+          ui.row({ icon: 'book', title: 'A link row', subtitle: 'Opens the shareable guide', href: './guide/' }),
+          ui.row({ title: 'No icon, no chevron', value: 'Off', chevron: false }),
+        ],
+        'Examples',
+      ) +
+      ui.heading('Toggle rows · ui.toggle') +
+      ui.list(
+        [
+          ui.toggle({ id: 'kitToggle', icon: 'sound', title: 'Sound', subtitle: 'Soft tones when you find a star', on: true }),
+          ui.toggle({ icon: 'route', title: 'Share tour photos', subtitle: 'Asks before every post' }),
+          ui.toggle({ icon: 'shield', title: 'Unavailable', subtitle: 'Off because of your browser settings', disabled: true }),
+        ],
+        'Examples',
+      ) +
+      ui.heading('Badge grid · ui.badges') +
+      ui.badges([
+        { id: 'kitBadge', icon: 'stars', title: 'Big Dipper', note: 'Dec 14' },
+        { icon: 'compass', title: 'True north', note: 'Dec 14' },
+        { icon: 'flame', title: 'Seven nights', note: 'Dec 19' },
+        { icon: 'moon', title: 'Full Moon', earned: false },
+        { icon: 'route', title: 'First tour', earned: false },
+        { icon: 'medal', title: 'Sky mastered', note: '12 of 13', earned: false },
+      ]) +
+      ui.heading('Toast · ui.toast') +
+      '<div class="row">' + btn('kitToast', 'Show a toast') + btn('kitToastTap', 'With an action') + '</div>' +
+      ui.heading('Empty state · ui.empty') +
+      ui.empty({ icon: 'medal', title: 'No badges yet', text: 'Finish a challenge or a tour stop to earn your first.', action: { id: 'kitEmpty', label: 'Start a challenge' } }) +
+      ui.heading('Standalone row') +
+      ui.row({ id: 'kitSettings', icon: 'gear', title: 'Settings', subtitle: 'Opens the hub' }),
+    true,
+  );
+  $('kitToast').onclick = () => ui.toast({ icon: 'medal', title: 'Badge earned', text: 'Seven nights in a row' });
+  $('kitToastTap').onclick = () => ui.toast({ icon: 'medal', title: 'Badge earned · Big Dipper', text: 'Tap to see your badges', action: () => openSettings('achievements') });
+  $('kitSettings').onclick = () => openSettings();
+}
+$('menu').onclick = openMenu;
 $('tray').addEventListener(
   'click',
   (e) => {
@@ -5248,7 +5971,6 @@ $('tray').addEventListener(
       [
         'game',
         'explore',
-        'expand',
         'live',
         'play',
         'reset',
@@ -5277,6 +5999,8 @@ resize();
 requestAnimationFrame(loop);
 function openShortcut() {
   if (location.hash === '#guide') guide();
+  if (location.hash === '#ui-kit') uiKit();
+  if (location.hash.startsWith('#settings')) openSettings(location.hash.slice(10));
   if (location.hash === '#tour') startTour();
   if (location.hash === '#sky') {
     closePanel();
