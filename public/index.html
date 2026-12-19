@@ -5025,8 +5025,8 @@ function tourCard(fresh = false) {
           ? 'No beginner pattern is high enough from here right now. The sky shifts by a fist and a half every hour.'
           : 'Come back in a couple of hours and the list changes as new stars rise.'
       }</p>` +
-      (luna && luna.alt > 8
-        ? `<p class="check">The ${luna.name.toLowerCase().replace('moon', 'Moon')} is up too, ${luna.alt > 60 ? 'high overhead' : 'in the ' + compassWords[Math.round(luna.az / 45) % 8]}. Tap it on the chart to note that you saw it.</p>`
+      (luna && luna.alt > 8 && luna.illumination > 0.03
+        ? `<p class="check">The Moon is up too, a ${luna.name.toLowerCase()}, ${luna.alt > 60 ? 'high overhead' : 'in the ' + compassWords[Math.round(luna.az / 45) % 8]}.${abs(stamp() - Date.now()) < 1200000 ? ' If you can see it, tap it on the chart to note it.' : ''}</p>`
         : '') +
       '<div class="row">' +
       (none ? '' : btn('tourAgain', 'Start over')) +

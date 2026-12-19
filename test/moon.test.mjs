@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moonAt, moonEquatorial, moonParallax, moonView, phaseIndex, PHASE_NAMES } from '../public/social/moon.js';
+import { moonAt, moonEquatorial, moonParallax, moonStamp, moonView, phaseIndex, PHASE_NAMES } from '../public/social/moon.js';
 import { logSighting, phaseIcon, phaseOf, seenTonight, sightings, tally } from '../public/social/moonlog.js';
 import { createStore, memoryBackend } from '../public/social/store.js';
 import { push, pull } from '../public/social/sync.js';
@@ -93,13 +93,15 @@ const log = (store) => (input) => store.add(input);
 
 test('one sighting a night counts', async () => {
   const store = createStore(memoryBackend()),
-    evening = at('2026-12-19T21:00Z');
+    // 9 pm on this machine's clock, whatever its time zone.
+    evening = new Date(2026, 11, 19, 21).getTime();
   assert.equal(await seenTonight(store, evening), null);
   const first = await logSighting(store, log(store), evening);
   assert.ok(first.fresh);
-  assert.deepEqual(first.event.moon, { phase: 122, lit: 77, name: 'Waxing Gibbous' });
+  assert.deepEqual(first.event.moon, moonStamp(evening));
+  assert.equal(first.event.moon.name, 'Waxing Gibbous');
   assert.equal(first.event.type, 'moon');
-  assert.equal(first.event.night, nightKey(evening));
+  assert.equal(first.event.night, '2026-12-19');
 
   // Again an hour later, and after midnight: the same night.
   for (const later of [evening + 3600000, evening + 5 * 3600000]) {
@@ -124,10 +126,6 @@ test('one sighting a night counts', async () => {
   await store.put({ id: '3zzzzzzzzzzzy', v: 1, type: 'moon', at: evening + 96 * 3600000, tz: 0, night: '2026-12-23', synced: 1 });
   assert.equal(sightings(await store.all()).length, 2);
 });
-function nightKey(time) {
-  const tz = -new Date(time).getTimezoneOffset();
-  return new Date(time + tz * 60000 - 43200000).toISOString().slice(0, 10);
-}
 
 test('the most-viewed phase is the one seen on most nights, and a tie goes to the latest', () => {
   const seen = (night, at, phase) => ({ type: 'moon', night, at, moon: { phase } });
