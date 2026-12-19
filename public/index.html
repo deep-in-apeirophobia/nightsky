@@ -1017,7 +1017,7 @@ progress {
 <details><summary>How the sky map works &amp; sources</summary>
 <p>The game uses magnified practice views and an illustrated horizon. In Sky, the landscape is decorative. Use the altitude readout for the true geometric horizon.</p><p>Drag horizontally to turn and vertically to look up or down. Use + and − to zoom. The target button restores the view. Tap any plotted star to read its altitude above a flat horizon and its azimuth clockwise from true north. A smaller magnitude means a brighter star. At the zenith, direction is undefined.</p>
 <p>In Sky, open the menu and tap the location pin to change place and time. The clock uses a fixed UTC offset, including across daylight saving changes. Check the offset for your date. Lessons use example skies. The time slider covers six hours either side of the starting time.</p>
-<p>This is a teaching chart. It plots an approximate geometric sky even in daylight. It omits the Sun, Moon, planets, refraction, precession, proper motion and local obstructions. Star sizes and colors are exaggerated. The mountain horizon and light haze are illustrative. Visibility settings are simplified magnitude cutoffs. The identification scenes are simulations.</p>
+<p>This is a teaching chart. It plots an approximate geometric sky even in daylight. It omits the Sun, planets, refraction, precession, proper motion and local obstructions. Star sizes and colors are exaggerated. The Moon is placed to within about half a degree, with its phase and tilt, and drawn far larger than it looks. The mountain horizon and light haze are illustrative. Visibility settings are simplified magnitude cutoffs. The identification scenes are simulations.</p>
 <p>Star data from David Nash, <a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md">HYG 4.1</a>. The filtered, rounded catalog through magnitude 6.2 is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Coordinates use <a href="https://aa.usno.navy.mil/faq/alt_az">US Naval Observatory horizon geometry</a>.</p>
 <p>Further reading from <a href="https://science.nasa.gov/solar-system/how-to-find-good-places-to-stargaze/">NASA on observing</a>, <a href="https://www.lpi.usra.edu/education/skytellers/polaris/">LPI on finding Polaris</a>, <a href="https://teara.govt.nz/en/diagram/7486/navigating-by-the-southern-cross">Te Ara on the Southern Cross</a> and <a href="https://skyandtelescope.org/astronomy-resources/why-do-stars-twinkle/">Sky &amp; Telescope on twinkling</a>.</p></details>
 </div></main><script>
@@ -1175,6 +1175,92 @@ function coords() {
   }
   northPole = { az: 0, alt: place[1] };
   southPole = { az: 180, alt: -place[1] };
+  placeMoon();
+}
+// ---- The Moon on the live chart. Its position is worked out here, when the clock or the place
+// changes, never per frame. The maths is ./social/moon.js, fetched the first time Sky opens.
+let moonMaths = null,
+  luna = null,
+  moonSpot = null,
+  moonHeld = 0;
+function placeMoon() {
+  luna = null;
+  if (mode) return;
+  if (!moonMaths) {
+    moonMaths = import('./social/moon.js').then(
+      (maths) => {
+        moonMaths = maths;
+        placeMoon();
+        draw();
+      },
+      () => (moonMaths = null),
+    );
+  }
+  if (!moonMaths.moonView) return;
+  luna = moonMaths.moonView(stamp(), place[1], place[2]);
+  luna.e = horizonVector(luna.az, luna.alt);
+  // The lit edge faces the Sun: the part of the Sun's direction that lies across the line of sight.
+  const sun = horizonVector(luna.sun.az, luna.sun.alt),
+    along = dot3(sun, luna.e);
+  luna.lit = unit(sun.map((v, i) => v - along * luna.e[i]));
+}
+function paintMoon() {
+  moonSpot = null;
+  if (!luna || luna.alt < -2) return;
+  const [x, y] = projectVector(luna.e),
+    r = max(limit(6.5 + 3.5 * zoom, 9, 16), 0.0045 * F);
+  if (x < -3 * r || x > W + 3 * r || y < -3 * r || y > H + 3 * r) return;
+  const edge = projectVector(unit(luna.e.map((v, i) => v + 0.01 * luna.lit[i]))),
+    turn = atan2(edge[1] - y, edge[0] - x),
+    k = luna.illumination,
+    bulge = r * abs(cos(luna.angle * D)),
+    lit = mix(white, amber, 0.1);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Number.isFinite(turn) ? turn : 0);
+  glow(ctx, 0, 0, r * (2.4 + 2 * k), lit, 0.05 + 0.2 * k);
+  // The unlit part still hides the stars behind it, with a trace of earthshine.
+  dot(ctx, 0, 0, r, mix(mix(black, blue, 0.12), white, 0.1));
+  ctx.fillStyle = lit;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+  ctx.ellipse(0, 0, bulge, r, 0, Math.PI / 2, k < 0.5 ? -Math.PI / 2 : Math.PI * 1.5, k < 0.5);
+  ctx.fill();
+  ctx.strokeStyle = faded(lit, 0.3);
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  if (luna.alt > 0 && luna.alt > skyline(luna.az) && x >= 0 && x < W && y >= 0 && y < H) moonSpot = [x, y, r];
+}
+function moonCard() {
+  if (!luna) return null;
+  selected = [];
+  say(
+    '<b>Moon</b> · ' +
+      luna.name +
+      '<small>' +
+      luna.alt.toFixed(1) +
+      '° high · ' +
+      luna.az.toFixed(1) +
+      '° ' +
+      directions[Math.round(luna.az / 45) % 8] +
+      ' · ' +
+      Math.round(luna.illumination * 100) +
+      '% lit</small><span id="moonSeen"></span>',
+  );
+  return $('moonSeen');
+}
+// Tells the moon feature (./social/moonlog.js) that the Moon was tapped or aimed at. `live` says
+// the chart shows the present moment, so the Moon on it is the one overhead.
+function moonNotice(source) {
+  const detail = { source, live: abs(stamp() - Date.now()) < 1200000, card: moonCard };
+  if (source === 'tap') moonCard();
+  nightsky
+    .load()
+    .then(() => window.dispatchEvent(new CustomEvent('nightsky:moon', { detail })))
+    .catch(() => {});
 }
 // Stereographic view through the current camera, `pose`.
 function project(a, b) {
@@ -1750,7 +1836,8 @@ function drawTags(wanted, taken, dt) {
   ctx.globalAlpha = 1;
   return restless;
 }
-const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
+  compassWords = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 function compass() {
   let Y = deckY + 26;
   let g = ctx.createLinearGradient(0, Y - 52, 0, Y);
@@ -1908,6 +1995,7 @@ function render(dt = 0) {
   }
   ctx.globalAlpha = 1;
   if (!mode) {
+    paintMoon();
     paintEarth();
     if (tour) moving = drawTour(dt) || moving;
     const wanted = [],
@@ -1927,6 +2015,29 @@ function render(dt = 0) {
       name(s, mix(amber, white, 0.43), true);
     }
     if (tour) for (const s of tourStars()) if (visible(s, pt(s))) name(s, mix(amber, white, 0.43), true);
+    if (moonSpot) {
+      const [x, y, r] = moonSpot,
+        half = textSprite('Moon', white, true).half + r + 8;
+      taken.push([x - r, y - r, x + r, y + r]);
+      if (labels)
+        wanted.push({
+          key: 'moon',
+          text: 'Moon',
+          col: mix(amber, white, 0.6),
+          bold: true,
+          at: () => [x, y],
+          slots: [
+            [0, r + 13],
+            [0, -r - 13],
+            [half, 0],
+            [-half, 0],
+          ],
+        });
+      // Held in the pointing circle for a moment: the same as tapping it.
+      const held = tracking && !tour && hypot(x - W / 2, y - cy) < r + 10 ? moonHeld + dt : 0;
+      if (held >= 0.8 && moonHeld < 0.8) moonNotice('aim');
+      moonHeld = held;
+    } else moonHeld = 0;
     if (tracking) {
       // Name whatever sits in the circle, and keep it until another star is clearly closer.
       let best = null,
@@ -2079,6 +2190,7 @@ function readStar() {
 }
 function tap(x, y) {
   if (mode === 1) return gameTap(x, y);
+  if (moonSpot && !measure && hypot(x - moonSpot[0], y - moonSpot[1]) < moonSpot[2] + 9) return moonNotice('tap');
   let close = view
     .map(({ s, x: a, y: b }) => [s, hypot(x - a, y - b)])
     .filter(([s, d]) => d < 15)
@@ -4910,7 +5022,11 @@ function tourCard(fresh = false) {
         none
           ? 'No beginner pattern is high enough from here right now. The sky shifts by a fist and a half every hour.'
           : 'Come back in a couple of hours and the list changes as new stars rise.'
-      }</p><div class="row">` +
+      }</p>` +
+      (luna && luna.alt > 8
+        ? `<p class="check">The ${luna.name.toLowerCase().replace('moon', 'Moon')} is up too, ${luna.alt > 60 ? 'high overhead' : 'in the ' + compassWords[Math.round(luna.az / 45) % 8]}. Tap it on the chart to note that you saw it.</p>`
+        : '') +
+      '<div class="row">' +
       (none ? '' : btn('tourAgain', 'Start over')) +
       btn('tourDone', 'Explore sky', 'primary') +
       '</div>';
