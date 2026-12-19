@@ -1050,6 +1050,7 @@ const paths = {
   check: 'm4 12 5 5L20 5',
   hint: 'M8 16c0-3-3-3-3-7a7 7 0 1 1 14 0c0 4-3 4-3 7ZM10 20h4',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
+  share: 'M12 15V3m-4 4 4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7',
 };
 function icon(n) {
   return (
@@ -4872,6 +4873,7 @@ function beginTour(from = 0) {
 function endTour() {
   if (!tour) return;
   nightsky.tourEnd(false);
+  nightsky.lastTour = nightsky.tourShot(); // [share]
   tour = null;
   main.classList.remove('touring');
   $('tour').hidden = true;
@@ -4912,8 +4914,10 @@ function tourCard(fresh = false) {
           : 'Come back in a couple of hours and the list changes as new stars rise.'
       }</p><div class="row">` +
       (none ? '' : btn('tourAgain', 'Start over')) +
+      (tour.saw.size ? btn('tourShare', 'Share') : '') + // [share]
       btn('tourDone', 'Explore sky', 'primary') +
       '</div>';
+    if ($('tourShare')) $('tourShare').onclick = () => nightsky.share('tour'); // [share]
     if (!none) $('tourAgain').onclick = () => goToStop(0);
     $('tourDone').onclick = endTour;
     return;
@@ -5243,6 +5247,9 @@ $('options').insertAdjacentHTML('beforeend', btn('account', icon('user'), '', 'A
 $('field').onclick = guide;
 $('install').onclick = installPanel;
 $('account').onclick = () => nightsky.account();
+// [share] In the menu only, and only where there is a chart to share.
+$('options').insertAdjacentHTML('beforeend', btn('share', icon('share'), '', 'Share this view'));
+$('share').onclick = () => nightsky.share(tour ? 'tour' : 'view');
 c.addEventListener('keydown', (e) => {
   if (mode !== 1 || victory) return;
   let ids = challenges[level][4];
@@ -5257,6 +5264,7 @@ c.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && focusIndex >= 0) gameTap(...scenePoint(ids[focusIndex]));
 });
 $('menu').onclick = () => {
+  $('share').hidden = !!mode; // [share]
   panel('Nightsky', '', true);
   $('panel').append($('tray'));
 };
@@ -5320,6 +5328,49 @@ const nightsky = (window.nightsky = {
     tour.logged = true;
     this.log({ type: 'tourEnd', stops: tour.saw.size, total: tour.stops.length, completed, pointer: tracking });
   },
+  // [share] A copy of what the chart shows, for the share card (social/share-card.js).
+  // Read when someone shares, never per frame. It holds no coordinates.
+  sky() {
+    const lat = place[1] * D,
+      L = lst();
+    return {
+      chart: !mode,
+      time: stamp(),
+      zone: place[3],
+      place: place[0],
+      south: place[1] < 0,
+      pose: pose || levelAxes(az, pitch),
+      zoom,
+      mag,
+      stars,
+      star,
+      patterns,
+      pole: horizonVector(180, -place[1]),
+      // Local east, north, up for a right ascension and declination in degrees.
+      at(ra, dec) {
+        const h = (L - ra) * D,
+          u = cos(dec * D),
+          v = sin(dec * D);
+        return [-u * sin(h), cos(lat) * v - sin(lat) * u * cos(h), sin(lat) * v + cos(lat) * u * cos(h)];
+      },
+      tour: tour ? this.tourShot() : this.lastTour,
+    };
+  },
+  tourShot() {
+    return {
+      time: stamp(),
+      place: place[0],
+      total: tour.stops.length,
+      stops: tour.stops.map((s) => ({ key: s.key, name: s.name, after: s.after, led: !!s.led, path: s.path, trace: s.trace, ids: stopStars(s), seen: tour.saw.has(s.key) })),
+    };
+  },
+  share(kind) {
+    this.load().then(
+      (social) => social.openShare(kind),
+      () => {},
+    );
+  },
+  // [/share]
   account() {
     this.load().then(
       (social) => social.openAccount(),
