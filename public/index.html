@@ -594,6 +594,139 @@ progress {
 #panel #moment span {
   color: var(--gold);
 }
+#moonTool {
+  grid-column: span 2;
+}
+#readMore {
+  display: contents;
+}
+.moon {
+  flex-shrink: 0;
+}
+.moon .dark {
+  fill: color-mix(in srgb, var(--paper) 8%, var(--ink));
+  stroke: var(--edge);
+  stroke-width: 0.6;
+}
+.moon .lit {
+  fill: color-mix(in srgb, var(--paper) 82%, var(--gold));
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--ink);
+}
+.tabs button {
+  min-height: 40px;
+  padding: 6px;
+  font-size: 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--soft);
+}
+.tabs [aria-selected='true'] {
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+  color: var(--gold);
+}
+.moonHero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+.moonHero span {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+}
+.moonHero .big {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 12px 0;
+  border-block: 1px solid var(--edge);
+  font-size: 15px;
+}
+.facts dt {
+  color: var(--soft);
+}
+.facts dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#panel .note {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.full {
+  width: 100%;
+}
+.monthBar h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 12px;
+}
+.month > span {
+  text-align: center;
+  font-size: 12px;
+  color: var(--soft);
+}
+.month button {
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  padding: 6px 0 4px;
+  font-size: 13px;
+  font-weight: 550;
+  border-color: transparent;
+  border-radius: 12px;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.month button.today {
+  background: var(--wash);
+  border-color: var(--edge);
+}
+.month button[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+.month small {
+  height: 12px;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.moonDay {
+  margin-top: 14px;
+}
+.moonDay .facts {
+  border-bottom: 0;
+  margin-bottom: 8px;
+}
+#panel .phaseRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+}
 @media (min-width: 650px) and (min-height: 520px) {
   #panel {
     bottom: 50%;
@@ -1011,7 +1144,7 @@ progress {
 <details><summary>How the sky map works &amp; sources</summary>
 <p>The game uses magnified practice views and an illustrated horizon. In Sky, the landscape is decorative. Use the altitude readout for the true geometric horizon.</p><p>Drag horizontally to turn and vertically to look up or down. Use + and − to zoom. The target button restores the view. Tap any plotted star to read its altitude above a flat horizon and its azimuth clockwise from true north. A smaller magnitude means a brighter star. At the zenith, direction is undefined.</p>
 <p>In Sky, open the menu and tap the location pin to change place and time. The clock uses a fixed UTC offset, including across daylight saving changes. Check the offset for your date. Lessons use example skies. The time slider covers six hours either side of the starting time.</p>
-<p>This is a teaching chart. It plots an approximate geometric sky even in daylight. It omits the Sun, Moon, planets, refraction, precession, proper motion and local obstructions. Star sizes and colors are exaggerated. The mountain horizon and light haze are illustrative. Visibility settings are simplified magnitude cutoffs. The identification scenes are simulations.</p>
+<p>This is a teaching chart. It plots an approximate geometric sky even in daylight. It shows the Moon but omits the Sun, planets, refraction, precession, proper motion and local obstructions. Star sizes and colors are exaggerated. The mountain horizon and light haze are illustrative. Visibility settings are simplified magnitude cutoffs. The identification scenes are simulations.</p>
 <p>Star data from David Nash, <a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md">HYG 4.1</a>. The filtered, rounded catalog through magnitude 6.2 is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Coordinates use <a href="https://aa.usno.navy.mil/faq/alt_az">US Naval Observatory horizon geometry</a>.</p>
 <p>Further reading from <a href="https://science.nasa.gov/solar-system/how-to-find-good-places-to-stargaze/">NASA on observing</a>, <a href="https://www.lpi.usra.edu/education/skytellers/polaris/">LPI on finding Polaris</a>, <a href="https://teara.govt.nz/en/diagram/7486/navigating-by-the-southern-cross">Te Ara on the Southern Cross</a> and <a href="https://skyandtelescope.org/astronomy-resources/why-do-stars-twinkle/">Sky &amp; Telescope on twinkling</a>.</p></details>
 </div></main><script>
@@ -1044,6 +1177,7 @@ const paths = {
   check: 'm4 12 5 5L20 5',
   hint: 'M8 16c0-3-3-3-3-7a7 7 0 1 1 14 0c0 4-3 4-3 7ZM10 20h4',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
+  calendar: 'M4 6h16v14H4ZM4 10h16M8 3v5M16 3v5',
 };
 function icon(n) {
   return (
@@ -1081,6 +1215,9 @@ const stars = data.map(([id, ra, dec, m, b, name]) => ({
   })),
   byId = new Map(stars.map((s) => [s.id, s])),
   star = (id) => byId.get(id);
+// The Moon moves, so `coords` works out where it is and how much of it is lit.
+const moon = { id: 'moon', name: 'Moon', m: -12.7, b: 0.5, lit: 1, r: 0 };
+byId.set('moon', moon);
 const patterns = [
   ['Big Dipper', [67301, 65378, 62956, 59774, 58001, 53910, 54061, 59774]],
   ['Little Dipper', [11767, 85822, 82080, 77055, 79822, 75097, 72607, 77055]],
@@ -1153,22 +1290,207 @@ let mode = 1,
 // Convert the fixed-offset wall clock to UTC for local sidereal time.
 const stamp = () => base + offset * 60000,
   local = () => new Date(stamp() + place[3] * 3600000);
-const lst = () => wrap(280.46061837 + 360.98564736629 * (stamp() / 86400000 - 10957.5) + place[2]);
+const siderealAt = (time, lon) => wrap(280.46061837 + 360.98564736629 * (time / 86400000 - 10957.5) + lon),
+  lst = () => siderealAt(stamp(), place[2]);
 function coords() {
   const L = lst(),
     a = place[1] * D,
     sa = sin(a),
     ca = cos(a);
   for (let s of stars) {
-    let h = (L - s.ra) * D,
-      k = s.u * cos(h);
-    // Local east, north, up. Projection uses this directly.
-    s.e = [-s.u * sin(h), ca * s.v - sa * k, limit(sa * s.v + ca * k, -1, 1)];
+    s.e = toHorizon(s.ra, s.u, s.v, L, sa, ca);
     s.alt = asin(s.e[2]) / D;
     s.az = wrap(atan2(s.e[0], s.e[1]) / D);
   }
+  Object.assign(moon, moonAt(stamp(), place));
   northPole = { az: 0, alt: place[1] };
   southPole = { az: 180, alt: -place[1] };
+}
+// Local east, north, up from right ascension and the cosine and sine of declination.
+// Projection uses this directly.
+function toHorizon(ra, u, v, L, sa, ca) {
+  const h = (L - ra) * D,
+    k = u * cos(h);
+  return [-u * sin(h), ca * v - sa * k, limit(sa * v + ca * k, -1, 1)];
+}
+// The largest terms of Meeus's lunar theory (Astronomical Algorithms, ch. 47), good to about
+// 0.1°. Each row is D, M, M', F, then longitude in 1e-6° and distance in metres.
+const moonLon = [
+    [0, 0, 1, 0, 6288774, -20905355],
+    [2, 0, -1, 0, 1274027, -3699111],
+    [2, 0, 0, 0, 658314, -2955968],
+    [0, 0, 2, 0, 213618, -569925],
+    [0, 1, 0, 0, -185116, 48888],
+    [0, 0, 0, 2, -114332, -3149],
+    [2, 0, -2, 0, 58793, 246158],
+    [2, -1, -1, 0, 57066, -152138],
+    [2, 0, 1, 0, 53322, -170733],
+    [2, -1, 0, 0, 45758, -204586],
+    [0, 1, -1, 0, -40923, -129620],
+    [1, 0, 0, 0, -34720, 108743],
+    [0, 1, 1, 0, -30383, 104755],
+    [2, 0, 0, -2, 15327, 10321],
+    [0, 0, 1, 2, -12528, 0],
+    [0, 0, 1, -2, 10980, 79661],
+    [4, 0, -1, 0, 10675, -34782],
+    [0, 0, 3, 0, 10034, -23210],
+    [4, 0, -2, 0, 8548, -21636],
+    [2, 1, -1, 0, -7888, 24208],
+    [2, 1, 0, 0, -6766, 30824],
+    [1, 0, -1, 0, -5163, -8379],
+    [1, 1, 0, 0, 4987, -16675],
+    [2, -1, 1, 0, 4036, -12831],
+    [2, 0, 2, 0, 3994, -10445],
+  ],
+  moonLat = [
+    [0, 0, 0, 1, 5128122],
+    [0, 0, 1, 1, 280602],
+    [0, 0, 1, -1, 277693],
+    [2, 0, 0, -1, 173237],
+    [2, 0, -1, 1, 55413],
+    [2, 0, -1, -1, 46271],
+    [2, 0, 0, 1, 32573],
+    [0, 0, 2, 1, 17198],
+    [2, 0, 1, -1, 9266],
+    [0, 0, 2, -1, 8822],
+    [2, -1, 0, -1, 8216],
+    [2, 0, -2, -1, 4324],
+    [2, 0, 1, 1, 4200],
+  ];
+// Geocentric ecliptic longitude and latitude in degrees, distance in km.
+function moonOrbit(time) {
+  const T = (time / 86400000 - 10957.5) / 36525,
+    args = [
+      297.8501921 + 445267.1114034 * T,
+      357.5291092 + 35999.0502909 * T,
+      134.9633964 + 477198.8675055 * T,
+      93.272095 + 483202.0175233 * T,
+    ].map((x) => wrap(x) * D),
+    angle = (row) => row[0] * args[0] + row[1] * args[1] + row[2] * args[2] + row[3] * args[3];
+  let lon = 218.3164477 + 481267.88123421 * T,
+    lat = 0,
+    km = 385000.56;
+  for (const row of moonLon) {
+    lon += (row[4] * sin(angle(row))) / 1e6;
+    km += (row[5] * cos(angle(row))) / 1000;
+  }
+  for (const row of moonLat) lat += (row[4] * sin(angle(row))) / 1e6;
+  return { lon: wrap(lon), lat, km };
+}
+// The Sun's ecliptic longitude and its place on the sky, to about 0.01°.
+function sunPlace(time) {
+  const n = time / 86400000 - 10957.5,
+    g = (357.528 + 0.9856003 * n) * D,
+    l = (280.46 + 0.9856474 * n + 1.915 * sin(g) + 0.02 * sin(2 * g)) * D,
+    tilt = 23.439 * D;
+  return {
+    lon: wrap(l / D),
+    ra: wrap(atan2(cos(tilt) * sin(l), cos(l)) / D),
+    dec: asin(sin(tilt) * sin(l)) / D,
+  };
+}
+// How much of the Moon is lit, and its phase longitude: 0° new, 90° first quarter, 180° full.
+function moonLight(time) {
+  const orbit = moonOrbit(time),
+    sun = sunPlace(time),
+    // Elongation from the Sun, then the phase angle at the Moon.
+    apart = acos(limit(cos(orbit.lat * D) * cos((orbit.lon - sun.lon) * D), -1, 1)),
+    angle = atan2(1.496e8 * sin(apart), orbit.km - 1.496e8 * cos(apart)),
+    phase = wrap(orbit.lon - sun.lon);
+  return { ...orbit, sun, phase, lit: (1 + cos(angle)) / 2, waxing: phase < 180 };
+}
+// Seen from the ground, not Earth's centre: the Moon is close enough to shift by up to a degree.
+// The stars are plotted at their J2000 places, so by default the Moon is moved back to that frame
+// too (precession, about 50″ of longitude a year) to sit right among them. Pass `ofDate` for the
+// true sky, as rise and set times need.
+function moonAt(time, site, ofDate = false) {
+  const light = moonLight(time),
+    { sun } = light,
+    drift = ofDate ? 0 : (1.3969713 * (time / 86400000 - 10957.5)) / 36525,
+    l = (light.lon - drift) * D,
+    b = light.lat * D,
+    tilt = 23.439 * D,
+    far = light.km / 6378.14,
+    L = siderealAt(time, site[2]),
+    a = site[1] * D,
+    sa = sin(a),
+    ca = cos(a),
+    p = [
+      far * cos(b) * cos(l) - ca * cos(L * D),
+      far * (cos(b) * sin(l) * cos(tilt) - sin(b) * sin(tilt)) - ca * sin(L * D),
+      far * (cos(b) * sin(l) * sin(tilt) + sin(b) * cos(tilt)) - sa,
+    ],
+    near = hypot(...p),
+    ra = wrap(atan2(p[1], p[0]) / D),
+    dec = asin(p[2] / near) / D,
+    u = cos(dec * D),
+    v = sin(dec * D),
+    e = toHorizon(ra, u, v, L, sa, ca);
+  return {
+    ...light,
+    ra,
+    dec,
+    u,
+    v,
+    e,
+    alt: asin(e[2]) / D,
+    az: wrap(atan2(e[0], e[1]) / D),
+    size: asin(1737.4 / (near * 6378.14)) / D,
+    sun: toHorizon(sun.ra, cos(sun.dec * D), sin(sun.dec * D), L, sa, ca),
+  };
+}
+const phaseNames = ['New Moon', 'First quarter', 'Full Moon', 'Last quarter'];
+// The next new, first quarter, full and last quarter Moons, to within a few minutes of the published
+// times. The search itself narrows to a second, so every list agrees on the minute.
+function moonPhases(from, count) {
+  const list = [],
+    hours = 3600000;
+  let t = from;
+  while (list.length < count) {
+    const kind = (Math.floor(moonLight(t).phase / 90) + 1) % 4,
+      behind = (time) => delta(moonLight(time).phase - kind * 90) < 0;
+    let a = t,
+      b = t + 6 * hours;
+    while (behind(b)) [a, b] = [b, b + 6 * hours];
+    while (b - a > 1000) {
+      const mid = (a + b) / 2;
+      if (behind(mid)) a = mid;
+      else b = mid;
+    }
+    // Rounded to the minute here, so the day it falls on and the clock shown always agree.
+    list.push({ kind, name: phaseNames[kind], time: Math.round(b / 60000) * 60000 });
+    t = b + hours;
+  }
+  return list;
+}
+// Moonrise and moonset when the top of the disc meets a flat horizon, allowing for refraction.
+function moonRiseSet(from, to, site) {
+  const top = (time) => {
+      const m = moonAt(time, site, true);
+      return m.alt + m.size + 0.5667;
+    },
+    step = 600000,
+    list = [];
+  // Times are rounded to the minute, so look half a minute past each end and keep what rounds inside.
+  let t0 = from - 30000,
+    h0 = top(t0);
+  for (let t = t0 + step; t0 < to + 30000; t += step) {
+    const h = top(t);
+    if (h0 < 0 !== h < 0) {
+      const time = Math.round((t0 + ((t - t0) * h0) / (h0 - h)) / 60000) * 60000;
+      if (time >= from && time < to) list.push({ rise: h > 0, time });
+    }
+    [t0, h0] = [t, h];
+  }
+  return list;
+}
+// Between the main phases: crescent or gibbous, for days that don't hold the event itself.
+const moonShape = (k, waxing) => (waxing ? 'Waxing ' : 'Waning ') + (k < 0.5 ? 'crescent' : 'gibbous');
+function moonPhase(k = moon.lit, waxing = moon.waxing) {
+  if (k < 0.03) return 'New Moon';
+  if (k > 0.97) return 'Full Moon';
+  if (abs(k - 0.5) < 0.04) return waxing ? 'First quarter' : 'Last quarter';
+  return (waxing ? 'Waxing ' : 'Waning ') + (k < 0.5 ? 'crescent' : 'gibbous');
 }
 // Stereographic view through the current camera, `pose`.
 function project(a, b) {
@@ -1801,8 +2123,8 @@ const around = [
   [0, 20],
 ];
 function beside(s, big = false) {
-  const gap = big ? 21 : 18,
-    half = textSprite(s.name, white, big).half + 13;
+  const gap = (big ? 21 : 18) + (s === moon ? max(0, moon.r - 5) : 0),
+    half = textSprite(s.name, white, big).half + 13 + (s === moon ? moon.r : 0);
   return [
     [0, gap],
     [0, -gap],
@@ -1902,6 +2224,8 @@ function render(dt = 0) {
   }
   ctx.globalAlpha = 1;
   if (!mode) {
+    const at = drawMoon();
+    if (at && visible(moon, at)) view.push({ s: moon, x: at[0], y: at[1] });
     paintEarth();
     if (tour) moving = drawTour(dt) || moving;
     const wanted = [],
@@ -1910,14 +2234,16 @@ function render(dt = 0) {
         [0, deckY - 22, W, H],
       ];
     if (!$('readout').hidden) taken.push([0, 96, W, 150]);
-    for (const { s, x, y } of view)
-      if (s.group || s.m < 1.6 || s.id === 11767) taken.push([x - 6, y - 6, x + 6, y + 6]);
+    for (const { s, x, y } of view) {
+      const r = s === moon ? moon.r + 2 : 6;
+      if (s.group || s.m < 1.6 || s.id === 11767) taken.push([x - r, y - r, x + r, y + r]);
+    }
     const name = (s, col, bold = false) =>
       wanted.push({ key: s.id, text: s.name, col, bold, at: () => pt(s), slots: beside(s, bold) });
     for (const s of selected) {
       const at = pt(s);
       if (!visible(s, at)) continue;
-      ring(...at, 10);
+      ring(...at, s === moon ? moon.r + 5 : 10);
       name(s, mix(amber, white, 0.43), true);
     }
     if (tour) for (const s of tourStars()) if (visible(s, pt(s))) name(s, mix(amber, white, 0.43), true);
@@ -1927,8 +2253,8 @@ function render(dt = 0) {
         score = Infinity;
       for (const { s, x, y } of view) {
         const d = hypot(x - W / 2, y - cy),
-          value = d + s.m * 2 - (s === aimed ? 9 : 0);
-        if (d <= (s === aimed ? 26 : 16) && value < score && !s.name.startsWith('HYG')) {
+          value = d + max(s.m, -1.5) * 2 - (s === aimed ? 9 : 0);
+        if (d <= (s === aimed ? 26 : 16) + (s === moon ? moon.r : 0) && value < score && !s.name.startsWith('HYG')) {
           best = s;
           score = value;
         }
@@ -1937,6 +2263,7 @@ function render(dt = 0) {
       if (aimed) name(aimed, amber, true);
     }
     if (labels) {
+      if (view.some(({ s }) => s === moon)) name(moon, mix(amber, white, 0.7), true);
       const north = star(11767),
         at = pt(north);
       if (visible(north, at)) {
@@ -1973,7 +2300,8 @@ function render(dt = 0) {
           (s.m < 1.38 || (!tour && zoom > (tags.has(s.id) ? 1.6 : 1.8) && s.m < 2.8)) &&
           !s.name.startsWith('HYG') &&
           !s.name.endsWith(' B') &&
-          s.id !== 71681
+          s.id !== 71681 &&
+          s !== moon
         )
           name(s, white);
     }
@@ -1993,6 +2321,57 @@ function render(dt = 0) {
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
+}
+// The disc is drawn at least 18 px across so the phase reads at any zoom. Its bright limb
+// faces the Sun along the sky, and the dark part dims the stars behind it.
+function drawMoon() {
+  moon.r = 0;
+  const s = moon,
+    e = s.e;
+  if (s.alt < -2 || 1 + dot3(pose.forward, e) < 0.3) return;
+  const [x, y] = projectVector(e),
+    away = (v) => v.map((c, i) => c - dot3(v, e) * e[i]);
+  let side = away(s.sun);
+  if (hypot(...side) < 1e-6) side = away([0, 0, 1]);
+  if (hypot(...side) < 1e-6) side = [0, 1, 0];
+  side = unit(side);
+  const a = s.size * D,
+    edge = projectVector(e.map((c, i) => c * cos(a) + side[i] * sin(a))),
+    r = max(9, hypot(edge[0] - x, edge[1] - y)),
+    turn = atan2(edge[1] - y, edge[0] - x);
+  if (x < -r * 6 || x > W + r * 6 || y < -r * 6 || y > H + r * 6) return;
+  moon.r = r;
+  const light = mix(white, amber, 0.16),
+    k = s.lit;
+  glow(ctx, x, y, r * 7, light, 0.05 + 0.25 * k);
+  glow(ctx, x, y, r * 2, light, 0.1 + 0.3 * k);
+  // Earthshine keeps the unlit part faintly visible on a dark sky, and lets twilight through.
+  ctx.globalAlpha = 0.55;
+  dot(ctx, x, y, r, mix(mix(black, blue, 0.3), white, 0.06));
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = light;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.arc(x, y, r - 0.4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  if (k > 0.005) {
+    const rx = r * (2 * k - 1);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+    if (rx > 0) ctx.ellipse(0, 0, rx, r, 0, Math.PI / 2, (3 * Math.PI) / 2);
+    else ctx.ellipse(0, 0, max(0.01, -rx), r, 0, Math.PI / 2, -Math.PI / 2, true);
+    const shade = ctx.createRadialGradient(r * 0.35, -r * 0.2, 0, 0, 0, r);
+    shade.addColorStop(0, light);
+    shade.addColorStop(1, mix(light, black, 0.18));
+    ctx.fillStyle = shade;
+    ctx.fill();
+    ctx.restore();
+  }
+  return [x, y];
 }
 // Background specks drift a little as the view turns, which gives the scene depth.
 function paintDust() {
@@ -2021,13 +2400,21 @@ function resize() {
   skyY = tour ? (96 + deck) / 2 : H / 2;
   render();
 }
-function say(t) {
+function say(t, extra = '') {
   const open = !$('readout').hidden;
   $('readout').hidden = !t;
   draw();
   if (t) {
-    if (open) return void ($('readout').firstElementChild.innerHTML = t);
-    $('readout').innerHTML = '<div>' + t + '</div>' + btn('dismiss', icon('close'), '', 'Close');
+    if (open) {
+      $('readout').firstElementChild.innerHTML = t;
+      // Replace the extra buttons only when they change, so a press in progress isn't lost.
+      if ($('readMore').dataset.html !== extra) $('readMore').innerHTML = $('readMore').dataset.html = extra;
+      return;
+    }
+    $('readout').innerHTML =
+      '<div>' + t + '</div><span id="readMore">' + extra + '</span>' + btn('dismiss', icon('close'), '', 'Close');
+    $('readMore').dataset.html = extra;
+    $('readMore').onclick = (e) => e.target.closest('#moonMore') && moonPanel('tonight');
     $('dismiss').onclick = () => {
       selected = [];
       say('');
@@ -2054,7 +2441,22 @@ function readStar() {
           ' fists at arm’s length</small>',
       );
     }
-  } else
+  } else if (s === moon)
+    say(
+      '<b>Moon</b> · ' +
+        moonPhase() +
+        '<small>' +
+        Math.round(s.lit * 100) +
+        '% lit · ' +
+        s.alt.toFixed(1) +
+        '° high · ' +
+        s.az.toFixed(1) +
+        '° ' +
+        directions[Math.round(s.az / 45) % 8] +
+        '</small>',
+      btn('moonMore', icon('calendar'), 'square', 'Moon phases and calendar'),
+    );
+  else
     say(
       '<b>' +
         s.name +
@@ -2075,8 +2477,9 @@ function tap(x, y) {
   if (mode === 1) return gameTap(x, y);
   let close = view
     .map(({ s, x: a, y: b }) => [s, hypot(x - a, y - b)])
-    .filter(([s, d]) => d < 15)
-    .sort(([a, d], [b, e]) => d + a.m * 1.3 - e - b.m * 1.3);
+    .filter(([s, d]) => d < (s === moon ? max(15, moon.r + 6) : 15))
+    // Brighter wins a close call, but no more than Sirius does, so the Moon doesn't take taps on its neighbours.
+    .sort(([a, d], [b, e]) => d + max(a.m, -1.5) * 1.3 - e - max(b.m, -1.5) * 1.3);
   if (!close.length) {
     selected = [];
     say('');
@@ -2242,7 +2645,7 @@ function configure(city, date, heading, tilt, z = 1) {
   closePanel();
 }
 function targetName(id) {
-  if (id > 0) return star(id).name;
+  if (id === 'moon' || id > 0) return star(id).name;
   return {
     '-1': 'North horizon below Polaris',
     '-2': 'South celestial pole',
@@ -2367,7 +2770,7 @@ $('panel').addEventListener('keydown', (e) => {
   if (e.key !== 'Tab') return;
   const items = Array.from(
     $('panel').querySelectorAll('button:not(:disabled),input,select,summary,a[href]'),
-  ).filter((el) => el.getClientRects().length);
+  ).filter((el) => el.tabIndex >= 0 && el.getClientRects().length);
   const first = items[0],
     last = items.at(-1);
   if (e.shiftKey && document.activeElement === first) {
@@ -2670,11 +3073,11 @@ function realTime() {
 function locateStar() {
   panel(
     'Find a star',
-    '<label>Star or pattern<input id="searchStars" type="search" autocomplete="off" placeholder="Polaris, Sirius, Orion…" /></label><p>Choose a star to face it. Heights are relative to the horizon at the selected time.</p><div id="matches"></div>',
+    '<label>Star or pattern<input id="searchStars" type="search" autocomplete="off" placeholder="Polaris, Sirius, Orion, Moon…" /></label><p>Choose a star to face it. Heights are relative to the horizon at the selected time.</p><div id="matches"></div>',
   );
   function results() {
     const term = $('searchStars').value.trim().toLowerCase();
-    const options = stars
+    const options = [moon, ...stars]
       .filter((s) =>
         !term
           ? s.alt >= 0 && s.name && !s.name.startsWith('HYG')
@@ -2711,6 +3114,365 @@ function locateStar() {
   $('searchStars').oninput = results;
   results();
   $('searchStars').focus();
+}
+
+// The Moon panel: tonight, a month calendar and the coming phases, all for the chart's place and time.
+const moonTabs = [
+    ['tonight', 'Tonight'],
+    ['calendar', 'Calendar'],
+    ['phases', 'Phases'],
+  ],
+  moonState = { tab: 'tonight', month: null, day: null };
+const hourMs = 3600000,
+  dayMs = 86400000,
+  shift = () => place[3] * hourMs,
+  // To the nearest minute, as almanacs give them.
+  clockAt = (time) => new Date(time + shift() + 30000).toISOString().slice(11, 16),
+  dateAt = (time, form = { weekday: 'short', month: 'short', day: 'numeric' }) =>
+    new Date(time + shift()).toLocaleDateString('en-US', { timeZone: 'UTC', ...form }),
+  // Local midnight that starts the day containing `time`.
+  dayStart = (time) => Math.floor((time + shift()) / dayMs) * dayMs - shift();
+// Shapes are drawn as the Moon looks from this hemisphere: waxing lit on the right in the north.
+function moonIcon(k, waxing, size = 24) {
+  const rx = abs(10 * (2 * k - 1)).toFixed(2),
+    flip = waxing === place[1] < 0 ? ' transform="scale(-1 1)"' : '',
+    lit =
+      k < 0.01
+        ? ''
+        : k > 0.99
+          ? '<circle r="10" class="lit"/>'
+          : `<path class="lit"${flip} d="M0-10A10 10 0 0 1 0 10A${rx} 10 0 0 ${k > 0.5 ? 1 : 0} 0-10Z"/>`;
+  return `<svg class="moon" viewBox="-11 -11 22 22" style="width:${size}px;height:${size}px" aria-hidden="true"><circle r="10" class="dark"/>${lit}</svg>`;
+}
+// The hills as they will stand where a Moon button takes you: the plain sky view by default.
+// Compass mode and the tour lower them, and leaving those modes raises them back.
+const hillsAt = (a, goal = 1.6) => max(0, (skyline(a) / relief) * goal);
+const placeName = () => (place[0] === 'Custom' || place[0] === 'My location' ? 'your place' : place[0]);
+function moonAge(phase) {
+  const days = (phase / 360) * 29.53;
+  return days < 1 ? 'under a day old' : Math.round(days) + (Math.round(days) === 1 ? ' day' : ' days') + ' old';
+}
+// Above the horizon for rise and set purposes: the top of the disc, with refraction.
+const moonUp = (time) => {
+  const m = moonAt(time, place, true);
+  return m.alt + m.size + 0.5667 > 0;
+};
+function riseSetText(from) {
+  const events = moonRiseSet(from, from + dayMs, place),
+    rise = events.find((e) => e.rise),
+    set = events.find((e) => !e.rise);
+  // Far from the equator the Moon can stay up, or down, for a whole day.
+  if (!events.length) return [['Moonrise and set', moonUp(from) ? 'Up all day' : 'Down all day']];
+  return [
+    ['Moonrise', rise ? clockAt(rise.time) : 'None this day'],
+    ['Moonset', set ? clockAt(set.time) : 'None this day'],
+  ];
+}
+// The next rise and set from `now`, said as today, tomorrow or a weekday.
+function nextRiseSetText(now) {
+  const events = moonRiseSet(now, now + 2 * dayMs, place),
+    when = (e) => {
+      if (!e) return 'Not in the next two days';
+      const days = Math.round((dayStart(e.time) - dayStart(now)) / dayMs);
+      return (days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : dateAt(e.time, { weekday: 'long' })) + ', ' + clockAt(e.time);
+    };
+  const rise = events.find((e) => e.rise),
+    set = events.find((e) => !e.rise),
+    rows = [
+      ['Next moonrise', when(rise)],
+      ['Next moonset', when(set)],
+    ];
+  // Whichever comes first leads.
+  return set && (!rise || set.time < rise.time) ? rows.reverse() : rows;
+}
+function moonFacts(rows) {
+  return '<dl class="facts">' + rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl>';
+}
+function moonTip(m) {
+  if (m.lit < 0.06) return 'The Moon is close to the Sun and lost in its glare. These are the darkest nights of the month, the best for faint stars and the Milky Way.';
+  if (m.lit < 0.4)
+    return m.waxing
+      ? 'Look west after sunset. The unlit part often glows faintly with earthshine, sunlight bounced off Earth.'
+      : 'A waning crescent rises in the small hours and is best seen in the east before dawn.';
+  if (m.lit < 0.6)
+    return 'Half lit. Along the line between light and dark, low sunlight throws long shadows, so craters stand out even in binoculars.';
+  if (m.lit < 0.94)
+    return 'Bright enough to wash out the faintest stars. Bright patterns such as Orion or the Big Dipper still show well.';
+  return 'Full Moon rises around sunset and stays up all night. Its glare hides faint stars, so stick to the bright patterns.';
+}
+// The time on one day's night, noon to noon, when the Moon stands highest above the hills in a
+// dark sky. When it isn't up after dark, the time it is highest in daylight. `alt` is how far it
+// then clears the hills, so at or below zero the chart can't show it.
+function moonNight(day) {
+  let best = day + 21 * hourMs,
+    dark = -90,
+    any = -90,
+    fallback = best;
+  for (let t = day + 12 * hourMs; t <= day + 36 * hourMs; t += 20 * 60000) {
+    const m = moonAt(t, place),
+      alt = m.alt - hillsAt(m.az);
+    if (sunAltitude(t) < -8 && alt > dark) [best, dark] = [t, alt];
+    if (alt > any) [fallback, any] = [t, alt];
+  }
+  // Any clear view after dark beats a daylight one.
+  return dark < 0.5 ? { time: fallback, alt: any } : { time: best, alt: dark };
+}
+// Show the sky at that time and face the Moon.
+function showMoonNight(day) {
+  const best = moonNight(day).time;
+  endTour();
+  closePanel();
+  stopMotion();
+  stop();
+  dissolve();
+  base = Math.round(best / 300000) * 300000;
+  offset = 0;
+  timeGoal = null;
+  updateClock();
+  flyTo(moon.az, limit(moon.alt, 8, 80), max(zoom, 1));
+  selectStar(moon);
+}
+function moonTonight() {
+  const now = stamp(),
+    m = moon,
+    next = moonPhases(now, 4).filter((p) => p.kind % 2 === 0)[0];
+  return (
+    '<div class="moonHero">' +
+    moonIcon(m.lit, m.waxing, 96) +
+    '<div><b class="big">' +
+    moonPhase() +
+    '</b><span>' +
+    Math.round(m.lit * 100) +
+    '% lit · ' +
+    moonAge(m.phase) +
+    '</span><span>' +
+    dateAt(now) +
+    ', ' +
+    clockAt(now) +
+    ' · ' +
+    placeName() +
+    '</span></div></div>' +
+    moonFacts([
+      ['Now', m.alt > 0 ? Math.round(m.alt) + '° high in the ' + directions[Math.round(m.az / 45) % 8] : 'Below the horizon'],
+      ...nextRiseSetText(now),
+      ['Distance', (Math.round(m.km / 1000) * 1000).toLocaleString('en-US') + ' km'],
+      [next.name, dateAt(next.time) + ', ' + clockAt(next.time)],
+    ]) +
+    '<p>' +
+    moonTip(m) +
+    '</p>' +
+    // Face the Moon keeps a running tour, and with it the tour's lower hills.
+    (m.alt > hillsAt(m.az, tour ? 1 : 1.6) ? btn('faceMoon', icon('focus') + 'Face the Moon', 'primary full') : '')
+  );
+}
+function moonCalendar() {
+  const now = local(),
+    [year, month] = moonState.month,
+    first = Date.UTC(year, month, 1),
+    days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate(),
+    lead = new Date(first).getUTCDay(),
+    today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    start = first - shift(),
+    marks = new Map();
+  for (const p of moonPhases(start - dayMs, 6)) marks.set(dayStart(p.time), p);
+  // Always show one day's details, so picking another doesn't resize the panel under the finger:
+  // today in this month, otherwise the month's full Moon.
+  if (moonState.day === null || moonState.day < start || moonState.day >= start + days * dayMs)
+    moonState.day =
+      today >= first && today < first + days * dayMs
+        ? start + (today - first)
+        : ([...marks].find(([day, p]) => p.kind === 2 && day >= start && day < start + days * dayMs)?.[0] ?? start);
+  let cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => '<span aria-hidden="true">' + d + '</span>').join('');
+  for (let i = 0; i < lead; i++) cells += '<i></i>';
+  for (let d = 1; d <= days; d++) {
+    const day = start + (d - 1) * dayMs,
+      light = moonLight(day + 21 * hourMs),
+      mark = marks.get(day),
+      label = dateAt(day, { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + (mark ? mark.name : moonShape(light.lit, light.waxing)) + ', ' + Math.round(light.lit * 100) + '% lit';
+    cells +=
+      '<button data-day="' +
+      day +
+      '" class="' +
+      (first + (d - 1) * dayMs === today ? 'today' : '') +
+      '" aria-pressed="' +
+      (day === moonState.day) +
+      '" aria-label="' +
+      label +
+      '">' +
+      d +
+      moonIcon(light.lit, light.waxing, 22) +
+      '<small>' +
+      (mark ? ['New', '1st Q', 'Full', 'Last Q'][mark.kind] : '') +
+      '</small></button>';
+  }
+  const note =
+    '<p class="note">Pick a day to see its Moon. Shapes are for 9 pm, times are local to ' +
+    placeName() +
+    '.</p>';
+  const day = moonState.day,
+    times = riseSetText(day),
+    light = moonLight(day + 21 * hourMs),
+    mark = marks.get(day),
+    detail =
+      '<div class="notice moonDay" aria-live="polite"><div class="moonHero">' +
+      moonIcon(light.lit, light.waxing, 56) +
+      '<div><b>' +
+      dateAt(day, { weekday: 'long', month: 'long', day: 'numeric' }) +
+      '</b><span>' +
+      (mark ? mark.name + ' at ' + clockAt(mark.time) : moonShape(light.lit, light.waxing)) +
+      ' · ' +
+      Math.round(light.lit * 100) +
+      '% lit</span></div></div>' +
+      moonFacts(times) +
+      (moonNight(day).alt > 0
+        ? btn('moonNight', icon('eye') + 'See this night', 'full')
+        : '<button id="moonNight" class="full" disabled>' +
+          icon('eye') +
+          (times[0][1] === 'Down all day' ? 'The Moon stays down this night' : 'Too low to see this night') +
+          '</button>') +
+      '</div>';
+  return (
+    '<div class="row spread monthBar">' +
+    btn('monthBack', icon('back'), 'square', 'Previous month') +
+    '<h3 aria-live="polite">' +
+    new Date(first).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' }) +
+    '</h3>' +
+    btn('monthNext', icon('next'), 'square', 'Next month') +
+    '</div><div class="month">' +
+    cells +
+    '</div>' +
+    detail +
+    note
+  );
+}
+function moonPhaseList() {
+  const list = moonPhases(stamp(), 12);
+  return (
+    '<p>The next twelve main phases. Tap one to find it on the calendar.</p>' +
+    list
+      .map(
+        (p) =>
+          '<button class="entry phaseRow" data-time="' +
+          p.time +
+          '">' +
+          moonIcon([0, 0.5, 1, 0.5][p.kind], p.kind < 2, 30) +
+          '<span><b>' +
+          p.name +
+          '</b><span>' +
+          dateAt(p.time, { weekday: 'long', month: 'short', day: 'numeric' }) +
+          ', ' +
+          clockAt(p.time) +
+          '</span></span></button>',
+      )
+      .join('') +
+    '<p class="note">A full cycle takes about 29.5 days. Each day the Moon rises about 50 minutes later than the day before.</p>'
+  );
+}
+function moonPanel(tab = moonState.tab) {
+  const now = local();
+  // Open on the chart's month and day, which may have moved since last time, as may the place.
+  moonState.month = [now.getUTCFullYear(), now.getUTCMonth()];
+  moonState.day = null;
+  moonState.tab = tab;
+  panel(
+    'Moon',
+    '<div class="tabs" role="tablist" aria-label="Moon views">' +
+      moonTabs
+        .map(
+          ([key, name]) =>
+            '<button role="tab" id="tab-' +
+            key +
+            '" aria-controls="moonView" aria-selected="' +
+            (key === tab) +
+            '" tabindex="' +
+            (key === tab ? 0 : -1) +
+            '">' +
+            name +
+            '</button>',
+        )
+        .join('') +
+      '</div><div id="moonView" role="tabpanel" aria-labelledby="tab-' +
+      tab +
+      '"></div>',
+  );
+  const tabs = moonTabs.map(([key]) => $('tab-' + key));
+  tabs.forEach((el, i) => {
+    el.onclick = () => showMoonTab(moonTabs[i][0]);
+    el.onkeydown = (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = moonTabs[(i + step + moonTabs.length) % moonTabs.length][0];
+      showMoonTab(next);
+      $('tab-' + next).focus();
+    };
+  });
+  showMoonTab(tab);
+}
+// Scroll the picked day's details into view, but never so far that the day itself goes under the
+// panel's header: on a short screen, the day stays in sight and the details show as far as they fit.
+function revealDay() {
+  const pane = $('panel'),
+    box = pane.getBoundingClientRect(),
+    cell = pane.querySelector('.month [aria-pressed="true"]').getBoundingClientRect(),
+    detail = pane.querySelector('.moonDay').getBoundingClientRect(),
+    head = pane.firstElementChild.getBoundingClientRect().bottom,
+    need = detail.bottom + 12 - min(box.bottom, innerHeight),
+    room = cell.top - head - 8;
+  pane.scrollBy({ top: max(0, min(need, room)), behavior: reduce ? 'auto' : 'smooth' });
+}
+function showMoonTab(tab) {
+  moonState.tab = tab;
+  for (const [key] of moonTabs) {
+    const el = $('tab-' + key);
+    el.setAttribute('aria-selected', key === tab);
+    el.tabIndex = key === tab ? 0 : -1;
+  }
+  const view = $('moonView');
+  view.setAttribute('aria-labelledby', 'tab-' + tab);
+  view.innerHTML = tab === 'tonight' ? moonTonight() : tab === 'calendar' ? moonCalendar() : moonPhaseList();
+  if ($('faceMoon'))
+    $('faceMoon').onclick = () => {
+      closePanel();
+      stopMotion();
+      flyTo(moon.az, moon.alt, max(zoom, 1));
+      selectStar(moon);
+    };
+  if (tab === 'calendar') {
+    const turn = (step) => {
+      let [y, m] = moonState.month;
+      m += step;
+      moonState.month = [y + Math.floor(m / 12), ((m % 12) + 12) % 12];
+      moonState.day = null;
+      showMoonTab('calendar');
+      $(step < 0 ? 'monthBack' : 'monthNext').focus();
+    };
+    $('monthBack').onclick = () => turn(-1);
+    $('monthNext').onclick = () => turn(1);
+    view.querySelector('.month').onclick = (e) => {
+      const cell = e.target.closest('[data-day]');
+      if (!cell) return;
+      moonState.day = +cell.dataset.day;
+      showMoonTab('calendar');
+      view.querySelector('[data-day="' + moonState.day + '"]').focus({ preventScroll: true });
+      revealDay();
+    };
+    $('moonNight').onclick = () => showMoonNight(moonState.day);
+  }
+  if (tab === 'phases')
+    for (const row of view.querySelectorAll('.phaseRow'))
+      row.onclick = () => {
+        const day = dayStart(+row.dataset.time),
+          at = new Date(day + shift());
+        moonState.month = [at.getUTCFullYear(), at.getUTCMonth()];
+        moonState.day = day;
+        showMoonTab('calendar');
+        // Start the calendar from its top, as if opened afresh, then bring the day's details up.
+        // Focus goes to the day, which stays in sight, as when it is picked on the calendar.
+        $('panel').scrollTop = 0;
+        view.querySelector('[data-day="' + day + '"]').focus({ preventScroll: true });
+        revealDay();
+      };
 }
 
 function settings() {
@@ -2775,8 +3537,17 @@ function updateClock(sliding = false) {
   if (!sliding) $('time').value = offset;
   $('time').setAttribute('aria-valuetext', $('moment').textContent);
   coords();
+  moonToolIcon();
   readStar();
   draw();
+}
+// Keep the menu's Moon in step with the chart's, redrawing only when its shape visibly changes.
+function moonToolIcon() {
+  const tool = $('moonTool'),
+    key = Math.round(moon.lit * 40) + (moon.waxing ? 'w' : '') + (place[1] < 0 ? 's' : '');
+  if (!tool || tool.dataset.moon === key) return;
+  tool.dataset.moon = key;
+  tool.querySelector('svg.moon').outerHTML = moonIcon(moon.lit, moon.waxing, 21);
 }
 function stop() {
   clearInterval(currentTimer);
@@ -2803,7 +3574,10 @@ function mapControls() {
       'push' + (measure ? ' active' : ''),
       'Measure angular distance',
     ) +
-    btn('layers', icon('layers') + '<span class="wide">Layers</span>', '', 'Map layers');
+    btn('layers', icon('layers') + '<span class="wide">Layers</span>', '', 'Map layers') +
+    btn('moonTool', moonIcon(moon.lit, moon.waxing, 21) + 'Moon calendar', '', 'Moon calendar and phases');
+  moonToolIcon();
+  $('moonTool').onclick = () => moonPanel();
   $('live').onclick = realTime;
   $('find').onclick = locateStar;
   $('place').onclick = settings;
@@ -4718,12 +5492,9 @@ function minutesLeft(stop) {
 }
 function sunAltitude(time, site = place) {
   const n = time / 86400000 - 10957.5,
-    g = (357.528 + 0.9856003 * n) * D,
-    l = (280.46 + 0.9856474 * n + 1.915 * sin(g) + 0.02 * sin(2 * g)) * D,
-    tilt = 23.439 * D,
-    ra = atan2(cos(tilt) * sin(l), cos(l)),
-    dec = asin(sin(tilt) * sin(l)),
-    h = (280.46061837 + 360.98564736629 * n + site[2]) * D - ra;
+    sun = sunPlace(time),
+    dec = sun.dec * D,
+    h = (280.46061837 + 360.98564736629 * n + site[2] - sun.ra) * D;
   return asin(sin(site[1] * D) * sin(dec) + cos(site[1] * D) * cos(dec) * cos(h)) / D;
 }
 // Minutes until it is dark enough. 0 means now, -1 means it stays light for the next day.
