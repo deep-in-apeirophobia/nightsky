@@ -50,6 +50,17 @@
 :where(.card){padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--card-foreground)}
 </style>
 <style>
+@font-face {
+  font-family: Kalam;
+  src: url(fonts/kalam.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Caveat;
+  src: url(fonts/caveat.woff2) format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 * {
   box-sizing: border-box;
 }
@@ -98,6 +109,7 @@ main.red {
   --blue: #900000;
   --info: #c31200;
   --chart-4: #ff1100;
+  --success: #ff6a4d;
 }
 .red #sky,
 .red #ghost {
@@ -233,6 +245,265 @@ svg {
 #menu svg {
   width: 25px;
   height: 25px;
+}
+#corner {
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+#switch {
+  pointer-events: auto;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: #ffffff0f;
+  backdrop-filter: blur(12px);
+}
+#switch.prominent {
+  width: 58px;
+  height: 58px;
+  color: var(--ink);
+  background: var(--gold);
+  border: 0;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--gold) 20%, transparent),
+    0 6px 28px #0007;
+}
+#switch.prominent svg {
+  width: 30px;
+  height: 30px;
+}
+#rail {
+  position: absolute;
+  top: calc(max(env(safe-area-inset-top), 3%, 16px) + 62px);
+  right: var(--side);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#rail button,
+#options button {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+#rail button {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: blur(12px);
+}
+#rail [aria-pressed='true'] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 16%, var(--surface));
+}
+#where {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  text-shadow: none;
+}
+#where > *,
+#timeline {
+  pointer-events: auto;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 0;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid var(--edge);
+  backdrop-filter: blur(12px);
+}
+#placeBox {
+  padding: 4px;
+}
+#placeBox span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+#placeBox span svg {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+}
+#placeBox span svg:first-child {
+  left: 10px;
+  color: var(--gold);
+}
+#placeBox span svg:last-child {
+  right: 4px;
+  color: var(--soft);
+}
+#placeSelect {
+  appearance: none;
+  width: auto;
+  max-width: 38vw;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 24px 0 33px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#placeSelect option {
+  background: var(--surface);
+}
+#locate {
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border-color: transparent;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+#locate svg {
+  width: 18px;
+  height: 18px;
+}
+#locate.busy svg {
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+#clock {
+  min-width: 136px;
+  padding: 4px 14px 4px 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#clock svg {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+#clock[aria-expanded='true'] {
+  border-color: var(--gold);
+}
+#timeline {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  width: min(440px, 100%);
+  transform: translateX(-50%);
+  padding: 12px 14px 10px;
+  text-align: left;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--edge);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px #0008;
+}
+#timeline .row {
+  flex-wrap: nowrap;
+}
+#tlWhen {
+  min-width: 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#tlWhen small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+#now {
+  min-height: 38px;
+  padding: 6px 16px;
+  border-radius: 20px;
+}
+#now[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+#tape {
+  position: relative;
+  height: 58px;
+  margin-top: 8px;
+  touch-action: none;
+  cursor: ew-resize;
+  border-radius: 12px;
+}
+#tape canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#knob {
+  position: absolute;
+  top: 20px;
+  bottom: 2px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--gold);
+  border-radius: 2px;
+  pointer-events: none;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+#knob:after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: -8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 3px solid var(--surface);
+}
+#tape:focus-visible {
+  outline: 2px solid var(--gold);
+}
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+/* While the timeline moves, everything but the slider steps back so the sky shows through. */
+#top,
+#rail,
+#readout,
+#bearing,
+#launch,
+#placeBox,
+#clock,
+#now,
+#timeline {
+  transition:
+    filter 0.35s,
+    opacity 0.35s,
+    background-color 0.35s,
+    border-color 0.35s,
+    box-shadow 0.35s,
+    backdrop-filter 0.35s;
+}
+.scrubbing :is(#top, #rail, #readout, #bearing, #launch, #placeBox, #clock, #now) {
+  filter: blur(12px);
+  opacity: 0.3;
+  pointer-events: none;
+}
+.scrubbing #timeline {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.scrubbing #tlWhen,
+.scrubbing #tape canvas {
+  filter: drop-shadow(0 1px 5px #000) drop-shadow(0 0 12px #000a);
 }
 #foreground {
   position: absolute;
@@ -528,14 +799,10 @@ progress {
   display: grid;
   gap: 12px;
 }
-#dock,
-#options,
-#tools,
-#zoom,
-#bar {
+#dock {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 #dock button {
   flex-direction: column;
@@ -551,51 +818,12 @@ progress {
   color: var(--soft);
   font-size: 14px;
 }
-#options,
-#tools {
+#options {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
   border-top: 1px solid var(--edge);
-  padding-top: 12px;
-}
-#options button,
-#tools button,
-#zoom button {
-  font-size: 14px;
-  padding: 10px 5px;
-}
-#install:after {
-  content: 'Offline';
-}
-#expand:after {
-  content: 'Full screen';
-}
-#sound:after {
-  content: 'Sound';
-}
-#points:before {
-  content: 'Stars';
-}
-#place {
-  grid-column: span 2;
-}
-#bar {
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-}
-#time {
-  grid-column: span 3;
-  grid-row: 2;
-}
-#moment {
-  text-align: center;
-}
-#zoom {
-  grid-template-columns: repeat(3, 1fr);
-}
-#panel #moment span {
-  color: var(--gold);
-}
-#moonTool {
-  grid-column: span 2;
+  padding-top: 14px;
 }
 #readMore {
   display: contents;
@@ -835,6 +1063,193 @@ progress {
     left: 55%;
   }
 }
+/* The journal: a dot-grid field notebook written by hand, dark enough to keep night vision. */
+#panel.notebook {
+  min-height: min(760px, 88%);
+  --hand: Kalam, 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  --pen: Caveat, Kalam, 'Bradley Hand', cursive;
+  --page: color-mix(in srgb, var(--surface) 84%, #3a2f18);
+  --sketch: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--paper) 14%, transparent) 1.1px, transparent 1.7px) 11px 4px /
+      22px 22px,
+    var(--page);
+  background-attachment: local, scroll;
+  font-family: var(--hand);
+}
+#panel.notebook > .row:first-child {
+  position: sticky;
+  padding-top: 34px;
+  background: var(--page);
+}
+#panel.notebook > .row:first-child:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  height: 26px;
+  background:
+    radial-gradient(circle at 50% 70%, var(--ink) 0 4px, transparent 4.6px),
+    radial-gradient(ellipse 4px 11px at 50% 34%, transparent 2.4px, color-mix(in srgb, var(--soft) 70%, transparent) 2.8px 3.8px, transparent 4.2px);
+  background-size: 26px 26px;
+  background-repeat: repeat-x;
+  background-position: center top;
+}
+.notebook h2 {
+  font: 700 38px/1 var(--pen);
+  letter-spacing: 0;
+  color: var(--gold);
+  rotate: -1.5deg;
+}
+.notebook .dividers {
+  display: flex;
+  gap: 5px;
+  padding: 0;
+  margin: 0 0 20px;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--paper) 18%, transparent);
+  border-radius: 0;
+  background: none;
+}
+.notebook .dividers button {
+  --tab: var(--gold);
+  flex: 1;
+  min-height: 40px;
+  padding: 4px 2px 0;
+  font: 700 19px/1 var(--pen);
+  color: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--tab) 32%, transparent);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: color-mix(in srgb, var(--tab) 9%, transparent);
+}
+.notebook .dividers button:nth-child(2) {
+  --tab: var(--info);
+}
+.notebook .dividers button:nth-child(3) {
+  --tab: var(--chart-4);
+}
+.notebook .dividers button:nth-child(4) {
+  --tab: var(--success);
+}
+.notebook .dividers [aria-selected='true'] {
+  color: var(--tab);
+  background: color-mix(in srgb, var(--tab) 24%, var(--page));
+  border-color: var(--tab);
+}
+#panel.notebook p,
+.notebook label,
+.notebook legend {
+  font-size: 17px;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--paper) 88%, var(--soft));
+}
+#panel.notebook .notice p,
+#panel.notebook #statisticsNote,
+#panel.notebook #savedNote {
+  font-size: 15px;
+}
+.notebook summary,
+.notebook h3 {
+  font: 700 26px/1.15 var(--pen);
+}
+.notebook summary {
+  padding: 10px 0;
+}
+.notebook summary::marker {
+  color: color-mix(in srgb, var(--paper) 35%, transparent);
+  font-size: 0.6em;
+}
+.notebook summary span {
+  display: inline-block;
+  width: 1em;
+  color: var(--gold);
+}
+.notebook h3 {
+  color: var(--gold);
+  margin: 28px 0 8px;
+}
+.notebook details {
+  border-bottom: 1.5px dashed var(--edge);
+}
+.notebook .notice,
+.notebook fieldset {
+  border: 1.5px solid color-mix(in srgb, var(--paper) 22%, transparent);
+  border-radius: var(--sketch);
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.notebook fieldset {
+  border-style: dashed;
+}
+.notebook .notice b {
+  font: 700 23px/1.2 var(--pen);
+  color: var(--gold);
+}
+.notebook section button:not(.square) {
+  font-family: var(--hand);
+  font-size: 17px;
+  font-weight: 400;
+  border: 1.5px solid color-mix(in srgb, var(--paper) 30%, transparent);
+  border-radius: var(--sketch);
+  background: none;
+}
+.notebook section button.primary {
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.notebook .entry svg {
+  vertical-align: -4px;
+  margin-right: 8px;
+}
+.notebook textarea {
+  min-height: 211px;
+  padding: 0 4px;
+  font: 19px/30px var(--hand);
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(transparent 0 29px, color-mix(in srgb, var(--paper) 22%, transparent) 29px 30px);
+  background-attachment: local;
+}
+.notebook textarea:focus-visible {
+  outline: 1px dashed var(--gold);
+}
+.notebook .tally {
+  margin-bottom: 0;
+}
+#panel.notebook .tally b {
+  font: 700 26px/1.2 var(--pen);
+  color: var(--gold);
+}
+.notebook progress {
+  appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
+  margin: 6px 0 18px;
+}
+.notebook progress::-webkit-progress-bar {
+  background: none;
+}
+.notebook progress::-webkit-progress-value {
+  border-radius: 8px;
+  background: var(--gold);
+}
+.notebook progress::-moz-progress-bar {
+  border-radius: 8px;
+  background: var(--gold);
+}
+.notebook .figure {
+  rotate: -1.2deg;
+  box-shadow: 0 8px 22px #0007;
+}
+.notebook .tick {
+  display: flex;
+  align-items: center;
+}
 #ghost {
   position: absolute;
   inset: 0;
@@ -908,8 +1323,39 @@ progress {
   margin: -12px 0 -8px;
 }
 .touring #bearing,
-.touring #realign {
+.touring #realign,
+.touring #where,
+.touring #rail {
   display: none;
+}
+.free #readout {
+  left: var(--side);
+  transform: none;
+  max-width: calc(100% - 2 * var(--side) - 58px);
+}
+@media (min-width: 650px) {
+  .free #readout {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(560px, calc(100% - 2 * var(--side) - 140px));
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .free #readout {
+    max-width: 44%;
+  }
+  #rail {
+    top: 66px;
+    gap: 6px;
+  }
+  #rail button {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+  #where {
+    margin-top: 0;
+  }
 }
 .touring #foreground {
   background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 82%, transparent) 46px, var(--ink) 60%);
@@ -1105,8 +1551,11 @@ progress {
   #mission.choices .row button {
     flex: 1 1 28%;
   }
-  #panel .row:has(#when) {
+  #panel .row:has(#lat) {
     display: block;
+  }
+  #placeSelect {
+    max-width: 30vw;
   }
 }
 @media (max-height: 360px) and (orientation: landscape) {
@@ -1122,16 +1571,17 @@ progress {
 
 <div id="top"><div class="brand row">
 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="14" stroke-width="1.3"/><path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/><path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="var(--background)"/></svg><b>Nightsky</b></div>
-<button id="menu" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5h16M4 15.5h16"/></svg></button></div>
+<div class="row" id="corner"><button id="switch"></button><button id="menu" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5h16M4 15.5h16"/></svg></button></div></div>
+<div id="rail" hidden><button id="find" aria-label="Find a star" title="Find a star"></button><button id="measure" aria-pressed="false" aria-label="Measure the angle between two stars" title="Measure"></button><button id="layers" aria-label="Map layers" title="Map layers"></button><button id="moonTool" aria-label="Moon phases and calendar" title="Moon"></button></div>
 <div id="reticle" hidden></div>
-<div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="hint"></button><button id="tonight" hidden>Tonight’s tour</button></div></div>
+<div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><div id="where" hidden><div id="timeline" hidden><div class="row spread"><div id="tlWhen" aria-live="polite"><b></b><small></small></div><button id="now" aria-pressed="false">Now</button></div><div id="tape" role="slider" tabindex="0" aria-label="Time" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0"><canvas></canvas><i id="knob"></i></div></div><div id="placeBox" class="pill"><span><select id="placeSelect" aria-label="Location"></select></span><button id="locate" aria-label="Use my current location" title="Use my current location"></button></div><button id="clock" class="pill" aria-expanded="false" aria-controls="timeline" aria-label="Change the time"><span></span></button></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="hint"></button><button id="tonight" hidden>Tonight’s tour</button></div></div>
 <div id="readout" role="status" hidden></div>
 <div id="stash" hidden><div id="tray">
 <nav id="dock"></nav>
 <button id="realign" hidden>Align to north</button>
 <button id="pointMenu" hidden>Point at sky</button>
-<div id="status"></div><div id="tools"></div><div id="zoom"></div><div id="bar"></div>
-<div id="options"><button id="points" title="Open sky journal"></button><button id="sound" aria-pressed="false" aria-label="Toggle sounds"></button><button id="expand" aria-label="Toggle full screen"></button></div></div>
+<div id="status"></div>
+<div id="options"><button id="sound" aria-pressed="false" aria-label="Sound" title="Sound"></button><button id="expand" aria-label="Full screen" title="Full screen"></button></div></div>
 </div>
 <div id="shade" hidden></div><div id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" class="card" hidden></div>
 <div hidden id="notes"><details><summary>Before you head outside</summary>
@@ -1142,8 +1592,8 @@ progress {
 <p><b>Look a little to one side.</b> For a faint patch, relax your gaze just beside it and try again. This is called averted vision. Compare the same spot several times before deciding what you saw.</p>
 </details>
 <details><summary>How the sky map works &amp; sources</summary>
-<p>The game uses magnified practice views and an illustrated horizon. In Sky, the landscape is decorative. Use the altitude readout for the true geometric horizon.</p><p>Drag horizontally to turn and vertically to look up or down. Use + and − to zoom. The target button restores the view. Tap any plotted star to read its altitude above a flat horizon and its azimuth clockwise from true north. A smaller magnitude means a brighter star. At the zenith, direction is undefined.</p>
-<p>In Sky, open the menu and tap the location pin to change place and time. The clock uses a fixed UTC offset, including across daylight saving changes. Check the offset for your date. Lessons use example skies. The time slider covers six hours either side of the starting time.</p>
+<p>The game uses magnified practice views and an illustrated horizon. In Sky, the landscape is decorative. Use the altitude readout for the true geometric horizon.</p><p>Drag horizontally to turn and vertically to look up or down. Pinch or scroll to zoom. Tap any plotted star to read its altitude above a flat horizon and its azimuth clockwise from true north. A smaller magnitude means a brighter star. At the zenith, direction is undefined.</p>
+<p>In Sky, pick your place at the bottom of the screen, or tap the arrow beside it to use where you are. Tap the clock to change the time. The timeline moves by minutes and hours near its middle and by whole days farther out, up to 45 days either way. Let go and the sky moves to the new time, which becomes the middle. The clock uses a fixed UTC offset, including across daylight saving changes. Lessons use example skies.</p>
 <p>This is a teaching chart. It plots an approximate geometric sky even in daylight. It shows the Moon but omits the Sun, planets, refraction, precession, proper motion and local obstructions. Star sizes and colors are exaggerated. The mountain horizon and light haze are illustrative. Visibility settings are simplified magnitude cutoffs. The identification scenes are simulations.</p>
 <p>Star data from David Nash, <a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md">HYG 4.1</a>. The filtered, rounded catalog through magnitude 6.2 is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Coordinates use <a href="https://aa.usno.navy.mil/faq/alt_az">US Naval Observatory horizon geometry</a>.</p>
 <p>Further reading from <a href="https://science.nasa.gov/solar-system/how-to-find-good-places-to-stargaze/">NASA on observing</a>, <a href="https://www.lpi.usra.edu/education/skytellers/polaris/">LPI on finding Polaris</a>, <a href="https://teara.govt.nz/en/diagram/7486/navigating-by-the-southern-cross">Te Ara on the Southern Cross</a> and <a href="https://skyandtelescope.org/astronomy-resources/why-do-stars-twinkle/">Sky &amp; Telescope on twinkling</a>.</p></details>
@@ -1160,16 +1610,11 @@ const paths = {
     'M3 17 9 6l7 10 5-9M5 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 5v4M19 7h4',
   compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2 6-6 2 2-6Z',
   eye: 'M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-  quiz: 'M9 4H5v17h14V4h-4M9 2h6v5H9ZM8 14l3 3 5-6',
   pin: 'M19 10q0 5-7 12Q5 15 5 10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   down: 'm7 10 5 5 5-5',
   layers: 'm2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
-  plus: 'M4 12h16M12 4v16',
-  minus: 'M4 12h16',
   focus: 'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v5M12 18v5M1 12h5M18 12h5M12 12h.1',
-  play: 'M6 4v16l13-8Z',
   pause: 'M8 5v14M16 5v14',
-  reset: 'M4 10a8 8 0 1 1 1 7M4 4v6h6',
   next: 'M4 12h16m-7-7 7 7-7 7',
   back: 'M20 12H4m7-7-7 7 7 7',
   close: 'M5 5l14 14M5 19 19 5',
@@ -1178,6 +1623,7 @@ const paths = {
   hint: 'M8 16c0-3-3-3-3-7a7 7 0 1 1 14 0c0 4-3 4-3 7ZM10 20h4',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
   calendar: 'M4 6h16v14H4ZM4 10h16M8 3v5M16 3v5',
+  locate: 'M3 11 21 3l-8 18-2-8Z',
 };
 function icon(n) {
   return (
@@ -1264,7 +1710,6 @@ let mode = 1,
   mag = 6.2,
   red = false,
   grid = false,
-  playing = 0,
   view = [],
   horizon = [],
   W,
@@ -1279,7 +1724,8 @@ let mode = 1,
   filmTime = 0,
   cy = 0,
   dirty = true,
-  timeGoal = null,
+  sweep = null,
+  live = false,
   move = null,
   settling = false,
   relief = 1.6,
@@ -1290,8 +1736,10 @@ let mode = 1,
 // Convert the fixed-offset wall clock to UTC for local sidereal time.
 const stamp = () => base + offset * 60000,
   local = () => new Date(stamp() + place[3] * 3600000);
+// While the time sweeps over days, `spin` turns the sky the short way round, so it doesn't whirl.
+let spin = 0;
 const siderealAt = (time, lon) => wrap(280.46061837 + 360.98564736629 * (time / 86400000 - 10957.5) + lon),
-  lst = () => siderealAt(stamp(), place[2]);
+  lst = () => siderealAt(stamp(), place[2]) + spin;
 function coords() {
   const L = lst(),
     a = place[1] * D,
@@ -1302,7 +1750,7 @@ function coords() {
     s.alt = asin(s.e[2]) / D;
     s.az = wrap(atan2(s.e[0], s.e[1]) / D);
   }
-  Object.assign(moon, moonAt(stamp(), place));
+  Object.assign(moon, moonAt(stamp(), place, false, spin));
   northPole = { az: 0, alt: place[1] };
   southPole = { az: 180, alt: -place[1] };
 }
@@ -1403,7 +1851,7 @@ function moonLight(time) {
 // The stars are plotted at their J2000 places, so by default the Moon is moved back to that frame
 // too (precession, about 50″ of longitude a year) to sit right among them. Pass `ofDate` for the
 // true sky, as rise and set times need.
-function moonAt(time, site, ofDate = false) {
+function moonAt(time, site, ofDate = false, turn = 0) {
   const light = moonLight(time),
     { sun } = light,
     drift = ofDate ? 0 : (1.3969713 * (time / 86400000 - 10957.5)) / 36525,
@@ -1411,7 +1859,7 @@ function moonAt(time, site, ofDate = false) {
     b = light.lat * D,
     tilt = 23.439 * D,
     far = light.km / 6378.14,
-    L = siderealAt(time, site[2]),
+    L = siderealAt(time, site[2]) + turn,
     a = site[1] * D,
     sa = sin(a),
     ca = cos(a),
@@ -1591,18 +2039,41 @@ function stepCamera(dt) {
   return moving;
 }
 function stepTime(dt) {
-  if (playing) {
-    offset = min(360, offset + dt * 45);
+  if (!sweep) return;
+  sweep.age += dt;
+  const t = sweep.seconds ? ease(sweep.age / sweep.seconds) : 1;
+  offset = sweep.to * t;
+  spin = sweep.from + sweep.turn * t;
+  if (sweep.age >= sweep.seconds) {
+    const { done } = sweep;
+    base += sweep.to * 60000;
+    offset = spin = 0;
+    sweep = null;
     updateClock();
-    if (offset >= 360) stop();
-  } else if (timeGoal !== null) {
-    offset += (timeGoal - offset) * (reduce ? 1 : follow(dt, 0.12));
-    if (abs(timeGoal - offset) < 0.05) {
-      offset = timeGoal;
-      timeGoal = null;
-    }
-    updateClock(timeGoal !== null);
+    return done?.();
   }
+  updateClock();
+}
+// Sweep the chart's time to `when`. Within half a day the sky turns as it really would. Further,
+// it turns the short way to the new hour while the date and the Moon run on.
+function timeTo(when, seconds, then) {
+  stop();
+  base = stamp();
+  offset = 0;
+  const to = (when - base) / 60000,
+    hours = abs(to) / 60,
+    natural = (360.98564736629 * to) / 1440,
+    turn = hours <= 12 ? natural - spin : delta(natural - spin);
+  sweep = {
+    to,
+    end: when,
+    age: 0,
+    from: spin,
+    turn: turn - natural,
+    done: then,
+    seconds: reduce ? 0 : (seconds ?? limit(0.8 + 0.3 * Math.log2(1 + hours), 0.9, 2.4)),
+  };
+  dirty = true;
 }
 // Cross-fade from the frame on screen to whatever is drawn next.
 function dissolve(ms = 1100) {
@@ -2228,6 +2699,7 @@ function render(dt = 0) {
     if (at && visible(moon, at)) view.push({ s: moon, x: at[0], y: at[1] });
     paintEarth();
     if (tour) moving = drawTour(dt) || moving;
+    else if (guide && tracking) moving = drawGuide(dt) || moving;
     const wanted = [],
       taken = [
         [0, 0, W, 96],
@@ -2259,7 +2731,7 @@ function render(dt = 0) {
           score = value;
         }
       }
-      aimed = best;
+      aimed = guide?.on ? guide.s : best;
       if (aimed) name(aimed, amber, true);
     }
     if (labels) {
@@ -2307,7 +2779,8 @@ function render(dt = 0) {
     }
     moving = drawTags(wanted, taken, dt) || moving;
     if (selected.length === 2) line(ctx, selected.map(pt), amber, 1.5, [4, 4]);
-    if (!tracking) compass();
+    // The timeline sits over the compass strip, so it steps aside while the time moves.
+    if (!tracking && !main.classList.contains('scrubbing')) compass();
   } else {
     ctx.drawImage(front, 0, 0, W, H);
     if (mode === 2) movie();
@@ -2414,8 +2887,12 @@ function say(t, extra = '') {
     $('readout').innerHTML =
       '<div>' + t + '</div><span id="readMore">' + extra + '</span>' + btn('dismiss', icon('close'), '', 'Close');
     $('readMore').dataset.html = extra;
-    $('readMore').onclick = (e) => e.target.closest('#moonMore') && moonPanel('tonight');
+    $('readMore').onclick = (e) => {
+      if (e.target.closest('#moonMore')) moonPanel('tonight');
+      if (e.target.closest('#onScreen')) showOnScreen(guide.s);
+    };
     $('dismiss').onclick = () => {
+      guide = null;
       selected = [];
       say('');
       draw();
@@ -2425,6 +2902,7 @@ function say(t, extra = '') {
 function readStar() {
   if (!selected.length) return;
   let s = selected[0];
+  if (guide?.s === s) return steerGuide(true);
   if (measure) {
     if (selected.length < 2) say('<b>' + s.name + '</b> · Pick a second star');
     else {
@@ -2481,6 +2959,7 @@ function tap(x, y) {
     // Brighter wins a close call, but no more than Sirius does, so the Moon doesn't take taps on its neighbours.
     .sort(([a, d], [b, e]) => d + max(a.m, -1.5) * 1.3 - e - max(b.m, -1.5) * 1.3);
   if (!close.length) {
+    guide = null;
     selected = [];
     say('');
     draw();
@@ -2489,6 +2968,7 @@ function tap(x, y) {
   selectStar(close[0][0]);
 }
 function selectStar(hit) {
+  if (guide && guide.s !== hit) guide = null;
   selected = measure && selected.length === 1 && selected[0] !== hit ? [selected[0], hit] : [hit];
   readStar();
   draw();
@@ -2507,7 +2987,6 @@ function endGesture() {
 c.onpointerdown = (e) => {
   if (mode > 1 || (mode && drag) || fingers.size >= 2) return;
   closePanel();
-  if (!tracking && !tour) stop();
   c.setPointerCapture(e.pointerId);
   if (!mode) {
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
@@ -2630,12 +3109,13 @@ function restore() {
   say('');
   flyTo(...home);
 }
+// `date` is a local wall-clock string, or an instant in milliseconds.
 function configure(city, date, heading, tilt, z = 1) {
   stop();
   place = city;
-  base = Date.parse(date + 'Z') - place[3] * 3600000;
-  offset = 0;
-  timeGoal = move = null;
+  base = typeof date === 'number' ? date : Date.parse(date + 'Z') - place[3] * 3600000;
+  offset = spin = 0;
+  sweep = move = null;
   coords();
   home = [heading, tilt, z];
   [az, pitch, zoom] = home;
@@ -2655,7 +3135,6 @@ function targetName(id) {
 // Use the same selection and scoring paths for touch, keyboard and assistive technology.
 function skyList() {
   if (mode === 2 || (mode && victory)) return;
-  stop();
   const ids = mode
     ? challenges[level][4]
     : view
@@ -2712,15 +3191,15 @@ let panelTrigger;
 function parkMenu() {
   if ($('panel').contains($('tray'))) $('stash').append($('tray'));
 }
-function panel(title, body, keepClock = false) {
+function panel(title, body) {
   parkMenu();
-  if (!tracking && !keepClock) stop();
   if ($('panel').hidden) {
     panelTrigger = document.activeElement;
     for (const child of main.children) if (child !== $('panel') && child !== $('shade')) child.inert = true;
   }
   document.querySelector('.leaving')?.remove();
   $('shade').hidden = false;
+  $('panel').className = 'card';
   $('panel').innerHTML =
     '<div class="row spread"><h2 id="panelTitle">' +
     title +
@@ -2735,7 +3214,7 @@ function panel(title, body, keepClock = false) {
 }
 // Closed by hand, which also drops a tour that was waiting for a place or sensor.
 function dismissPanel() {
-  tourPending = null;
+  tourPending = guidePending = null;
   closePanel();
 }
 function closePanel() {
@@ -2784,6 +3263,8 @@ $('panel').addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!$('panel').hidden) return dismissPanel();
+    if (!$('timeline').hidden) return showTimeline(false);
+    guide = null;
     say('');
     selected = [];
     draw();
@@ -3026,54 +3507,92 @@ function recall(key, fallback) {
   }
 }
 let currentTimer;
-function useDevice() {
-  const target = $('locate'),
-    note = $('locateNote');
-  if (!navigator.geolocation) {
-    note.textContent = 'Location is unavailable. Enter coordinates below.';
-    return;
-  }
-  note.textContent = 'Finding your position…';
-  target.disabled = true;
-  navigator.geolocation.getCurrentPosition(
-    ({ coords }) => {
-      if (!target.isConnected) return;
-      $('city').value = -1;
-      $('lat').value = limit(coords.latitude, -89.99, 89.99).toFixed(3);
-      $('lon').value = coords.longitude.toFixed(3);
-      $('zone').value = -new Date().getTimezoneOffset() / 60;
-      $('now').click();
-      target.disabled = false;
-      note.textContent = 'Using your device clock. Apply to save this location on this device.';
-    },
-    () => {
-      target.disabled = false;
-      note.textContent = 'Couldn’t get a location. Pick a city or enter coordinates below.';
-    },
-    { timeout: 10000, maximumAge: 300000 },
-  );
-}
-function realTime() {
-  if (mode) return;
+// Follow the clock, refreshing every 15 seconds.
+function startLive() {
   stop();
-  if (abs(Date.now() - stamp()) > 120000) dissolve();
+  sweep = null;
+  spin = offset = 0;
   base = Date.now();
-  offset = 0;
-  timeGoal = null;
-  updateClock();
-  $('live').classList.add('active');
-  $('live').setAttribute('aria-pressed', 'true');
+  live = true;
   currentTimer = setInterval(() => {
-    if (!document.hidden) {
+    if (!document.hidden && !sweep) {
       base = Date.now();
       updateClock();
     }
   }, 15000);
+  updateClock();
+}
+// Back to the present: a sweep across the sky, or a cut when something else is about to move it.
+function realTime(instant = false) {
+  if (mode) return;
+  if (!instant) return timeTo(Date.now(), undefined, startLive);
+  if (abs(Date.now() - stamp()) > 120000) dissolve();
+  startLive();
+}
+// Change place, keeping the time: the present, if the chart followed it.
+function applyPlace(p, now = live) {
+  const time = sweep ? sweep.end : stamp();
+  stopMotion();
+  remember('place', p);
+  dissolve();
+  configure(p, time, p[1] < 0 ? 180 : 0, 32);
+  placeOptions();
+  if (now) startLive();
+  else updateClock();
+  if (tourPending || tour) beginTour(tourPending?.from);
+}
+function placeOptions() {
+  const known = cities.some((p) => p[0] === place[0]);
+  $('placeSelect').innerHTML =
+    (known ? '' : '<option value="here" selected>' + (place[0] === 'Custom' ? 'Coordinates' : place[0]) + '</option>') +
+    cities
+      .map((p, i) => '<option value="' + i + '" ' + (p[0] === place[0] ? 'selected' : '') + '>' + p[0] + '</option>')
+      .join('') +
+    '<option value="custom">Coordinates…</option>';
+}
+async function locateMe() {
+  const button = $('locate');
+  if (button.classList.contains('busy')) return;
+  button.classList.add('busy');
+  say('Finding your location…');
+  const site = navigator.geolocation ? await currentSite() : null;
+  button.classList.remove('busy');
+  if (mode) return;
+  if (!site) return say('Couldn’t get your location. Pick a city or enter coordinates.');
+  applyPlace(site, true);
+  say('Your sky, right now · Your location stays on this device');
+}
+function customPlace() {
+  panel(
+    'Your coordinates',
+    `<form id="site"><div class="row"><label>Latitude (+ north)<input type="number" step="any" min="-89.99" max="89.99" required id="lat" value="${place[1]}"></label><label>Longitude (+ east)<input type="number" step="any" min="-180" max="180" required id="lon" value="${place[2]}"></label></div><label>Hours from UTC<input type="number" step=".25" min="-12" max="14" id="zone" required value="${place[3]}"></label><p>Check the offset for daylight saving time. Your coordinates stay on this device.</p><button class="primary entry">Use these coordinates</button></form>`,
+  );
+  $('site').onsubmit = (e) => {
+    e.preventDefault();
+    const site = ['Custom', +$('lat').value, +$('lon').value, +$('zone').value];
+    closePanel();
+    applyPlace(site);
+  };
+}
+// Callers that need a place point at the selector at the foot of the sky.
+function settings() {
+  closePanel();
+  if (mode) exploreSky();
+  const pick = $('placeSelect');
+  pick.focus();
+  try {
+    pick.showPicker();
+  } catch {}
+  say('Pick your place below, or tap the arrow beside it to use where you are');
 }
 function locateStar() {
   panel(
     'Find a star',
-    '<label>Star or pattern<input id="searchStars" type="search" autocomplete="off" placeholder="Polaris, Sirius, Orion, Moon…" /></label><p>Choose a star to face it. Heights are relative to the horizon at the selected time.</p><div id="matches"></div>',
+    '<label>Star or pattern<input id="searchStars" type="search" autocomplete="off" placeholder="Polaris, Sirius, Orion, Moon…" /></label><p>' +
+      (phoneSky()
+        ? 'Choose a star and your phone leads you to it in the real sky.'
+        : 'Choose a star to face it. Heights are relative to the horizon at the selected time.') +
+      '</p><div id="matches"></div>',
   );
   function results() {
     const term = $('searchStars').value.trim().toLowerCase();
@@ -3102,13 +3621,7 @@ function locateStar() {
         .join('') || '<p>No matching star. Try a shorter name.</p>';
     options.forEach(
       (s, i) =>
-        ($('match' + i).onclick = () => {
-          closePanel();
-          stopMotion();
-          flyTo(s.az, s.alt, 1.5);
-          if (s.m > mag) mag = 6.2;
-          selectStar(s);
-        }),
+        ($('match' + i).onclick = () => faceTarget(s)),
     );
   }
   $('searchStars').oninput = results;
@@ -3219,17 +3732,14 @@ function moonNight(day) {
 }
 // Show the sky at that time and face the Moon.
 function showMoonNight(day) {
-  const best = moonNight(day).time;
+  const best = Math.round(moonNight(day).time / 300000) * 300000,
+    there = moonAt(best, place);
   endTour();
   closePanel();
   stopMotion();
-  stop();
-  dissolve();
-  base = Math.round(best / 300000) * 300000;
-  offset = 0;
-  timeGoal = null;
-  updateClock();
-  flyTo(moon.az, limit(moon.alt, 8, 80), max(zoom, 1));
+  // The sky sweeps to that night while the view turns to where the Moon will be.
+  timeTo(best);
+  flyTo(there.az, limit(there.alt, 8, 80), max(zoom, 1), sweep.seconds);
   selectStar(moon);
 }
 function moonTonight() {
@@ -3432,12 +3942,7 @@ function showMoonTab(tab) {
   view.setAttribute('aria-labelledby', 'tab-' + tab);
   view.innerHTML = tab === 'tonight' ? moonTonight() : tab === 'calendar' ? moonCalendar() : moonPhaseList();
   if ($('faceMoon'))
-    $('faceMoon').onclick = () => {
-      closePanel();
-      stopMotion();
-      flyTo(moon.az, moon.alt, max(zoom, 1));
-      selectStar(moon);
-    };
+    $('faceMoon').onclick = () => faceTarget(moon);
   if (tab === 'calendar') {
     const turn = (step) => {
       let [y, m] = moonState.month;
@@ -3475,38 +3980,6 @@ function showMoonTab(tab) {
       };
 }
 
-function settings() {
-  panel(
-    'Set your sky',
-    `<form id="site"><button type="button" class="entry" id="locate">Use my location</button><p id="locateNote" role="status">Optional. Your coordinates stay on this device. You can also pick a city or enter coordinates.</p><label>Location<select id="city">${cities.map((p, i) => '<option value="' + i + '" ' + (p[0] === place[0] ? 'selected' : '') + '>' + p[0] + '</option>').join('')}<option value="-1" ${!cities.some((p) => p[0] === place[0]) ? 'selected' : ''}>Custom coordinates</option></select></label>
- <div class="row"><label>Latitude (+ north)<input type="number" step="any" min="-89.99" max="89.99" required id="lat" value="${place[1]}"></label><label>Longitude (+ east)<input type="number" step="any" min="-180" max="180" required id="lon" value="${place[2]}"></label></div>
- <div class="row"><label style="flex:2.2">Local date and time<input type="datetime-local" id="when" required value="${local().toISOString().slice(0, 16)}" min="1900-01-01T00:00" max="2100-12-31T23:59"></label><label>UTC hours<input type="number" step=".25" min="-12" max="14" id="zone" required value="${place[3]}"></label></div>
- <p class="small" style="margin-top:7px">Check the UTC offset for daylight saving time. The chart always shows stars, even in daylight.</p>
- <div class="row spread"><button type="button" id="now">Use current time</button><button class="primary">Apply sky</button></div></form>`,
-  );
-  $('locate').onclick = useDevice;
-  $('city').onchange = () => {
-    let p = cities[+$('city').value];
-    if (p) {
-      $('lat').value = p[1];
-      $('lon').value = p[2];
-      $('zone').value = p[3];
-    }
-  };
-  $('lat').oninput = $('lon').oninput = () => ($('city').value = -1);
-  $('now').onclick = () =>
-    ($('when').value = new Date(Date.now() + Number($('zone').value) * 3600000).toISOString().slice(0, 16));
-  $('site').onsubmit = (e) => {
-    e.preventDefault();
-    let p = [cities[$('city').value]?.[0] || 'Custom', +$('lat').value, +$('lon').value, +$('zone').value];
-    stopMotion();
-    remember('place', p);
-    dissolve();
-    configure(p, $('when').value, p[1] < 0 ? 180 : 0, 32);
-    mapControls();
-    if (tourPending || tour) beginTour();
-  };
-}
 function layers() {
   panel(
     'Map layers',
@@ -3525,97 +3998,229 @@ function layers() {
     }
   };
 }
-function updateClock(sliding = false) {
-  const t = local();
-  $('moment').innerHTML =
-    t.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) +
-    ' <span>' +
-    pad(t.getUTCHours()) +
-    ':' +
-    pad(t.getUTCMinutes()) +
-    '</span>';
-  if (!sliding) $('time').value = offset;
-  $('time').setAttribute('aria-valuetext', $('moment').textContent);
+function updateClock() {
   coords();
-  moonToolIcon();
   readStar();
+  showTime();
   draw();
 }
-// Keep the menu's Moon in step with the chart's, redrawing only when its shape visibly changes.
-function moonToolIcon() {
-  const tool = $('moonTool'),
-    key = Math.round(moon.lit * 40) + (moon.waxing ? 'w' : '') + (place[1] < 0 ? 's' : '');
-  if (!tool || tool.dataset.moon === key) return;
-  tool.dataset.moon = key;
-  tool.querySelector('svg.moon').outerHTML = moonIcon(moon.lit, moon.waxing, 21);
-}
+const hm = (t) => pad(t.getUTCHours()) + ':' + pad(t.getUTCMinutes()),
+  onDay = (t, opts) => t.toLocaleDateString('en-US', { timeZone: 'UTC', ...opts }),
+  wall = (time) => new Date(time + place[3] * hourMs);
 function stop() {
   clearInterval(currentTimer);
-  if ($('live')) {
-    $('live').classList.remove('active');
-    $('live').setAttribute('aria-pressed', 'false');
-  }
-  if (playing) {
-    playing = 0;
-    if ($('play')) {
-      $('play').innerHTML = icon('play');
-      $('play').setAttribute('aria-label', 'Play time lapse');
-    }
-  }
+  live = false;
 }
-function mapControls() {
-  $('tools').innerHTML =
-    btn('place', icon('pin') + place[0] + icon('down')) +
-    btn('live', 'Now', '', 'Use current time') +
-    btn('find', icon('search') + '<span class="wide">Find</span>', '', 'Find a star') +
-    btn(
-      'measure',
-      icon('ruler') + '<span class="wide">Measure</span>',
-      'push' + (measure ? ' active' : ''),
-      'Measure angular distance',
-    ) +
-    btn('layers', icon('layers') + '<span class="wide">Layers</span>', '', 'Map layers') +
-    btn('moonTool', moonIcon(moon.lit, moon.waxing, 21) + 'Moon calendar', '', 'Moon calendar and phases');
-  moonToolIcon();
+// The clock at the foot of the sky, and the timeline it opens.
+function showTime() {
+  if (mode) return;
+  const t = local();
+  $('clock').lastElementChild.textContent = (live ? 'Now' : onDay(t, { month: 'short', day: 'numeric' })) + ' · ' + hm(t);
+  $('now').setAttribute('aria-pressed', live);
+  drawTape();
+}
+function showTimeline(open = $('timeline').hidden) {
+  $('timeline').hidden = !open;
+  $('clock').setAttribute('aria-expanded', open);
+  if (open) drawTape();
+}
+// The timeline is centred on the chart's time. Near the middle it moves by minutes and hours,
+// farther out by whole days, up to 45 days either way. Let go and the sky sweeps to the new time,
+// which becomes the middle.
+const tapeEnd = 1080,
+  tapeCurve = 6.22,
+  tapeScale = tapeEnd / Math.sinh(tapeCurve),
+  tapeHours = (x) => tapeScale * Math.sinh(tapeCurve * x),
+  tapeX = (h) => Math.asinh(limit(h, -tapeEnd, tapeEnd) / tapeScale) / tapeCurve;
+let scrub = null;
+// The time under a point on the timeline: to five minutes near the middle, whole days beyond.
+function tapeTime(x) {
+  const h = tapeHours(limit(x, -1, 1)),
+    centre = stamp();
+  if (abs(h) <= 36) return Math.round((centre + h * hourMs) / 300000) * 300000;
+  return centre + Math.sign(h) * max(2, Math.round(abs(h) / 24)) * dayMs;
+}
+function tapeGoal() {
+  return scrub ?? sweep?.end ?? stamp();
+}
+function aboutNow(time) {
+  const minutes = Math.round((time - Date.now()) / 60000),
+    m = abs(minutes),
+    size =
+      m < 2
+        ? ''
+        : m < 60
+          ? m + ' min'
+          : m < 36 * 60
+            ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '')
+            : Math.round(m / 1440) + ' days';
+  return !size ? 'Right now' : minutes > 0 ? 'In ' + size : size + ' ago';
+}
+function drawTape() {
+  const box = $('tape');
+  const moving = scrub !== null || !!sweep?.scrubbed;
+  if (main.classList.contains('scrubbing') !== moving) {
+    main.classList.toggle('scrubbing', moving);
+    draw();
+  }
+  if ($('timeline').hidden || !box.clientWidth) return;
+  const w = box.clientWidth,
+    h = box.clientHeight,
+    half = w / 2 - 12,
+    k = min(2, devicePixelRatio || 1),
+    canvas = box.firstElementChild,
+    g = canvas.getContext('2d');
+  if (canvas.width !== Math.round(w * k)) {
+    canvas.width = Math.round(w * k);
+    canvas.height = Math.round(h * k);
+  }
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const centre = stamp(),
+    zone = place[3] * hourMs,
+    X = (t) => w / 2 + tapeX((t - centre) / hourMs) * half,
+    baseY = h - 10,
+    ink = color('paper'),
+    soft = color('soft'),
+    gold = color('gold'),
+    taken = [];
+  g.font = '500 11px ' + fontStack;
+  g.textAlign = 'center';
+  g.lineCap = 'round';
+  const tick = (x, size, col, width = 1) => {
+    g.strokeStyle = col;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(x, baseY);
+    g.lineTo(x, baseY - size);
+    g.stroke();
+  };
+  const write = (x, text, col, y = 12) => {
+    const half = g.measureText(text).width / 2 + 5;
+    if (x - half < 0 || x + half > w || taken.some(([a, b]) => x + half > a && x - half < b)) return;
+    taken.push([x - half, x + half]);
+    g.fillStyle = col;
+    g.fillText(text, x, y);
+  };
+  g.globalAlpha = 0.5;
+  tick(w / 2, h - 6, soft);
+  g.globalAlpha = 0.28;
+  g.strokeStyle = ink;
+  g.beginPath();
+  g.moveTo(4, baseY);
+  g.lineTo(w - 4, baseY);
+  g.stroke();
+  // Hours, while they are far enough apart to tell.
+  for (let n = Math.ceil((centre + zone) / hourMs - 48); n <= (centre + zone) / hourMs + 48; n++) {
+    const t = n * hourMs - zone,
+      hour = ((n % 24) + 24) % 24,
+      gap = abs(X(t + hourMs) - X(t));
+    if (!hour || (hour % 6 ? gap < 5 : gap * 6 < 7)) continue;
+    g.globalAlpha = hour % 6 ? 0.35 : 0.6;
+    tick(X(t), hour % 6 ? 6 : 10, ink);
+  }
+  // Days: a tick at each midnight, the date over the day while there's room, months farther out.
+  const today = Math.floor((centre + zone) / dayMs),
+    labels = [];
+  for (let d = today - 46; d <= today + 46; d++) {
+    const t = d * dayMs - zone,
+      x = X(t),
+      width = X(t + dayMs) - x,
+      date = new Date(d * dayMs);
+    if (x < 0 || x > w) continue;
+    g.globalAlpha = width < 3 ? 0.35 : 0.75;
+    tick(x, date.getUTCDate() === 1 ? 20 : 14, date.getUTCDate() === 1 ? gold : ink, 1.2);
+    if (width > 26)
+      labels.push([x + width / 2, (width > 70 ? onDay(date, { weekday: 'short' }) + ' ' : '') + date.getUTCDate(), 1]);
+    if (date.getUTCDate() === 1) labels.push([x + 2, onDay(date, { month: 'short' }), 0]);
+  }
+  g.globalAlpha = 1;
+  // The days nearest the middle get their names first.
+  labels.sort((a, b) => a[2] - b[2] || abs(a[0] - w / 2) - abs(b[0] - w / 2));
+  for (const [x, text, kind] of labels) write(x, text, kind ? soft : gold);
+  const present = X(Date.now());
+  if (abs(Date.now() - centre) < tapeEnd * hourMs) {
+    g.fillStyle = color('info');
+    g.beginPath();
+    g.arc(present, baseY, 3.5, 0, 7);
+    g.fill();
+  }
+  const goal = tapeGoal(),
+    at = tapeX((goal - centre) / hourMs);
+  $('knob').style.transform = 'translateX(' + (at * half).toFixed(1) + 'px)';
+  const t = wall(goal);
+  $('tlWhen').firstElementChild.textContent =
+    onDay(t, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + hm(t);
+  $('tlWhen').lastElementChild.textContent = live && !scrub ? 'Following the clock' : aboutNow(goal);
+  box.setAttribute('aria-valuenow', Math.round((goal - Date.now()) / dayMs));
+  box.setAttribute('aria-valuetext', $('tlWhen').firstElementChild.textContent + ', ' + $('tlWhen').lastElementChild.textContent);
+}
+function tapeAt(e) {
+  const r = $('tape').getBoundingClientRect();
+  scrub = tapeTime((e.clientX - r.left - r.width / 2) / (r.width / 2 - 12));
+  drawTape();
+}
+function layoutSky() {
+  $('find').innerHTML = icon('search');
+  $('measure').innerHTML = icon('ruler');
+  $('layers').innerHTML = icon('layers');
+  $('moonTool').innerHTML = icon('moon');
+  $('locate').innerHTML = icon('locate');
+  $('placeBox').firstElementChild.insertAdjacentHTML('afterbegin', icon('pin'));
+  $('placeBox').firstElementChild.insertAdjacentHTML('beforeend', icon('down'));
+  $('clock').insertAdjacentHTML('afterbegin', icon('clock'));
   $('moonTool').onclick = () => moonPanel();
-  $('live').onclick = realTime;
   $('find').onclick = locateStar;
-  $('place').onclick = settings;
   $('layers').onclick = layers;
-  $('measure').setAttribute('aria-pressed', measure);
   $('measure').onclick = () => {
     closePanel();
     measure = !measure;
     $('measure').setAttribute('aria-pressed', measure);
     selected = [];
-    $('measure').classList.toggle('active', measure);
     say(measure ? 'Tap two stars to measure their separation.' : '');
     draw();
   };
-  $('bar').innerHTML =
-    btn('play', icon('play'), 'square', 'Play time lapse') +
-    '<div id="moment"></div><input id="time" aria-label="Time of observation" type="range" min="-360" max="360" step="5">' +
-    btn('reset', icon('reset') + '<span class="wide">Reset</span>', '', 'Reset time and direction');
-  $('time').oninput = (e) => {
+  $('placeSelect').onchange = (e) => {
+    const v = e.target.value;
+    if (v === 'here') return;
+    if (v !== 'custom') return applyPlace([...cities[+v]]);
+    placeOptions();
+    customPlace();
+  };
+  $('locate').onclick = locateMe;
+  $('clock').onclick = () => showTimeline();
+  $('now').onclick = () => realTime();
+  const tape = $('tape');
+  tape.onpointerdown = (e) => {
+    tape.setPointerCapture(e.pointerId);
+    tapeAt(e);
+  };
+  tape.onpointermove = (e) => scrub !== null && tapeAt(e);
+  tape.onpointerup = () => {
+    if (scrub === null) return;
+    const goal = scrub;
+    scrub = null;
     stopMotion();
-    stop();
-    timeGoal = +e.target.value;
-    draw();
+    timeTo(goal);
+    sweep.scrubbed = true;
   };
-  $('play').onclick = () => {
-    stopMotion();
-    if (playing) return stop();
-    if (offset >= 360) offset = -360;
-    $('play').innerHTML = icon('pause');
-    $('play').setAttribute('aria-label', 'Pause time lapse');
-    timeGoal = null;
-    playing = 1;
+  tape.onpointercancel = () => {
+    scrub = null;
+    drawTape();
   };
-  $('reset').onclick = () => {
-    stop();
-    timeGoal = 0;
-    restore();
+  tape.onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1, PageUp: 24, PageDown: -24 }[e.key];
+    if (e.key === 'Home') realTime();
+    else if (step) timeTo(tapeGoal() + step * (e.shiftKey ? 24 : 1) * hourMs);
+    else return;
+    sweep.scrubbed = true;
+    e.preventDefault();
   };
+}
+// Show the sky's controls for the current place and settings.
+function skyControls() {
+  placeOptions();
+  $('measure').setAttribute('aria-pressed', measure);
   updateClock();
 }
 const films = [
@@ -4316,7 +4921,6 @@ function win(txt) {
   try {
     localStorage.nightsky = JSON.stringify([...won]);
   } catch {}
-  $('points').innerHTML = icon('star') + won.size + ' / ' + names.length;
   mission();
   draw();
   setTimeout(() => tone(4), 130);
@@ -4341,10 +4945,6 @@ function mission() {
     active = hint && !victory;
   $('hint').hidden = victory || finished || (flash && hint);
   $('skyList').hidden = flash || victory;
-  $('points').setAttribute(
-    'aria-label',
-    'Open sky journal, ' + won.size + ' of ' + names.length + ' discoveries',
-  );
   $('hint').innerHTML = icon('hint') + 'Hint';
   let title = victory
     ? flash
@@ -4484,8 +5084,14 @@ function setMode(m) {
   say('');
   mode = m;
   main.classList.toggle('free', !m);
-  for (let k of ['bar', 'tools', 'zoom']) $(k).hidden = !!m;
+  for (let k of ['rail', 'where']) $(k).hidden = !!m;
   for (let k of ['mission', 'status', 'hint']) $(k).hidden = !m;
+  showTimeline(false);
+  scrub = null;
+  main.classList.remove('scrubbing');
+  $('switch').innerHTML = icon(m ? 'compass' : 'stars');
+  $('switch').classList.toggle('prominent', !!m);
+  $('switch').ariaLabel = $('switch').title = m ? 'Open the live sky' : 'Back to the challenges';
   $('game').setAttribute('aria-current', !!m);
   $('explore').setAttribute('aria-current', !m);
   c.setAttribute(
@@ -4503,7 +5109,8 @@ function loadQuest(n) {
   if (!turn) dissolve();
   drag = null;
   if (tracking) stopMotion();
-  if (!mode) cacheMap = { place, base, offset, az, pitch, zoom, home, labels, lines, mag, grid, measure };
+  if (!mode)
+    cacheMap = { place, base: sweep?.end ?? stamp(), live, az, pitch, zoom, home, labels, lines, mag, grid, measure };
   level = n;
   found.clear();
   victory = hint = finished = false;
@@ -4559,62 +5166,28 @@ function exploreSky() {
   dissolve();
   setMode(0);
   victory = false;
+  // The sky opens where it was left, or on the present.
+  const saved = recall('place', null);
   if (cacheMap) {
-    ({ place, base, offset, az, pitch, zoom, home, labels, lines, mag, grid, measure } = cacheMap);
+    ({ place, base, az, pitch, zoom, home, labels, lines, mag, grid, measure } = cacheMap);
+    offset = spin = 0;
     selected = [];
-    coords();
   } else {
-    const saved = recall('place', null);
-    if (saved) {
-      const site = [...saved];
-      site[0] = cities.find((p) => p[0] === site[0])?.[0] || 'Custom';
-      configure(
-        site,
-        new Date(Date.now() + site[3] * 3600000).toISOString().slice(0, 16),
-        site[1] < 0 ? 180 : 0,
-        31,
-      );
-    } else configure(cities[0], '2026-01-31T22:00', 0, 31);
+    const site = [...(saved || cities[0])];
+    site[0] =
+      cities.find((p) => p[0] === site[0])?.[0] || (site[0] === 'My location' ? 'My location' : 'Custom');
+    configure(site, Date.now(), site[1] < 0 ? 180 : 0, 31);
     lines = labels = true;
     mag = 6.2;
   }
-  mapControls();
+  if (!cacheMap || cacheMap.live) startLive();
+  skyControls();
   resize();
-  if (!cacheMap && !recall('place', null)) say('Sample sky · Choose your location in the menu');
-  else {
-    if (!cacheMap) realTime();
-    say('Drag to turn · Pinch to zoom · Tap a star');
-  }
-}
-function journal() {
-  usage.track('journal opened');
-  panel(
-    'Sky journal',
-    '<label>Observing notes<textarea id="log" rows="4" placeholder="Date, place, direction, what you saw…"></textarea></label><p id="savedNote" role="status">Notes stay on this device.</p>' +
-      '<p>Jump anywhere in the sky. A gold star marks each discovery you’ve made.</p>' +
-      names
-        .map(
-          (n, i) =>
-            '<button class="entry" id="go' +
-            i +
-            '">' +
-            n +
-            '<span>' +
-            (won.has(i) ? '★ Logged' : 'Play') +
-            '</span></button>' +
-            (won.has(i) ? '<p>' + (challenges[i]?.[5] || films[order[i - 8]][1]) + '</p>' : ''),
-        )
-        .join(''),
+  say(
+    saved
+      ? 'Drag to turn · Pinch to zoom · Tap a star'
+      : 'Sample place · Pick yours below, or tap the arrow to use where you are',
   );
-  $('log').value = recall('log', '');
-  $('log').oninput = (e) => {
-    remember('log', e.target.value);
-    $('savedNote').textContent =
-      recall('log', null) === e.target.value
-        ? 'Saved on this device.'
-        : 'Storage unavailable. Copy your note before closing.';
-  };
-  names.forEach((n, i) => ($('go' + i).onclick = () => loadQuest(i)));
 }
 // Each field topic can be explored independently. A correct answer records mastery.
 const topics = [
@@ -4633,7 +5206,7 @@ const topics = [
   [
     'Face the right part of the sky',
     'Use a place, a clock and two angles.',
-    'Open Sky and tap the pin. Set your location, local time and UTC offset. Check daylight saving time if you choose a city. Now uses the current instant. Drag the sky until the compass shows the direction you face.',
+    'Open Sky and pick your place at the bottom, or tap the arrow beside it to use where you are. Tap the clock to choose a time, or Now for the present. Check daylight saving time if you choose a city. Drag the sky until the compass shows the direction you face.',
     'Azimuth is the bearing clockwise from true north. North is 0°, east 90°, south 180° and west 270°. Altitude starts at 0° on a flat horizon and reaches 90° directly overhead, the zenith.',
     'Switch on the grid in Layers. Tap a bright star and find its altitude and bearing. Choose Point at sky to follow your phone. Aim its back at the stars. If the compass drifts, use Align to north in the menu. Drag to switch back to manual control.',
     'Where is a star at 90° azimuth and 45° altitude?',
@@ -4646,8 +5219,8 @@ const topics = [
     'Measure with your hand',
     'Turn a gap on the map into a distance you can see.',
     'Extend one arm fully. A closed fist spans roughly 10°, three middle fingers about 5° and a little finger about 1°. Personal proportions vary. These are angular gaps, independent of how far away the stars are.',
-    'Use Measure in Sky and tap two bright points. Zooming changes their separation on the screen but leaves the measured angle unchanged.',
-    'Compare the two outer stars of the Big Dipper’s bowl, Merak and Dubhe. Their gap is about half a fist. Find them by name with the search tool when they are up.',
+    'Tap the ruler in Sky, then two bright points. Zooming changes their separation on the screen but leaves the measured angle unchanged.',
+    'Compare the two outer stars of the Big Dipper’s bowl, Merak and Dubhe. Their gap is about half a fist. Find them by name with the magnifier when they are up.',
     'About how many degrees do three fists cover?',
     ['30°', '3°', '90°'],
     0,
@@ -4707,7 +5280,7 @@ const topics = [
     'Predict how the sky changes over hours and seasons.',
     'Earth turns eastward, making the sky appear to drift westward. Watch the stars circle a celestial pole. Some stars stay above your horizon all night. Others rise and set. A star near the pole moves in a much smaller arc.',
     'At the same clock time, the star field shifts a little each night as Earth orbits the Sun. A pattern visible one evening may be below your horizon months later.',
-    'Move the time slider forward two hours, then back. Compare the motion of a star near a pole with one farther away. Use the date picker to repeat the experiment three months later.',
+    'Tap the clock and drag the timeline two hours ahead, then back. Compare the motion of a star near a pole with one farther away. Then drag far out to jump a few weeks at a time and repeat the experiment three months later.',
     'Which star traces the smallest circle around the pole?',
     ['The closest to the pole', 'The brightest', 'The reddest'],
     0,
@@ -4767,104 +5340,164 @@ const checklist = [
   'Record what I saw',
 ];
 function updateProgress() {
-  $('courseCount').textContent = mastered.size + ' of ' + topics.length + ' topics mastered';
+  $('courseCount').textContent = mastered.size + ' of ' + topics.length + ' lessons learned';
   $('courseProgress').value = mastered.size;
 }
-function guide() {
-  usage.track('guide opened');
-  const canList = (!victory && mode === 1) || !mode;
-  panel(
-    'Beginner’s guide',
+// The journal is a field notebook: lessons, the challenges, your notes and the rest.
+const journalTabs = [
+  ['lessons', 'Lessons'],
+  ['challenges', 'Challenges'],
+  ['notes', 'Notes'],
+  ['more', 'More'],
+];
+let journalTab = 'lessons';
+function journal(tab = journalTab) {
+  usage.track(tab === 'lessons' ? 'guide opened' : 'journal opened');
+  const canList = !victory && mode === 1;
+  const lessons =
     '<div class="notice"><b>Want to find them for real?</b><p>The tour picks what’s up from where you are and leads you there one star at a time.</p>' +
-      btn('toTour', 'Start tonight’s tour', 'primary entry') +
-      '</div><p>Start with the dark, then learn to read the sky. Open any topic, try it outdoors or in the game, and answer its field question to log your progress.</p>' +
-      '<div class="row spread"><b id="courseCount"></b>' +
-      btn('night', icon('moon') + (red ? 'Restore color' : 'Red light')) +
+    btn('toTour', 'Start tonight’s tour', 'primary entry') +
+    '</div><p>Start with the dark, then learn to read the sky. Open a lesson, try it outdoors or in the game, and answer its question to tick it off.</p>' +
+    '<p class="tally"><b id="courseCount"></b></p><progress id="courseProgress" aria-label="Lessons learned" max="' +
+    topics.length +
+    '"></progress>' +
+    topicOrder
+      .map((i) => [topics[i], i])
+      .map(
+        ([[title, intro, a, b, field, q, answers, key, why, action], i]) =>
+          '<details class="topic" id="topic' +
+          i +
+          '"><summary><span id="badge' +
+          i +
+          '">' +
+          (mastered.has(i) ? '✓' : '○') +
+          '</span> ' +
+          title +
+          '</summary>' +
+          '<p><b>' +
+          intro +
+          '</b></p>' +
+          (figures[i] ? figure(figures[i], recall('place', null)?.[1]) : '') +
+          '<p>' +
+          a +
+          '</p><p>' +
+          (typeof b === 'function' ? b() : b) +
+          '</p><p class="notice">' +
+          field +
+          '</p>' +
+          btn(
+            'try' + i,
+            typeof action === 'number'
+              ? 'Practice in the sky'
+              : {
+                  night: 'Switch sky color',
+                  place: 'Set my sky',
+                  measure: 'Measure a pair',
+                  time: 'Watch the sky turn',
+                  journal: 'Write an observing note',
+                }[action],
+            'primary',
+          ) +
+          '<fieldset><legend>' +
+          q +
+          '</legend>' +
+          answers.map((answer, j) => btn('answer' + i + '-' + j, answer, 'entry')).join('') +
+          '<p role="status" id="explain' +
+          i +
+          '">' +
+          (mastered.has(i) ? why : '') +
+          '</p></fieldset></details>',
+      )
+      .join('');
+  const games =
+    '<p class="tally"><b>' +
+    won.size +
+    ' of ' +
+    names.length +
+    ' found</b></p><p>Jump to any challenge. A star marks each discovery you’ve logged.</p>' +
+    (canList ? btn('listAction', 'Choose targets from a list', 'entry') : '') +
+    names
+      .map(
+        (n, i) =>
+          '<button class="entry" id="go' +
+          i +
+          '">' +
+          n +
+          '<span>' +
+          (won.has(i) ? '★ Logged' : 'Play') +
+          '</span></button>' +
+          (won.has(i) ? '<p>' + (challenges[i]?.[5] || films[order[i - 8]][1]) + '</p>' : ''),
+      )
+      .join('');
+  const notes =
+    '<label>Observing notes<textarea id="log" rows="7" placeholder="Date, place, direction, what you saw…"></textarea></label><p id="savedNote" role="status">Notes stay on this device.</p>' +
+    '<h3>Out in the field</h3>' +
+    checklist
+      .map(
+        (task, i) =>
+          '<label class="tick"><input id="task' +
+          i +
+          '" type="checkbox" ' +
+          (recall('task' + i, false) ? 'checked' : '') +
+          '>' +
+          task +
+          '</label>',
+      )
+      .join('');
+  const more =
+    btn('night', icon('moon') + (red ? 'Restore color' : 'Red light for dark eyes'), 'entry') +
+    btn('offlineHelp', icon('download') + 'Install & use offline', 'entry') +
+    '<h3>Privacy</h3><label class="tick"><input id="statistics" type="checkbox" aria-describedby="statisticsNote">Share usage statistics</label><p id="statisticsNote"></p>' +
+    $('notes').innerHTML +
+    '<p>The star-finding tips are also <a href="./guide/">a web page you can share</a>.</p>';
+  const pages = { lessons, challenges: games, notes, more };
+  panel(
+    'Sky journal',
+    '<div class="tabs dividers" role="tablist" aria-label="Journal sections">' +
+      journalTabs
+        .map(
+          ([key, name]) =>
+            '<button role="tab" id="jtab-' + key + '" aria-controls="jpage-' + key + '">' + name + '</button>',
+        )
+        .join('') +
       '</div>' +
-      '<progress id="courseProgress" aria-label="Guide progress" max="' +
-      topics.length +
-      '"></progress>' +
-      (canList
-        ? btn('listAction', mode ? 'Choose targets from a list' : 'Browse visible stars', 'entry')
-        : '') +
-      topicOrder
-        .map((i) => [topics[i], i])
+      journalTabs
         .map(
-          ([[title, intro, a, b, field, q, answers, key, why, action], i]) =>
-            '<details class="topic" id="topic' +
-            i +
-            '"><summary><span id="badge' +
-            i +
-            '">' +
-            (mastered.has(i) ? '✓' : '○') +
-            '</span> ' +
-            title +
-            '</summary>' +
-            '<p><b>' +
-            intro +
-            '</b></p>' +
-            (figures[i] ? figure(figures[i], recall('place', null)?.[1]) : '') +
-            '<p>' +
-            a +
-            '</p><p>' +
-            (typeof b === 'function' ? b() : b) +
-            '</p><p class="notice">' +
-            field +
-            '</p>' +
-            btn(
-              'try' + i,
-              typeof action === 'number'
-                ? 'Practice in the sky'
-                : {
-                    night: 'Switch sky color',
-                    place: 'Set my sky',
-                    measure: 'Measure a pair',
-                    time: 'Watch the sky turn',
-                    journal: 'Open observing log',
-                  }[action],
-              'primary',
-            ) +
-            '<fieldset><legend>' +
-            q +
-            '</legend>' +
-            answers.map((answer, j) => btn('answer' + i + '-' + j, answer, 'entry')).join('') +
-            '<p role="status" id="explain' +
-            i +
-            '">' +
-            (mastered.has(i) ? why : '') +
-            '</p></fieldset></details>',
+          ([key]) =>
+            '<section role="tabpanel" id="jpage-' + key + '" aria-labelledby="jtab-' + key + '">' + pages[key] + '</section>',
         )
-        .join('') +
-      '<h3>Out in the field</h3>' +
-      checklist
-        .map(
-          (task, i) =>
-            '<label><input id="task' +
-            i +
-            '" type="checkbox" ' +
-            (recall('task' + i, false) ? 'checked' : '') +
-            '>' +
-            task +
-            '</label>',
-        )
-        .join('') +
-      btn('toNotes', 'Write an observing note', 'entry') +
-      btn('offlineHelp', 'Install & offline', 'entry') +
-      '<p>The star-finding tips are also <a href="./guide/">a web page you can share</a>.</p><h3>Privacy</h3><label><input id="statistics" type="checkbox" aria-describedby="statisticsNote">Share usage statistics</label><p id="statisticsNote"></p>' +
-      $('notes').innerHTML,
+        .join(''),
   );
+  $('panel').classList.add('notebook');
+  journalTabs.forEach(([key], i) => {
+    $('jtab-' + key).onclick = () => showJournalTab(key);
+    $('jtab-' + key).onkeydown = (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = journalTabs[(i + step + journalTabs.length) % journalTabs.length][0];
+      showJournalTab(next);
+      $('jtab-' + next).focus();
+    };
+  });
   usage.controls();
   updateProgress();
   if (canList) $('listAction').onclick = skyList;
+  names.forEach((n, i) => ($('go' + i).onclick = () => loadQuest(i)));
   $('toTour').onclick = startTour;
-  $('toNotes').onclick = journal;
   $('offlineHelp').onclick = installPanel;
+  $('log').value = recall('log', '');
+  $('log').oninput = (e) => {
+    remember('log', e.target.value);
+    $('savedNote').textContent =
+      recall('log', null) === e.target.value ? 'Saved on this device.' : 'Storage unavailable. Copy your note before closing.';
+  };
   $('night').onclick = () => {
     red = !red;
     main.classList.toggle('red', red);
     palette();
     draw();
-    $('night').innerHTML = icon('moon') + (red ? 'Restore color' : 'Red light');
+    $('night').innerHTML = icon('moon') + (red ? 'Restore color' : 'Red light for dark eyes');
   };
   checklist.forEach((_, i) => ($('task' + i).onchange = (e) => remember('task' + i, e.target.checked)));
   topics.forEach((topic, i) => {
@@ -4878,16 +5511,13 @@ function guide() {
         closePanel();
         return;
       }
-      if (action === 'journal') return journal();
+      if (action === 'journal') return showJournalTab('notes');
       if (typeof action === 'number') return loadQuest(action);
       closePanel();
       exploreSky();
       if (action === 'place') settings();
       if (action === 'measure' && !measure) $('measure').click();
-      if (action === 'time') {
-        stop();
-        $('play').click();
-      }
+      if (action === 'time') timeTo((sweep?.end ?? stamp()) + 6 * hourMs, 9);
     };
     answers.forEach(
       (_, j) =>
@@ -4905,6 +5535,16 @@ function guide() {
         }),
     );
   });
+  showJournalTab(tab);
+}
+function showJournalTab(tab) {
+  journalTab = tab;
+  for (const [key] of journalTabs) {
+    $('jtab-' + key).setAttribute('aria-selected', key === tab);
+    $('jtab-' + key).tabIndex = key === tab ? 0 : -1;
+    $('jpage-' + key).hidden = key !== tab;
+  }
+  $('panel').scrollTop = 0;
 }
 
 Object.assign(paths, {
@@ -5020,9 +5660,9 @@ function updateBearing() {
     ? pitch < -5
       ? 'Lift your phone toward the sky'
       : (source === 'relative' ? 'Aligned by hand' : 'Compass estimate') + ' · ' + place[0]
-    : place[0] + ' · ' + $('moment').textContent;
+    : '';
   const html =
-    direction + ' &nbsp; / &nbsp; ' + Math.round(shownPitch) + '° altitude<small>' + info + '</small>';
+    direction + ' &nbsp; / &nbsp; ' + Math.round(shownPitch) + '° altitude' + (info && '<small>' + info + '</small>');
   if ($('bearing').innerHTML !== html) $('bearing').innerHTML = html;
 }
 function motionControls() {
@@ -5039,11 +5679,8 @@ function stopMotion() {
   alignmentTimer = 0;
   window.removeEventListener('deviceorientationabsolute', orientationReading);
   window.removeEventListener('deviceorientation', orientationReading);
-  if (tracking) {
-    pitch = limit(pitch, 0, 90);
-    stop();
-  }
-  aimed = null;
+  if (tracking) pitch = limit(pitch, 0, 90);
+  aimed = guide = null;
   draw();
   tracking = aligning = false;
   latest = compassOffset = null;
@@ -5061,11 +5698,13 @@ function activateMotion() {
     realTime();
   }
   aligning = false;
-  const next = tourPending;
+  const next = tourPending,
+    target = guidePending;
+  guidePending = null;
   closePanel();
   say('');
   if (next) beginTour(next.from);
-
+  else if (target) startGuide(target);
 }
 function alignNorth() {
   aligning = true;
@@ -5145,7 +5784,9 @@ function orientationReading(e) {
   activateMotion();
 }
 function motionHelp(reason) {
-  const forTour = tourPending;
+  const forTour = tourPending,
+    forGuide = guidePending;
+  guidePending = null;
   stopMotion();
   panel(
     'Explore by touch',
@@ -5160,6 +5801,7 @@ function motionHelp(reason) {
     closePanel();
     exploreSky();
     if (forTour) beginTour(forTour.from);
+    else if (forGuide) showOnScreen(forGuide);
   };
   $('pickSite').onclick = () => {
     exploreSky();
@@ -5257,7 +5899,7 @@ async function connectMotion(site) {
     32,
   );
   remember('place', site);
-  mapControls();
+  skyControls();
   panel('Point at sky', '<p id="motionStatus">Lift your phone and turn it gently to start tracking.</p>');
   motionTimeout = setTimeout(
     () =>
@@ -5602,25 +6244,26 @@ function startTour() {
     dissolve();
     configure(site, new Date(Date.now() + site[3] * 3600000).toISOString().slice(0, 16), 0, 32);
     remember('place', site);
-    mapControls();
+    skyControls();
     beginTour();
   };
 }
 function beginTour(from = 0) {
-  tourPending = null;
+  tourPending = guidePending = guide = null;
   if (mode) exploreSky();
   closePanel();
   selected = [];
   say('');
   const wait = minutesToDark(Date.now());
+  // The plan below reads the sky at the chart's time, so cut to it rather than sweep.
   if (wait > 0) {
     stop();
     dissolve();
+    sweep = null;
+    spin = offset = 0;
     base = Date.now() + wait * 60000;
-    offset = 0;
-    timeGoal = null;
     updateClock();
-  } else realTime();
+  } else realTime(true);
   lines = labels = true;
   mag = 6.2;
   tour = { stops: planTour(), i: -1, wait, seen: 0, near: 0, on: false, held: 0, drawn: 0 };
@@ -5746,16 +6389,19 @@ function steerTour() {
   let text;
   if (!goal) text = whereIs(stopSpot(tour.stop));
   else if (tour.on) text = 'You’re on it. Now look past the phone.';
-  else {
-    const turn = delta(heading(goal) - az),
-      rise = altOf(goal) - pitch,
-      parts = [];
-    if (abs(turn) * cos(altOf(goal) * D) > 5) parts.push(`turn ${turn > 0 ? 'right' : 'left'}${abs(turn) > 100 ? ', behind you' : ''}`);
-    if (abs(rise) > 5) parts.push(`tilt ${rise > 0 ? 'up' : 'down'}`);
-    text = parts.join(' and ') || 'hold it there';
-    text = text[0].toUpperCase() + text.slice(1) + '.';
-  }
+  else text = steerWords(goal);
   if (text !== tour.steer) el.textContent = tour.steer = text;
+}
+// Which way to move the phone to bring `goal` into the circle.
+function steerWords(goal) {
+  const turn = delta(heading(goal) - az),
+    rise = altOf(goal) - pitch,
+    parts = [];
+  const side = turn > 0 ? 'right' : 'left';
+  if (abs(turn) * cos(altOf(goal) * D) > 5) parts.push(abs(turn) > 100 ? `turn around to your ${side}` : `turn ${side}`);
+  if (abs(rise) > 5) parts.push(`tilt ${rise > 0 ? 'up' : 'down'}`);
+  const text = parts.join(' and ') || 'hold it there';
+  return text[0].toUpperCase() + text.slice(1) + '.';
 }
 // Returns true while something is still changing.
 function drawTour(dt) {
@@ -5816,8 +6462,12 @@ function drawTour(dt) {
     for (const id of stopStars(stop)) glow(ctx, ...projectVector(spot(id)), 20, amber, 0.2 + 0.3 * grow);
     if (!stop.trace) ring(...projectVector(goal), 14, amber);
   }
-  // Off target, an arrow orbits the circle and shows the shortest way there.
-  const arrow = tracking ? limit((gap - reach) / 8, 0, 1) : 0;
+  if (tracking) pointTo(goal, limit((gap - reach) / 8, 0, 1));
+  ctx.globalAlpha = 1;
+  return tour.drawn < 1 || (tracking && !reduce) || (led && !reduce) || abs(tour.near - 1) > 0.01;
+}
+// Off target, an arrow orbits the circle and shows the shortest way there.
+function pointTo(goal, arrow) {
   if (arrow) {
     const x = dot3(pose.right, goal),
       y = -dot3(pose.up, goal),
@@ -5837,8 +6487,65 @@ function drawTour(dt) {
     ctx.fill();
     ctx.restore();
   }
+}
+// Find a star or the Moon. A phone that can follow the sky leads the way to it; otherwise the view turns there.
+let guide = null,
+  guidePending = null;
+const phoneSky = () => matchMedia('(pointer:coarse)').matches && !!window.DeviceOrientationEvent && window.isSecureContext;
+function faceTarget(s) {
+  closePanel();
+  if (s.m > mag) mag = 6.2;
+  if (tracking) return startGuide(s);
+  if (!phoneSky()) return showOnScreen(s);
+  guidePending = s;
+  // Directions only make sense from where you stand, so ask for it unless a place was chosen.
+  connectMotion(recall('place', null) ? place : null);
+}
+function showOnScreen(s) {
+  stopMotion();
+  flyTo(s.az, s.alt, max(zoom, s === moon ? 1 : 1.5));
+  selectStar(s);
+}
+function startGuide(s) {
+  guide = { s, on: false, held: 0, text: '' };
+  selected = [s];
+  readStar();
+  draw();
+}
+function steerGuide(force = false) {
+  const { s } = guide,
+    goal = s.e;
+  let text = '<b>' + s.name + '</b> · ';
+  if (s.alt < 0) text += 'Below the horizon now<small>It’s ' + Math.round(-s.alt) + '° under the ' + winds[Math.round(s.az / 45) % 8] + ' horizon. Try again later.</small>';
+  else if (guide.on) text += 'You’re on it<small>Now look past the phone.</small>';
+  else text += steerWords(goal) + '<small>' + whereIs(goal) + '</small>';
+  if (text === guide.text && !force) return;
+  guide.text = text;
+  say(text, btn('onScreen', icon('eye'), 'square', 'Show it on screen instead'));
+}
+// Returns true while something is still changing.
+function drawGuide(dt) {
+  const { s } = guide,
+    goal = s.e,
+    gap = angleOf(goal, pose.forward),
+    reach = 4 + (s === moon ? moon.size : 0),
+    inside = s.alt >= 0 && gap < (guide.on ? reach * 2.2 : reach);
+  guide.held = inside ? guide.held + dt : 0;
+  if (!guide.on && guide.held > 0.4) {
+    guide.on = true;
+    tone(4);
+    navigator.vibrate?.(25);
+  } else if (guide.on && !inside) guide.on = false;
+  steerGuide();
+  const at = projectVector(goal),
+    pulse = reduce ? 0.5 : 0.5 + 0.5 * sin(beat * 0.003);
+  if (s.alt >= 0) {
+    glow(ctx, ...at, 30, amber, guide.on ? 0.5 : 0.25);
+    ring(...at, (s === moon ? moon.r + 8 : 14) + pulse * 4, amber);
+  }
+  pointTo(goal, s.alt < 0 ? 0 : limit((gap - reach) / 8, 0, 1));
   ctx.globalAlpha = 1;
-  return tour.drawn < 1 || (tracking && !reduce) || (led && !reduce) || abs(tour.near - 1) > 0.01;
+  return !reduce;
 }
 
 // Small charts for the guide, drawn from the same catalog. North is up and east is left.
@@ -5932,8 +6639,7 @@ function figure(kind, lat = 90) {
 nav.innerHTML =
   btn('game', icon('stars') + 'Play') +
   btn('explore', icon('compass') + 'Sky') +
-  btn('field', icon('book') + 'Guide') +
-  btn('journal', icon('quiz') + 'Journal');
+  btn('journal', icon('book') + 'Journal');
 $('game').onclick = () => {
   if (!mode) loadQuest(level);
   else if (finished) loadQuest(0);
@@ -5948,9 +6654,9 @@ $('game').onclick = () => {
   }
 };
 $('explore').onclick = exploreSky;
-$('journal').onclick = journal;
-$('points').innerHTML = icon('star') + won.size + ' / ' + names.length;
-$('points').onclick = journal;
+$('journal').onclick = () => journal();
+$('switch').onclick = () => (mode ? exploreSky() : $('game').onclick());
+layoutSky();
 $('sound').innerHTML = icon('mute');
 $('sound').onclick = () => {
   sound = !sound;
@@ -5981,18 +6687,7 @@ $('hint').onclick = () => {
   draw();
 };
 $('shade').onclick = dismissPanel;
-$('zoom').innerHTML =
-  btn('plus', icon('plus'), '', 'Zoom in') +
-  btn('minus', icon('minus'), '', 'Zoom out') +
-  btn('home', icon('focus'), '', 'Recenter view');
-$('plus').onclick = () => zoomBy(1.3);
-$('minus').onclick = () => zoomBy(1 / 1.3);
-$('home').onclick = restore;
-$('options').insertAdjacentHTML(
-  'afterbegin',
-  btn('install', icon('download'), '', 'Install and offline status'),
-);
-$('field').onclick = guide;
+$('options').insertAdjacentHTML('afterbegin', btn('install', icon('download'), '', 'Install and offline status'));
 $('install').onclick = installPanel;
 c.addEventListener('keydown', (e) => {
   if (mode !== 1 || victory) return;
@@ -6008,7 +6703,7 @@ c.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && focusIndex >= 0) gameTap(...scenePoint(ids[focusIndex]));
 });
 $('menu').onclick = () => {
-  panel('Nightsky', '', true);
+  panel('Nightsky', '');
   $('panel').append($('tray'));
 };
 $('tray').addEventListener(
@@ -6016,20 +6711,7 @@ $('tray').addEventListener(
   (e) => {
     const id = e.target.closest('button')?.id;
     if (
-      [
-        'game',
-        'explore',
-        'expand',
-        'live',
-        'play',
-        'reset',
-        'home',
-        'plus',
-        'minus',
-        'measure',
-        'pointMenu',
-        'realign',
-      ].includes(id)
+      ['game', 'explore', 'expand', 'pointMenu', 'realign'].includes(id)
     )
       closePanel();
   },
@@ -6047,7 +6729,7 @@ new ResizeObserver(() => {
 resize();
 requestAnimationFrame(loop);
 function openShortcut() {
-  if (location.hash === '#guide') guide();
+  if (location.hash === '#guide') journal('lessons');
   if (location.hash === '#tour') startTour();
   if (location.hash === '#sky') {
     closePanel();

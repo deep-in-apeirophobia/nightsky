@@ -1,8 +1,8 @@
 // Increment the version whenever the bundled HTML, manifest or icons change.
 const PREFIX = 'nightsky-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'v5';
+const CACHE = PREFIX + 'v6';
 const home = self.registration.scope;
-const assets = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable.png', 'apple-touch-icon.png']
+const assets = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable.png', 'apple-touch-icon.png', 'fonts/kalam.woff2', 'fonts/caveat.woff2']
   .map(file => new URL(file, home).href);
 
 self.addEventListener('install', event => {
