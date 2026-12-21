@@ -84,6 +84,7 @@ main {
   --soft: #cbd6e5;
   --surface: #111b2c;
   --edge: #ffffff20;
+  --shine: #fff;
   --wash: #ffffff0b;
   --side: max(22px, env(safe-area-inset-left), env(safe-area-inset-right), 4%);
   --foot: max(26px, env(safe-area-inset-bottom), 4%);
@@ -106,6 +107,7 @@ main.red {
   --ink: #090000;
   --wash: #ff483012;
   --edge: #ff483035;
+  --shine: #ff4830;
   --blue: #900000;
   --info: #c31200;
   --chart-4: #ff1100;
@@ -237,16 +239,112 @@ svg {
   padding: 0;
   flex-shrink: 0;
 }
-#menu {
+/* Clear glass: the sky stays visible through it, softened, with light caught along the rim. */
+.glass {
+  --lit: color-mix(in srgb, var(--shine) 34%, transparent);
+  background:
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--shine) 17%, transparent),
+      color-mix(in srgb, var(--shine) 3%, transparent) 42%,
+      color-mix(in srgb, var(--shine) 9%, transparent)
+    ),
+    color-mix(in srgb, var(--surface) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--shine) 15%, transparent);
+  backdrop-filter: blur(9px) saturate(1.7) brightness(1.1);
+  box-shadow:
+    inset 0 1px 1px var(--lit),
+    inset 1px 0 1px color-mix(in srgb, var(--shine) 12%, transparent),
+    inset 0 -1px 1px color-mix(in srgb, var(--shine) 16%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--shine) 6%, transparent),
+    0 8px 30px #0006;
+}
+.free .brand b {
+  display: none;
+}
+#hud {
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.25;
+  text-shadow: 0 1px 8px #000c;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#clock {
+  position: relative;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 650;
+  text-shadow: inherit;
   pointer-events: auto;
-  background: #ffffff0f;
-  backdrop-filter: blur(12px);
+}
+/* The text is small, the target isn't. */
+#clock:after {
+  content: '';
+  position: absolute;
+  inset: -12px -18px -22px -10px;
+}
+#clock[aria-expanded='true'],
+#clock.moved {
+  color: var(--gold);
+}
+#bearing {
+  color: var(--soft);
+  font-size: 12px;
+}
+#menu {
+  position: relative;
+  pointer-events: auto;
 }
 #menu svg {
   width: 25px;
   height: 25px;
 }
+#menu .docked {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+  opacity: 0;
+}
+.docked #menu .docked {
+  opacity: 1;
+}
+.menuOpen #menu .bars {
+  opacity: 0;
+  transform: scale(0.4);
+}
+/* While the menu is open the mark is over there, spinning. */
+.docked #mark {
+  opacity: 0;
+}
+#tail {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 170px;
+  z-index: 2;
+  pointer-events: none;
+}
+#top {
+  z-index: 2;
+}
+#shade,
+#panel {
+  z-index: 3;
+}
+#veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
 #corner {
+  position: relative;
   gap: 10px;
   flex-wrap: nowrap;
 }
@@ -273,13 +371,15 @@ svg {
   width: 30px;
   height: 30px;
 }
+/* The tools slide out of the menu button, one after another. */
 #rail {
   position: absolute;
-  top: calc(max(env(safe-area-inset-top), 3%, 16px) + 62px);
-  right: var(--side);
+  top: 0;
+  right: 54px;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-direction: row-reverse;
+  gap: 8px;
+  pointer-events: none;
 }
 #rail button,
 #options button {
@@ -289,12 +389,97 @@ svg {
   border-radius: 50%;
 }
 #rail button {
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  backdrop-filter: blur(12px);
+  --i: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc((var(--i) + 1) * 54px)) scale(0.5);
+}
+#rail :nth-child(2) {
+  --i: 1;
+}
+#rail :nth-child(3) {
+  --i: 2;
+}
+#rail :nth-child(4) {
+  --i: 3;
+}
+.menuOpen.free:not(.touring) #rail button {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+.menuOpen.free #rail button:active {
+  transform: scale(0.94);
 }
 #rail [aria-pressed='true'] {
   border-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 16%, var(--surface));
+}
+#sheet {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(330px, 100%);
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 30px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-14px) scale(0.86);
+  transform-origin: calc(100% - 23px) -20px;
+  max-height: calc(100vh - 110px);
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+}
+.menuOpen #sheet {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+.menuOpen.free #hud,
+.menuOpen #readout,
+.menuOpen #switch {
+  opacity: 0;
+  pointer-events: none;
+}
+#sheet button,
+#sheet #placeBox {
+  background: color-mix(in srgb, var(--shine) 7%, transparent);
+  border-color: transparent;
+}
+#site small {
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+  color: var(--soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#sheet #placeBox span {
+  flex: 1;
+}
+#sheet #placeSelect {
+  width: 100%;
+  max-width: none;
+}
+#hud,
+#switch,
+#corner,
+#mark,
+#launch,
+#placeBox {
+  transition:
+    opacity 0.5s,
+    transform 0.5s;
+}
+/* The comet moves this one frame by frame. */
+#mark {
+  transition: opacity 0.3s;
+}
+.docked #mark {
+  transition: none;
 }
 #where {
   position: relative;
@@ -304,25 +489,19 @@ svg {
   margin-top: 12px;
   text-shadow: none;
 }
-#where > *,
-#timeline {
-  pointer-events: auto;
-}
-.pill {
-  display: inline-flex;
+#placeBox {
+  display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
   min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--edge);
   border-radius: 24px;
   font-size: 14px;
   font-weight: 600;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
   backdrop-filter: blur(12px);
-}
-#placeBox {
-  padding: 4px;
+  pointer-events: auto;
 }
 #placeBox span {
   position: relative;
@@ -347,7 +526,7 @@ svg {
 #placeSelect {
   appearance: none;
   width: auto;
-  max-width: 38vw;
+  max-width: 60vw;
   min-height: 36px;
   margin: 0;
   padding: 0 24px 0 33px;
@@ -378,33 +557,22 @@ svg {
 #locate.busy svg {
   animation: pulse 1s ease-in-out infinite alternate;
 }
-#clock {
-  min-width: 136px;
-  padding: 4px 14px 4px 12px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-#clock svg {
-  width: 18px;
-  height: 18px;
-  color: var(--gold);
-}
-#clock[aria-expanded='true'] {
-  border-color: var(--gold);
-}
 #timeline {
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: var(--foot);
   left: 50%;
-  width: min(440px, 100%);
+  width: min(440px, 100% - 2 * var(--side));
   transform: translateX(-50%);
   padding: 12px 14px 10px;
-  text-align: left;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  border: 1px solid var(--edge);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 10px 40px #0008;
+  border-radius: 26px;
+}
+/* The timeline takes the foot of the screen while it's open. */
+.timing :is(#launch, #where) {
+  opacity: 0;
+  pointer-events: none;
+}
+.timing :is(#launch, #where) * {
+  pointer-events: none !important;
 }
 #timeline .row {
   flex-wrap: nowrap;
@@ -474,29 +642,23 @@ svg {
 }
 /* While the timeline moves, everything but the slider steps back so the sky shows through. */
 #top,
-#rail,
 #readout,
-#bearing,
-#launch,
-#placeBox,
-#clock,
 #now,
 #timeline {
   transition:
     filter 0.35s,
     opacity 0.35s,
-    background-color 0.35s,
     border-color 0.35s,
     box-shadow 0.35s,
     backdrop-filter 0.35s;
 }
-.scrubbing :is(#top, #rail, #readout, #bearing, #launch, #placeBox, #clock, #now) {
+.scrubbing :is(#top, #readout, #now) {
   filter: blur(12px);
   opacity: 0.3;
   pointer-events: none;
 }
 .scrubbing #timeline {
-  background-color: transparent;
+  background: transparent;
   border-color: transparent;
   box-shadow: none;
   backdrop-filter: none;
@@ -522,8 +684,7 @@ svg {
   max-width: 680px;
   text-wrap: balance;
 }
-.eyebrow,
-#bearing {
+.eyebrow {
   color: var(--gold);
   font-size: 11px;
   font-weight: 750;
@@ -586,7 +747,6 @@ h1 {
 #meter span {
   margin-left: 5px;
 }
-#aim,
 .primary {
   background: var(--gold);
   color: var(--ink);
@@ -599,34 +759,72 @@ h1 {
   border-radius: 32px;
   padding: 12px 28px;
   margin-top: clamp(18px, 3.8vmin, 30px);
-  box-shadow: 0 5px 30px #0003;
   gap: 10px;
 }
 #aim svg {
   width: 24px;
   height: 24px;
 }
-#aim:hover,
 .primary:hover {
   filter: brightness(1.09);
 }
 .free #foreground {
   background: linear-gradient(transparent, var(--ink) 70%);
+  min-height: 66px;
   padding-top: 40px;
   padding-bottom: var(--foot);
   bottom: 0;
 }
-.tracking #aim {
-  background: var(--surface);
-  color: var(--paper);
-  border: 1px solid var(--edge);
+.free.tracking:not(.touring) #foreground {
+  background: none;
 }
-#bearing {
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  font-variant-numeric: tabular-nums;
+/* One button starts the sky following the phone again. */
+.free #aim {
+  width: 58px;
+  height: 58px;
+  min-height: 58px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  color: var(--gold);
 }
-#bearing small,
+.free #aim svg {
+  width: 30px;
+  height: 30px;
+}
+.free #where {
+  margin-bottom: 16px;
+}
+#aim.busy svg {
+  animation: pulse 0.7s ease-in-out infinite alternate;
+}
+/* Looking, not tapping: the controls leave, and a tap brings them back. */
+.calm :is(#corner, #mark) {
+  opacity: 0;
+  pointer-events: none;
+}
+.calm #corner * {
+  pointer-events: none !important;
+}
+.calm #hud {
+  opacity: 0.6;
+  transform: translateX(-45px);
+}
+.calm.tracking:not(.guiding) #readout {
+  opacity: 0;
+  pointer-events: none;
+}
+.calm.guiding #readout {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  text-shadow: 0 1px 10px #000;
+}
+.calm.guiding #readout :is(small, button) {
+  opacity: 0;
+  pointer-events: none;
+}
 #readout small {
   display: block;
   color: var(--soft);
@@ -645,8 +843,6 @@ h1 {
   transform: translateX(-50%);
   padding: 8px 8px 8px 16px;
   font-size: 14px;
-  background: var(--surface);
-  border: 1px solid var(--edge);
   border-radius: 20px;
 }
 #reticle {
@@ -795,10 +991,6 @@ progress {
   height: 10px;
   margin: 15px auto;
 }
-#tray {
-  display: grid;
-  gap: 12px;
-}
 #dock {
   display: grid;
   gap: 8px;
@@ -807,11 +999,9 @@ progress {
 #dock button {
   flex-direction: column;
   min-height: 78px;
-  font-size: 16px;
-  border: 0;
-}
-#dock button[aria-current='true'] {
-  background: color-mix(in srgb, var(--gold) 13%, transparent);
+  padding: 10px 4px;
+  font-size: 14px;
+  border-radius: 20px;
 }
 #status {
   justify-content: center;
@@ -821,9 +1011,7 @@ progress {
 #options {
   display: flex;
   justify-content: center;
-  gap: 14px;
-  border-top: 1px solid var(--edge);
-  padding-top: 14px;
+  gap: 12px;
 }
 #readMore {
   display: contents;
@@ -1266,7 +1454,6 @@ progress {
   justify-content: center;
   gap: 0 10px;
 }
-#tonight,
 #hint {
   min-height: 54px;
   border-radius: 32px;
@@ -1324,14 +1511,22 @@ progress {
 }
 .touring #bearing,
 .touring #realign,
-.touring #where,
-.touring #rail {
+.touring #where {
   display: none;
 }
+.free #readout button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+}
 .free #readout {
+  padding: 5px 6px 5px 16px;
+  border-radius: 26px;
   left: var(--side);
   transform: none;
-  max-width: calc(100% - 2 * var(--side) - 58px);
+  max-width: calc(100% - 2 * var(--side));
 }
 @media (min-width: 650px) {
   .free #readout {
@@ -1344,17 +1539,12 @@ progress {
   .free #readout {
     max-width: 44%;
   }
-  #rail {
-    top: 66px;
-    gap: 6px;
+  .free:not(.touring) #foreground {
+    justify-content: center;
+    padding-top: 30px;
   }
-  #rail button {
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-  }
-  #where {
-    margin-top: 0;
+  .free #where {
+    margin: 0;
   }
 }
 .touring #foreground {
@@ -1435,8 +1625,6 @@ progress {
   #shade {
     animation: appear 0.35s;
   }
-  #readout,
-  #bearing,
   #reticle,
   #launch {
     animation: appear 0.6s;
@@ -1450,9 +1638,65 @@ progress {
   #meter i {
     transition: background-color 0.4s;
   }
+  #menu svg {
+    transition:
+      opacity 0.3s,
+      transform 0.3s;
+  }
+  #menu .docked {
+    transition: none;
+  }
+  .docked #menu .docked {
+    animation: spin 7s linear infinite;
+  }
+  #rail button {
+    transition:
+      opacity 0.18s,
+      transform 0.24s ease-in,
+      visibility 0s 0.24s;
+  }
+  .menuOpen.free #rail button {
+    transition:
+      opacity 0.25s calc(90ms + var(--i) * 65ms),
+      transform 0.5s calc(90ms + var(--i) * 65ms) cubic-bezier(0.2, 1.35, 0.4, 1),
+      visibility 0s;
+  }
+  #sheet {
+    transition:
+      opacity 0.2s,
+      transform 0.24s ease-in,
+      visibility 0s 0.24s;
+  }
+  .menuOpen #sheet {
+    transition:
+      opacity 0.25s 0.12s,
+      transform 0.5s 0.12s cubic-bezier(0.2, 1.2, 0.4, 1),
+      visibility 0s;
+  }
+  .free #aim {
+    animation: appear 0.4s;
+  }
+  .free #aim svg {
+    animation: shake 0.9s 0.5s ease-in-out;
+  }
   .figure .shape,
   .figure .go {
     animation: trace 1.5s ease-in-out both;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: rotate(-14deg);
+  }
+  40%,
+  80% {
+    transform: rotate(14deg);
   }
 }
 @keyframes rise {
@@ -1478,7 +1722,6 @@ progress {
   }
 }
 @media (max-height: 740px) {
-  #tonight,
   #hint {
     min-height: 48px;
     margin-top: 12px;
@@ -1495,7 +1738,6 @@ progress {
   #launch {
     flex-shrink: 0;
   }
-  #tonight,
   #hint {
     margin: 0;
     min-height: 46px;
@@ -1542,7 +1784,6 @@ progress {
     font-size: clamp(54px, 8.5vmin, 80px);
   }
   #aim,
-  #tonight,
   #hint {
     margin-top: 20px;
   }
@@ -1553,9 +1794,6 @@ progress {
   }
   #panel .row:has(#lat) {
     display: block;
-  }
-  #placeSelect {
-    max-width: 30vw;
   }
 }
 @media (max-height: 360px) and (orientation: landscape) {
@@ -1569,20 +1807,23 @@ progress {
 <div class="sr" id="announce" role="status"></div>
 <canvas id="sky" tabindex="0" aria-label="Night sky"></canvas>
 
+<div id="veil" hidden></div>
 <div id="top"><div class="brand row">
-<svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="14" stroke-width="1.3"/><path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/><path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="var(--background)"/></svg><b>Nightsky</b></div>
-<div class="row" id="corner"><button id="switch"></button><button id="menu" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5h16M4 15.5h16"/></svg></button></div></div>
-<div id="rail" hidden><button id="find" aria-label="Find a star" title="Find a star"></button><button id="measure" aria-pressed="false" aria-label="Measure the angle between two stars" title="Measure"></button><button id="layers" aria-label="Map layers" title="Map layers"></button><button id="moonTool" aria-label="Moon phases and calendar" title="Moon"></button></div>
-<div id="reticle" hidden></div>
-<div id="foreground"><div id="mission" aria-live="polite"></div><div id="bearing" hidden></div><div id="where" hidden><div id="timeline" hidden><div class="row spread"><div id="tlWhen" aria-live="polite"><b></b><small></small></div><button id="now" aria-pressed="false">Now</button></div><div id="tape" role="slider" tabindex="0" aria-label="Time" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0"><canvas></canvas><i id="knob"></i></div></div><div id="placeBox" class="pill"><span><select id="placeSelect" aria-label="Location"></select></span><button id="locate" aria-label="Use my current location" title="Use my current location"></button></div><button id="clock" class="pill" aria-expanded="false" aria-controls="timeline" aria-label="Change the time"><span></span></button></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="hint"></button><button id="tonight" hidden>Tonight’s tour</button></div></div>
-<div id="readout" role="status" hidden></div>
-<div id="stash" hidden><div id="tray">
+<svg id="mark" viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="14" stroke-width="1.3"/><path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/><path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="var(--background)"/></svg><b>Nightsky</b><div id="hud" hidden><button id="clock" aria-expanded="false" aria-controls="timeline"></button><div id="bearing"></div></div></div>
+<div class="row" id="corner"><button id="switch"></button><button id="menu" class="glass" aria-label="Open menu" aria-expanded="false" aria-controls="sheet"><svg class="bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8.5h16M4 15.5h16"/></svg><svg class="docked" viewBox="0 0 40 40" fill="none" stroke="currentColor"><circle cx="20" cy="20" r="14" stroke-width="1.3"/><path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/><path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="var(--background)"/></svg></button><div id="rail" inert><button id="find" class="glass" aria-label="Find a star" title="Find a star"></button><button id="measure" class="glass" aria-pressed="false" aria-label="Measure the angle between two stars" title="Measure"></button><button id="layers" class="glass" aria-label="Map layers" title="Map layers"></button><button id="moonTool" class="glass" aria-label="Moon phases and calendar" title="Moon"></button></div></div>
+<div id="sheet" class="glass" inert>
+<div id="site" hidden><small id="coords"></small></div>
 <nav id="dock"></nav>
-<button id="realign" hidden>Align to north</button>
+<button id="realign" hidden></button>
 <button id="pointMenu" hidden>Point at sky</button>
 <div id="status"></div>
-<div id="options"><button id="sound" aria-pressed="false" aria-label="Sound" title="Sound"></button><button id="expand" aria-label="Full screen" title="Full screen"></button></div></div>
-</div>
+<div id="options"><button id="sound" aria-pressed="false" aria-label="Sound" title="Sound"></button><button id="expand" aria-label="Full screen" title="Full screen"></button></div>
+</div></div>
+<canvas id="tail" aria-hidden="true"></canvas>
+<div id="reticle" hidden></div>
+<div id="foreground"><div id="mission" aria-live="polite"></div><div id="where" hidden><div id="placeBox"><span><select id="placeSelect" aria-label="Location"></select></span><button id="locate" aria-label="Use my current location" title="Use my current location"></button></div></div><div id="tour" hidden></div><div id="launch"><button id="aim"></button><button id="hint"></button></div></div>
+<div id="timeline" class="glass" hidden><div class="row spread"><div id="tlWhen" aria-live="polite"><b></b><small></small></div><button id="now" aria-pressed="false">Now</button></div><div id="tape" role="slider" tabindex="0" aria-label="Time" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0"><canvas></canvas><i id="knob"></i></div></div>
+<div id="readout" class="glass" role="status" hidden></div>
 <div id="shade" hidden></div><div id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" class="card" hidden></div>
 <div hidden id="notes"><details><summary>Before you head outside</summary>
 <p><b>Pick your spot in daylight.</b> Find a safe, open view away from traffic and direct lights. A bright Moon washes out faint objects. Bring a reliable compass and map. These exercises give rough directions and should never be your only way home.</p>
@@ -1593,7 +1834,7 @@ progress {
 </details>
 <details><summary>How the sky map works &amp; sources</summary>
 <p>The game uses magnified practice views and an illustrated horizon. In Sky, the landscape is decorative. Use the altitude readout for the true geometric horizon.</p><p>Drag horizontally to turn and vertically to look up or down. Pinch or scroll to zoom. Tap any plotted star to read its altitude above a flat horizon and its azimuth clockwise from true north. A smaller magnitude means a brighter star. At the zenith, direction is undefined.</p>
-<p>In Sky, pick your place at the bottom of the screen, or tap the arrow beside it to use where you are. Tap the clock to change the time. The timeline moves by minutes and hours near its middle and by whole days farther out, up to 45 days either way. Let go and the sky moves to the new time, which becomes the middle. The clock uses a fixed UTC offset, including across daylight saving changes. Lessons use example skies.</p>
+<p>In Sky, pick your place, or tap the arrow beside it to use where you are. Once it’s set, you’ll find it in the menu. Tap the time at the top to change it. The controls fade while your phone moves or the screen sits untouched, and a tap brings them back. The timeline moves by minutes and hours near its middle and by whole days farther out, up to 45 days either way. Let go and the sky moves to the new time, which becomes the middle. The clock uses a fixed UTC offset, including across daylight saving changes. Lessons use example skies.</p>
 <p>This is a teaching chart. It plots an approximate geometric sky even in daylight. It shows the Moon but omits the Sun, planets, refraction, precession, proper motion and local obstructions. Star sizes and colors are exaggerated. The mountain horizon and light haze are illustrative. Visibility settings are simplified magnitude cutoffs. The identification scenes are simulations.</p>
 <p>Star data from David Nash, <a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md">HYG 4.1</a>. The filtered, rounded catalog through magnitude 6.2 is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Coordinates use <a href="https://aa.usno.navy.mil/faq/alt_az">US Naval Observatory horizon geometry</a>.</p>
 <p>Further reading from <a href="https://science.nasa.gov/solar-system/how-to-find-good-places-to-stargaze/">NASA on observing</a>, <a href="https://www.lpi.usra.edu/education/skytellers/polaris/">LPI on finding Polaris</a>, <a href="https://teara.govt.nz/en/diagram/7486/navigating-by-the-southern-cross">Te Ara on the Southern Cross</a> and <a href="https://skyandtelescope.org/astronomy-resources/why-do-stars-twinkle/">Sky &amp; Telescope on twinkling</a>.</p></details>
@@ -1624,6 +1865,7 @@ const paths = {
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
   calendar: 'M4 6h16v14H4ZM4 10h16M8 3v5M16 3v5',
   locate: 'M3 11 21 3l-8 18-2-8Z',
+  route: 'M6 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0M22 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M6 19h8a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h8',
 };
 function icon(n) {
   return (
@@ -2726,7 +2968,7 @@ function render(dt = 0) {
       for (const { s, x, y } of view) {
         const d = hypot(x - W / 2, y - cy),
           value = d + max(s.m, -1.5) * 2 - (s === aimed ? 9 : 0);
-        if (d <= (s === aimed ? 26 : 16) + (s === moon ? moon.r : 0) && value < score && !s.name.startsWith('HYG')) {
+        if (d <= (s === aimed ? 26 : 16) + (s === moon ? moon.r : 0) && value < score && !/^H(YG|IP) /.test(s.name)) {
           best = s;
           score = value;
         }
@@ -2779,8 +3021,8 @@ function render(dt = 0) {
     }
     moving = drawTags(wanted, taken, dt) || moving;
     if (selected.length === 2) line(ctx, selected.map(pt), amber, 1.5, [4, 4]);
-    // The timeline sits over the compass strip, so it steps aside while the time moves.
-    if (!tracking && !main.classList.contains('scrubbing')) compass();
+    // The timeline takes the place of the compass strip.
+    if (!tracking && $('timeline').hidden) compass();
   } else {
     ctx.drawImage(front, 0, 0, W, H);
     if (mode === 2) movie();
@@ -2873,7 +3115,14 @@ function resize() {
   skyY = tour ? (96 + deck) / 2 : H / 2;
   render();
 }
+let noteTimer;
+// A passing remark: it leaves by itself.
+function note(t) {
+  say(t);
+  noteTimer = setTimeout(() => say(''), 5000);
+}
 function say(t, extra = '') {
+  clearTimeout(noteTimer);
   const open = !$('readout').hidden;
   $('readout').hidden = !t;
   draw();
@@ -2887,6 +3136,7 @@ function say(t, extra = '') {
     $('readout').innerHTML =
       '<div>' + t + '</div><span id="readMore">' + extra + '</span>' + btn('dismiss', icon('close'), '', 'Close');
     $('readMore').dataset.html = extra;
+    wake();
     $('readMore').onclick = (e) => {
       if (e.target.closest('#moonMore')) moonPanel('tonight');
       if (e.target.closest('#onScreen')) showOnScreen(guide.s);
@@ -2959,12 +3209,16 @@ function tap(x, y) {
     // Brighter wins a close call, but no more than Sirius does, so the Moon doesn't take taps on its neighbours.
     .sort(([a, d], [b, e]) => d + max(a.m, -1.5) * 1.3 - e - max(b.m, -1.5) * 1.3);
   if (!close.length) {
+    // The first tap brings the controls back, or puts the timeline away. The next one lets go of the star.
+    if (calm) return wake();
+    if (!$('timeline').hidden) return showTimeline(false);
     guide = null;
     selected = [];
     say('');
     draw();
     return;
   }
+  wake();
   selectStar(close[0][0]);
 }
 function selectStar(hit) {
@@ -3022,10 +3276,12 @@ c.onpointermove = (e) => {
     }
     return;
   }
-  if (hypot(dx, dy) > 5) drag[5] = true;
+  // A hand holding up the phone brushes the screen, so it takes a real drag to stop following.
+  if (hypot(dx, dy) > (tracking ? 14 : 5)) drag[5] = true;
   if (drag[5]) {
     if (tracking) {
       stopMotion();
+      wake();
       drag.splice(0, 4, e.clientX, e.clientY, az, pitch);
       dx = dy = 0;
     }
@@ -3188,13 +3444,10 @@ function skyList() {
   });
 }
 let panelTrigger;
-function parkMenu() {
-  if ($('panel').contains($('tray'))) $('stash').append($('tray'));
-}
 function panel(title, body) {
-  parkMenu();
   if ($('panel').hidden) {
-    panelTrigger = document.activeElement;
+    panelTrigger = $('top').contains(document.activeElement) ? $('menu') : document.activeElement;
+    showMenu(false);
     for (const child of main.children) if (child !== $('panel') && child !== $('shade')) child.inert = true;
   }
   document.querySelector('.leaving')?.remove();
@@ -3231,12 +3484,11 @@ function closePanel() {
     main.append(ghost);
     ghost.scrollTop = $('panel').scrollTop;
     // Keep ids only where styles need them. The live element stays first in the document.
-    for (const el of ghost.querySelectorAll('[id]')) if (!el.closest('#tray')) el.removeAttribute('id');
+    for (const el of ghost.querySelectorAll('[id]')) el.removeAttribute('id');
     ghost.animate([{}, { opacity: 0, translate: '0 36px' }], { duration: 260, easing: 'ease-in' }).onfinish =
       () => ghost.remove();
     setTimeout(() => ghost.remove(), 600);
   }
-  parkMenu();
   $('panel').hidden = true;
   $('shade').classList.remove('clear');
   $('panel').replaceChildren();
@@ -3263,6 +3515,7 @@ $('panel').addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!$('panel').hidden) return dismissPanel();
+    if (menuOpen) return showMenu(false);
     if (!$('timeline').hidden) return showTimeline(false);
     guide = null;
     say('');
@@ -3507,6 +3760,12 @@ function recall(key, fallback) {
   }
 }
 let currentTimer;
+// Whether someone has said where they are. Until then the sky is a sample.
+let placed = !!recall('place', null);
+function keepPlace(p) {
+  placed = true;
+  remember('place', p);
+}
 // Follow the clock, refreshing every 15 seconds.
 function startLive() {
   stop();
@@ -3533,7 +3792,8 @@ function realTime(instant = false) {
 function applyPlace(p, now = live) {
   const time = sweep ? sweep.end : stamp();
   stopMotion();
-  remember('place', p);
+  keepPlace(p);
+  showMenu(false);
   dissolve();
   configure(p, time, p[1] < 0 ? 180 : 0, 32);
   placeOptions();
@@ -3541,14 +3801,24 @@ function applyPlace(p, now = live) {
   else updateClock();
   if (tourPending || tour) beginTour(tourPending?.from);
 }
+// The place selector waits at the foot of the sky until it has an answer, then moves into the menu.
 function placeOptions() {
-  const known = cities.some((p) => p[0] === place[0]);
+  const known = placed && cities.some((p) => p[0] === place[0]),
+    home = placed ? $('site') : $('where'),
+    name = !placed ? 'Choose your place' : place[0] === 'Custom' ? 'Coordinates' : place[0];
   $('placeSelect').innerHTML =
-    (known ? '' : '<option value="here" selected>' + (place[0] === 'Custom' ? 'Coordinates' : place[0]) + '</option>') +
+    (known ? '' : '<option value="here" selected>' + name + '</option>') +
     cities
-      .map((p, i) => '<option value="' + i + '" ' + (p[0] === place[0] ? 'selected' : '') + '>' + p[0] + '</option>')
+      .map((p, i) => '<option value="' + i + '" ' + (known && p[0] === place[0] ? 'selected' : '') + '>' + p[0] + '</option>')
       .join('') +
     '<option value="custom">Coordinates…</option>';
+  if ($('placeBox').parentElement !== home) home.prepend($('placeBox'));
+  $('where').hidden = !!mode || placed;
+  $('site').hidden = !!mode || !placed;
+  $('coords').textContent = [
+    abs(place[1]).toFixed(2) + '° ' + (place[1] < 0 ? 'S' : 'N'),
+    abs(place[2]).toFixed(2) + '° ' + (place[2] < 0 ? 'W' : 'E'),
+  ].join(' · ');
 }
 async function locateMe() {
   const button = $('locate');
@@ -3558,32 +3828,36 @@ async function locateMe() {
   const site = navigator.geolocation ? await currentSite() : null;
   button.classList.remove('busy');
   if (mode) return;
-  if (!site) return say('Couldn’t get your location. Pick a city or enter coordinates.');
+  if (!site) {
+    showMenu(false);
+    return note('Couldn’t get your location. Pick a city or enter coordinates.');
+  }
   applyPlace(site, true);
-  say('Your sky, right now · Your location stays on this device');
+  note('Your sky, right now · Your location stays on this device');
 }
 function customPlace() {
   panel(
     'Your coordinates',
-    `<form id="site"><div class="row"><label>Latitude (+ north)<input type="number" step="any" min="-89.99" max="89.99" required id="lat" value="${place[1]}"></label><label>Longitude (+ east)<input type="number" step="any" min="-180" max="180" required id="lon" value="${place[2]}"></label></div><label>Hours from UTC<input type="number" step=".25" min="-12" max="14" id="zone" required value="${place[3]}"></label><p>Check the offset for daylight saving time. Your coordinates stay on this device.</p><button class="primary entry">Use these coordinates</button></form>`,
+    `<form id="siteForm"><div class="row"><label>Latitude (+ north)<input type="number" step="any" min="-89.99" max="89.99" required id="lat" value="${place[1]}"></label><label>Longitude (+ east)<input type="number" step="any" min="-180" max="180" required id="lon" value="${place[2]}"></label></div><label>Hours from UTC<input type="number" step=".25" min="-12" max="14" id="zone" required value="${place[3]}"></label><p>Check the offset for daylight saving time. Your coordinates stay on this device.</p><button class="primary entry">Use these coordinates</button></form>`,
   );
-  $('site').onsubmit = (e) => {
+  $('siteForm').onsubmit = (e) => {
     e.preventDefault();
     const site = ['Custom', +$('lat').value, +$('lon').value, +$('zone').value];
     closePanel();
     applyPlace(site);
   };
 }
-// Callers that need a place point at the selector at the foot of the sky.
+// Callers that need a place point at the selector.
 function settings() {
   closePanel();
   if (mode) exploreSky();
+  if (placed) showMenu(true);
   const pick = $('placeSelect');
   pick.focus();
   try {
     pick.showPicker();
   } catch {}
-  say('Pick your place below, or tap the arrow beside it to use where you are');
+  if (!placed) note('Pick your place below, or tap the arrow beside it to use where you are');
 }
 function locateStar() {
   panel(
@@ -4011,17 +4285,22 @@ function stop() {
   clearInterval(currentTimer);
   live = false;
 }
-// The clock at the foot of the sky, and the timeline it opens.
+// The clock at the top of the sky, and the timeline it opens.
 function showTime() {
   if (mode) return;
   const t = local();
-  $('clock').lastElementChild.textContent = (live ? 'Now' : onDay(t, { month: 'short', day: 'numeric' })) + ' · ' + hm(t);
+  const away = !live && abs(Date.now() - (sweep?.end ?? stamp())) > 60000,
+    text = (away ? onDay(t, { month: 'short', day: 'numeric' }) + ' · ' : '') + hm(t);
+  $('clock').textContent = text;
+  $('clock').classList.toggle('moved', away);
+  $('clock').ariaLabel = (away ? text : 'Now, ' + text) + '. Change the time';
   $('now').setAttribute('aria-pressed', live);
   drawTape();
 }
 function showTimeline(open = $('timeline').hidden) {
   $('timeline').hidden = !open;
   $('clock').setAttribute('aria-expanded', open);
+  main.classList.toggle('timing', open);
   if (open) drawTape();
 }
 // The timeline is centred on the chart's time. Near the middle it moves by minutes and hours,
@@ -4168,7 +4447,6 @@ function layoutSky() {
   $('locate').innerHTML = icon('locate');
   $('placeBox').firstElementChild.insertAdjacentHTML('afterbegin', icon('pin'));
   $('placeBox').firstElementChild.insertAdjacentHTML('beforeend', icon('down'));
-  $('clock').insertAdjacentHTML('afterbegin', icon('clock'));
   $('moonTool').onclick = () => moonPanel();
   $('find').onclick = locateStar;
   $('layers').onclick = layers;
@@ -4222,6 +4500,134 @@ function skyControls() {
   placeOptions();
   $('measure').setAttribute('aria-pressed', measure);
   updateClock();
+}
+// The menu: tools slide out along the top, the rest opens on a sheet of glass, and the mark flies
+// across to become the button that closes it.
+let menuOpen = false;
+function showMenu(open = !menuOpen) {
+  if (open === menuOpen) return;
+  if (open) {
+    showTimeline(false);
+    wake();
+    aimComet();
+  }
+  menuOpen = open;
+  main.classList.toggle('menuOpen', open);
+  main.classList.remove('docked');
+  $('veil').hidden = !open;
+  $('sheet').inert = $('rail').inert = !open;
+  $('menu').setAttribute('aria-expanded', open);
+  $('menu').ariaLabel = open ? 'Close menu' : 'Open menu';
+  // Whatever was focused in the menu is out of reach once it closes.
+  if (!open && ($('sheet').contains(document.activeElement) || $('rail').contains(document.activeElement)))
+    $('menu').focus({ preventScroll: true });
+}
+const comet = { k: 0, from: [0, 0], to: [0, 0], tail: [], sparks: [] };
+function aimComet() {
+  const middle = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  if (!comet.k) comet.from = middle($('mark'));
+  comet.to = middle($('menu'));
+}
+function stepComet(dt) {
+  const goal = menuOpen ? 1 : 0,
+    { from, to, tail, sparks } = comet,
+    canvas = $('tail');
+  if (comet.k === goal && !tail.length && !sparks.length) return;
+  const flying = comet.k !== goal;
+  if (flying) comet.k = reduce ? goal : limit(comet.k + ((goal || -1) * dt) / 0.62, 0, 1);
+  // Slow away, quick across, and round a low arc.
+  const at = (k) => {
+      const t = k * k * (3 - 2 * k);
+      return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + 30 * sin(Math.PI * t)];
+    },
+    head = at(comet.k);
+  if (flying) {
+    $('mark').style.transform = comet.k
+      ? `translate(${head[0] - from[0]}px,${head[1] - from[1]}px) rotate(${comet.k * 540}deg) scale(${1 - 0.12 * comet.k})`
+      : '';
+    main.classList.toggle('docked', menuOpen && comet.k === 1);
+  }
+  if (reduce) return;
+  if (flying) {
+    const last = tail.at(-1);
+    // Points between frames keep the tail smooth when it's quick.
+    for (let i = 1; i <= 4; i++) {
+      const f = i / 4;
+      tail.push(last ? [last[0] + (head[0] - last[0]) * f, last[1] + (head[1] - last[1]) * f, 1] : [...head, 1]);
+      if (!last) break;
+    }
+    const drift = () => (Math.random() - 0.5) * 46;
+    sparks.push([...head, drift(), drift() + 14, 1]);
+  }
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    k = min(2, devicePixelRatio || 1),
+    g = canvas.getContext('2d');
+  if (canvas.width !== Math.round(w * k)) {
+    canvas.width = Math.round(w * k);
+    canvas.height = Math.round(h * k);
+  }
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.clearRect(0, 0, w, h);
+  for (const p of tail) p[2] -= dt / 0.38;
+  for (const p of sparks) {
+    p[0] += p[2] * dt;
+    p[1] += p[3] * dt;
+    p[4] -= dt / 0.6;
+  }
+  comet.tail = tail.filter((p) => p[2] > 0);
+  comet.sparks = sparks.filter((p) => p[4] > 0);
+  g.lineCap = 'round';
+  g.globalCompositeOperation = 'lighter';
+  const { tail: trail } = comet;
+  for (let i = 1; i < trail.length; i++) {
+    const [x, y, life] = trail[i],
+      size = life * life;
+    for (const [width, light, col] of [
+      [15 * size, 0.1, amber],
+      [6 * size, 0.35, amber],
+      [1.8 * size, 0.9, white],
+    ]) {
+      g.globalAlpha = light * size;
+      g.strokeStyle = col;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(trail[i - 1][0], trail[i - 1][1]);
+      g.lineTo(x, y);
+      g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+  for (const [x, y, , , life] of comet.sparks) glow(g, x, y, 5 * life, amber, 0.8 * life);
+  if (flying) glow(g, ...head, 30, amber, 0.55);
+  g.globalCompositeOperation = 'source-over';
+}
+// The sky comes first. Following a phone, the controls leave once it has been turning for a moment;
+// on screen, once nothing has been touched for a while. A tap brings them back.
+let calm = false,
+  quiet = 0,
+  gaze = null;
+function wake() {
+  quiet = 0;
+  if (!calm) return;
+  calm = false;
+  main.classList.remove('calm');
+}
+function rest(dt) {
+  if (main.classList.contains('guiding') !== !!guide) main.classList.toggle('guiding', !!guide);
+  if (mode || tour || menuOpen || !$('panel').hidden || !$('timeline').hidden) return wake();
+  const turned = gaze && pose ? angleOf(gaze, pose.forward) : 0;
+  gaze = pose?.forward;
+  if (calm || drag || pinch) return;
+  // A still hand is never quite still, so slow drift doesn't count.
+  if (!tracking || turned > 4 * dt) quiet += dt;
+  if (quiet < (tracking ? 2.5 : 6)) return;
+  if (document.activeElement !== c && document.activeElement?.matches(':focus-visible')) return wake();
+  calm = true;
+  main.classList.add('calm');
 }
 const films = [
   [
@@ -5050,6 +5456,8 @@ function loop(t) {
   if (!W) return;
   stepTime(dt);
   const moving = stepCamera(dt);
+  stepComet(dt);
+  rest(dt);
   sinceFrame += dt;
   // Redraw at full rate while anything moves, and slowly for the twinkle alone.
   const idle = reduce || open ? Infinity : mode ? 0 : 45;
@@ -5072,8 +5480,6 @@ function setMode(m) {
   endTour();
   stopMotion();
   tags.clear();
-  $('tonight').hidden = !!m;
-  $('bearing').hidden = !!m;
   $('aim').hidden = false;
   $('pointMenu').hidden = true;
   endGesture();
@@ -5084,16 +5490,15 @@ function setMode(m) {
   say('');
   mode = m;
   main.classList.toggle('free', !m);
-  for (let k of ['rail', 'where']) $(k).hidden = !!m;
+  for (let k of ['hud', 'explore']) $(k).hidden = k === 'hud' ? !!m : !m;
+  $('switch').hidden = !m;
+  $('game').hidden = !!m;
+  if (m) $('where').hidden = $('site').hidden = true;
+  motionControls();
   for (let k of ['mission', 'status', 'hint']) $(k).hidden = !m;
   showTimeline(false);
   scrub = null;
   main.classList.remove('scrubbing');
-  $('switch').innerHTML = icon(m ? 'compass' : 'stars');
-  $('switch').classList.toggle('prominent', !!m);
-  $('switch').ariaLabel = $('switch').title = m ? 'Open the live sky' : 'Back to the challenges';
-  $('game').setAttribute('aria-current', !!m);
-  $('explore').setAttribute('aria-current', !m);
   c.setAttribute(
     'aria-label',
     m
@@ -5183,11 +5588,8 @@ function exploreSky() {
   if (!cacheMap || cacheMap.live) startLive();
   skyControls();
   resize();
-  say(
-    saved
-      ? 'Drag to turn · Pinch to zoom · Tap a star'
-      : 'Sample place · Pick yours below, or tap the arrow to use where you are',
-  );
+  if (!recall('shown', false)) note('Drag to turn · Pinch to zoom · Tap a star');
+  remember('shown', true);
 }
 // Each field topic can be explored independently. A correct answer records mastery.
 const topics = [
@@ -5206,9 +5608,9 @@ const topics = [
   [
     'Face the right part of the sky',
     'Use a place, a clock and two angles.',
-    'Open Sky and pick your place at the bottom, or tap the arrow beside it to use where you are. Tap the clock to choose a time, or Now for the present. Check daylight saving time if you choose a city. Drag the sky until the compass shows the direction you face.',
+    'Open Sky and pick your place, or tap the arrow beside it to use where you are. Tap the time at the top to choose another, or Now for the present. Check daylight saving time if you choose a city. Drag the sky until the compass shows the direction you face.',
     'Azimuth is the bearing clockwise from true north. North is 0°, east 90°, south 180° and west 270°. Altitude starts at 0° on a flat horizon and reaches 90° directly overhead, the zenith.',
-    'Switch on the grid in Layers. Tap a bright star and find its altitude and bearing. Choose Point at sky to follow your phone. Aim its back at the stars. If the compass drifts, use Align to north in the menu. Drag to switch back to manual control.',
+    'Open the menu and switch on the grid in Layers. Tap a bright star and find its altitude and bearing. Tap the phone button to follow your phone. Aim its back at the stars. If the compass drifts, use Align to north in the menu. Drag to switch back to manual control.',
     'Where is a star at 90° azimuth and 45° altitude?',
     ['Overhead', 'Halfway up in the west', 'Halfway up in the east'],
     2,
@@ -5655,20 +6057,26 @@ function updateBearing() {
   if (abs(pitch - shownPitch) > 0.7) shownPitch = pitch;
   const top = Math.round(cy) + 'px';
   if ($('reticle').style.top !== top) $('reticle').style.top = top;
-  const direction = (Math.round(shownAz) % 360) + '° ' + directions[Math.round(shownAz / 45) % 8];
-  const info = tracking
-    ? pitch < -5
-      ? 'Lift your phone toward the sky'
-      : (source === 'relative' ? 'Aligned by hand' : 'Compass estimate') + ' · ' + place[0]
-    : '';
   const html =
-    direction + ' &nbsp; / &nbsp; ' + Math.round(shownPitch) + '° altitude' + (info && '<small>' + info + '</small>');
+    tracking && pitch < -5
+      ? 'Lift your phone toward the sky'
+      : (Math.round(shownAz) % 360) + '° ' + directions[Math.round(shownAz / 45) % 8] + ' · ' + Math.round(shownPitch) + '° up';
   if ($('bearing').innerHTML !== html) $('bearing').innerHTML = html;
 }
 function motionControls() {
-  $('aim').innerHTML = tracking ? icon('pause') + 'Pause motion' : icon('phone') + 'Point at sky';
+  const aim = $('aim');
+  aim.classList.remove('busy');
+  aim.innerHTML = mode ? icon('phone') + 'Point at sky' : icon('phone');
+  aim.className = mode ? 'primary' : 'glass';
+  if (mode) aim.removeAttribute('aria-label');
+  else {
+    // Dragging the sky stops it following the phone, and this starts it again.
+    aim.ariaLabel = aim.title = 'Follow my phone';
+    aim.hidden = tracking || !!tour || !phoneSky();
+  }
   main.classList.toggle('tracking', tracking);
   $('realign').hidden = $('reticle').hidden = !tracking;
+  $('realign').textContent = source === 'relative' ? 'Aligned by hand · Set north again' : 'Compass estimate · Align to north';
   if (tour) tourCard();
 }
 function stopMotion() {
@@ -5691,7 +6099,7 @@ function stopMotion() {
 }
 function activateMotion() {
   if (!tracking) {
-    tracking = true;
+    tracking = connected = true;
     motionControls();
     settling = false;
     chase({ zoom: 1.7 }, 0.45);
@@ -5703,6 +6111,7 @@ function activateMotion() {
   guidePending = null;
   closePanel();
   say('');
+  wake();
   if (next) beginTour(next.from);
   else if (target) startGuide(target);
 }
@@ -5847,16 +6256,20 @@ async function currentSite() {
     return null;
   }
 }
+// Once the phone has led the sky, it can pick up again from the same place without any screens in between.
+let connected = false;
 async function connectMotion(site) {
-  const request = ++motionRequest;
+  const request = ++motionRequest,
+    again = connected && !mode && site === place;
   try {
     const permission = window.DeviceOrientationEvent.requestPermission?.(true);
-    panel(
+    if (again) $('aim').classList.add('busy');
+    else panel(
       'Looking for the sky',
       '<p role="status" id="motionStatus">Waiting for motion access…</p>' +
         btn('skipWait', 'Choose a place instead', 'entry'),
     );
-    $('skipWait').onclick = () => {
+    if (!again) $('skipWait').onclick = () => {
       const wanted = tourPending;
       stopMotion();
       exploreSky();
@@ -5884,6 +6297,7 @@ async function connectMotion(site) {
     }
   }
   if (request !== motionRequest) return;
+  if (again) return listenForMotion();
   if (!Number.isFinite(site[1]) || !Number.isFinite(site[2]))
     return motionHelp('Choose a valid observing location first.');
   const name =
@@ -5898,9 +6312,12 @@ async function connectMotion(site) {
     site[1] < 0 ? 180 : 0,
     32,
   );
-  remember('place', site);
+  keepPlace(site);
   skyControls();
   panel('Point at sky', '<p id="motionStatus">Lift your phone and turn it gently to start tracking.</p>');
+  listenForMotion();
+}
+function listenForMotion() {
   motionTimeout = setTimeout(
     () =>
       motionHelp(
@@ -5911,18 +6328,12 @@ async function connectMotion(site) {
   window.addEventListener('deviceorientationabsolute', orientationReading);
   window.addEventListener('deviceorientation', orientationReading);
 }
-$('tonight').onclick = startTour;
-$('aim').onclick = () => {
-  if (tracking) {
-    stopMotion();
-    draw();
-  } else startMotion();
-};
+$('aim').onclick = () => (!mode && placed ? connectMotion(place) : startMotion());
 $('realign').onclick = alignNorth;
 $('pointMenu').onclick = startMotion;
 window.addEventListener('pagehide', stopMotion);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (tracking || $('motionStatus') || aligning)) {
+  if (document.hidden && (tracking || $('motionStatus') || aligning || $('aim').matches('.busy'))) {
     stopMotion();
     if ($('motionStatus') || $('setNorth')) closePanel();
     draw();
@@ -6243,7 +6654,7 @@ function startTour() {
     exploreSky();
     dissolve();
     configure(site, new Date(Date.now() + site[3] * 3600000).toISOString().slice(0, 16), 0, 32);
-    remember('place', site);
+    keepPlace(site);
     skyControls();
     beginTour();
   };
@@ -6269,7 +6680,7 @@ function beginTour(from = 0) {
   tour = { stops: planTour(), i: -1, wait, seen: 0, near: 0, on: false, held: 0, drawn: 0 };
   main.classList.add('touring');
   $('tour').hidden = false;
-  $('aim').hidden = $('tonight').hidden = true;
+  motionControls();
   goToStop(min(from, tour.stops.length));
 }
 function endTour() {
@@ -6278,7 +6689,7 @@ function endTour() {
   main.classList.remove('touring');
   $('tour').hidden = true;
   $('tour').replaceChildren();
-  if (!mode) $('aim').hidden = $('tonight').hidden = false;
+  motionControls();
   draw();
 }
 function goToStop(i) {
@@ -6517,8 +6928,7 @@ function steerGuide(force = false) {
     goal = s.e;
   let text = '<b>' + s.name + '</b> · ';
   if (s.alt < 0) text += 'Below the horizon now<small>It’s ' + Math.round(-s.alt) + '° under the ' + winds[Math.round(s.az / 45) % 8] + ' horizon. Try again later.</small>';
-  else if (guide.on) text += 'You’re on it<small>Now look past the phone.</small>';
-  else text += steerWords(goal) + '<small>' + whereIs(goal) + '</small>';
+  else text += guide.on ? 'You’re on it' : steerWords(goal).slice(0, -1);
   if (text === guide.text && !force) return;
   guide.text = text;
   say(text, btn('onScreen', icon('eye'), 'square', 'Show it on screen instead'));
@@ -6637,7 +7047,8 @@ function figure(kind, lat = 90) {
 }
 
 nav.innerHTML =
-  btn('game', icon('stars') + 'Play') +
+  btn('tonight', icon('route') + 'Tour') +
+  btn('game', icon('stars') + 'Challenges') +
   btn('explore', icon('compass') + 'Sky') +
   btn('journal', icon('book') + 'Journal');
 $('game').onclick = () => {
@@ -6653,9 +7064,12 @@ $('game').onclick = () => {
     draw();
   }
 };
-$('explore').onclick = exploreSky;
+$('explore').onclick = $('switch').onclick = exploreSky;
+$('tonight').onclick = startTour;
 $('journal').onclick = () => journal();
-$('switch').onclick = () => (mode ? exploreSky() : $('game').onclick());
+$('switch').className = 'prominent';
+$('switch').innerHTML = icon('compass');
+$('switch').ariaLabel = $('switch').title = 'Open the live sky';
 layoutSky();
 $('sound').innerHTML = icon('mute');
 $('sound').onclick = () => {
@@ -6702,21 +7116,23 @@ c.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Enter' && focusIndex >= 0) gameTap(...scenePoint(ids[focusIndex]));
 });
-$('menu').onclick = () => {
-  panel('Nightsky', '');
-  $('panel').append($('tray'));
-};
-$('tray').addEventListener(
+$('menu').onclick = () => showMenu();
+$('veil').onclick = () => showMenu(false);
+$('sheet').addEventListener(
   'click',
   (e) => {
-    const id = e.target.closest('button')?.id;
-    if (
-      ['game', 'explore', 'expand', 'pointMenu', 'realign'].includes(id)
-    )
-      closePanel();
+    if (['game', 'explore', 'expand', 'pointMenu', 'realign'].includes(e.target.closest('button')?.id)) showMenu(false);
   },
   true,
 );
+// Measuring happens on the sky, and the other tools open panels, so any of them puts the menu away.
+$('rail').addEventListener('click', () => showMenu(false), true);
+$('top').addEventListener('focusout', (e) => {
+  if (menuOpen && e.relatedTarget && !$('top').contains(e.relatedTarget)) showMenu(false);
+});
+document.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && !e.buttons && wake());
+document.addEventListener('keydown', wake);
+document.addEventListener('focusin', (e) => e.target !== c && wake());
 $('sizer').style.height = '800px';
 palette();
 usage.track('app opened');
