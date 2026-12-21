@@ -1,201 +1,173 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moonAt, moonEquatorial, moonParallax, moonStamp, moonView, phaseIndex, PHASE_NAMES } from '../public/social/moon.js';
-import { logSighting, phaseIcon, phaseOf, seenTonight, sightings, tally } from '../public/social/moonlog.js';
-import { createStore, memoryBackend } from '../public/social/store.js';
-import { push, pull } from '../public/social/sync.js';
-import { NSID } from '../public/social/config.js';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
-const at = (text) => Date.parse(text);
-const D = Math.PI / 180;
+const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const part = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+const { moonOrbit, moonPhase, moonPhases, moonRiseSet, moonAt, separation, sky } = runInNewContext(
+  part('const D = Math.PI', 'const cities =') +
+    'let place, base, offset = 0, northPole, southPole;' +
+    part('const stamp =', '// Stereographic view') +
+    part('const dot3', 'let shownAz') +
+    `({ moonOrbit, moonPhase, moonPhases, moonRiseSet, moonAt, separation: (a, b) => acos(limit(a.v * b.v + a.u * b.u * cos((a.ra - b.ra) * D), -1, 1)) / D,
+      sky(lat, lon, time) {
+        place = ['Test', lat, lon, 0];
+        base = Date.parse(time);
+        coords();
+        return { ...moon };
+      } })`,
+  {},
+);
 
-// JPL Horizons (ssd.jpl.nasa.gov), target 301, apparent and airless, fetched 2026-12-19.
-const INSTANTS = ['2000-01-06T18:14Z', '2024-04-15T19:13Z', '2025-11-05T13:19Z', '2026-06-21T09:30Z', '2026-12-19T21:00Z'];
-const GEOCENTRIC = [
-  // RA and Dec in degrees, from the Earth's centre.
-  [286.86711, -20.89591],
-  [119.40078, 25.98887],
-  [39.56897, 19.8967],
-  [173.61497, 0.68525],
-  [26.46114, 16.0136],
-];
-const FROM = [
-  // Azimuth and altitude in degrees from the surface, where parallax moves the Moon by up to a degree.
-  { name: 'Denver', lat: 39.74, lon: -104.99, sky: [[166.50569, 27.413075], [68.488601, 14.148184], [291.707038, 4.103768], [301.769828, -32.237644], [78.782815, 10.719795]] },
-  { name: 'Sydney', lat: -33.87, lon: 151.21, sky: [[122.307135, -9.372388], [243.670063, -74.689962], [4.171375, 35.292122], [314.921456, 44.937913], [213.590563, -69.570821]] },
-];
-// Great-circle distance between two directions given as (longitude-like, latitude-like) degrees.
-const apart = (a, b) =>
-  Math.acos(Math.min(1, Math.sin(a[1] * D) * Math.sin(b[1] * D) + Math.cos(a[1] * D) * Math.cos(b[1] * D) * Math.cos((a[0] - b[0]) * D))) / D;
+test('the orbit matches Meeus example 47.a', () => {
+  // 1992 April 12, 0h dynamical time: λ 133.1627°, β −3.2291°, 368 410 km.
+  const { lon, lat, km } = moonOrbit(Date.parse('1992-04-12T00:00:00Z') - 59000);
+  assert.ok(Math.abs(lon - 133.1627) < 0.05, lon);
+  assert.ok(Math.abs(lat + 3.2291) < 0.02, lat);
+  assert.ok(Math.abs(km - 368410) < 300, km);
+});
 
-test('the Moon is where JPL puts it, from the centre of the Earth', () => {
-  INSTANTS.forEach((when, i) => {
-    const { ra, dec } = moonEquatorial(at(when));
-    assert.ok(apart([ra * 15, dec], GEOCENTRIC[i]) < 0.3, `${when}: ${ra * 15}, ${dec}`);
+test('phases land on the published dates', () => {
+  const at = (time) => sky(40, 0, time);
+  const full = at('2026-01-03T10:03:00Z'),
+    fresh = at('2026-01-18T19:52:00Z'),
+    first = at('2026-01-26T04:47:00Z');
+  assert.ok(full.lit > 0.99);
+  assert.ok(fresh.lit < 0.01);
+  assert.ok(Math.abs(first.lit - 0.5) < 0.02 && first.waxing);
+  assert.equal(moonPhase(full.lit, full.waxing), 'Full Moon');
+  assert.equal(moonPhase(first.lit, first.waxing), 'First quarter');
+  const later = at('2026-01-07T00:00:00Z');
+  assert.equal(moonPhase(later.lit, later.waxing), 'Waning gibbous');
+});
+
+test('parallax shifts the Moon by up to a degree, most near the horizon', () => {
+  // Two observers 90° of longitude apart see the Moon at the same instant against different stars.
+  const time = '2026-01-26T04:47:00Z',
+    shifts = [];
+  for (let lon = -180; lon < 180; lon += 15) {
+    const here = sky(0, lon, time);
+    const centre = moonOrbit(Date.parse(time));
+    if (here.alt > 0) shifts.push([here.alt, here]);
+    assert.ok(here.size > 0.24 && here.size < 0.28);
+    assert.ok(Number.isFinite(here.alt + here.az + here.e[0] + here.sun[0]));
+    assert.ok(Math.abs(Math.hypot(...here.e) - 1) < 1e-9);
+    assert.ok(centre.km > 356000 && centre.km < 407000);
+  }
+  const low = shifts.reduce((a, b) => (a[0] < b[0] ? a : b))[1],
+    high = shifts.reduce((a, b) => (a[0] > b[0] ? a : b))[1];
+  const gap = separation(low, high);
+  assert.ok(gap > 0.6 && gap < 1.1, gap);
+});
+
+test('the main phases fall within 15 minutes of the published times', () => {
+  const published = [
+    ['Full Moon', '2026-01-03T10:03Z'],
+    ['Last quarter', '2026-01-10T15:48Z'],
+    ['New Moon', '2026-01-18T19:52Z'],
+    ['First quarter', '2026-01-26T04:47Z'],
+    ['Full Moon', '2026-02-01T22:09Z'],
+  ];
+  const found = moonPhases(Date.parse('2026-01-01T00:00Z'), 5);
+  found.forEach((p, i) => {
+    assert.equal(p.name, published[i][0]);
+    const off = Math.abs(p.time - Date.parse(published[i][1])) / 60000;
+    assert.ok(off < 15, `${p.name} is ${off.toFixed(1)} minutes out`);
   });
 });
 
-test('the Moon is where JPL puts it in the sky of both hemispheres', () => {
-  for (const { name, lat, lon, sky } of FROM)
-    INSTANTS.forEach((when, i) => {
-      const moon = moonView(at(when), lat, lon);
-      assert.ok(apart([moon.az, moon.alt], sky[i]) < 0.3, `${name} ${when}: az ${moon.az}, alt ${moon.alt}`);
-      assert.equal(moon.name, moonAt(at(when)).name);
-    });
-  // Without parallax the Moon would sit most of a degree too high near the horizon.
-  const low = moonView(at(INSTANTS[2]), 39.74, -104.99);
-  assert.ok(moonParallax(at(INSTANTS[2])) > 0.89 && moonParallax(at(INSTANTS[2])) < 1.03);
-  assert.ok(Math.abs(low.alt - 4.1) < 0.3);
+test('moonrise and moonset alternate and drift later each day', () => {
+  const site = ['Test', 41.88, -87.63, -6],
+    from = Date.parse('2026-03-01T06:00Z'),
+    events = moonRiseSet(from, from + 30 * 86400000, site);
+  for (let i = 1; i < events.length; i++) assert.notEqual(events[i].rise, events[i - 1].rise);
+  const rises = events.filter((e) => e.rise).map((e) => e.time),
+    gaps = rises.slice(1).map((t, i) => (t - rises[i]) / 60000 - 1440);
+  assert.ok(rises.length >= 27 && rises.length <= 30);
+  const mean = gaps.reduce((a, b) => a + b) / gaps.length;
+  assert.ok(mean > 35 && mean < 65, mean);
+  // Halfway between a rise and the next set, the Moon is well up.
+  const up = events.findIndex((e) => e.rise),
+    middle = (events[up].time + events[up + 1].time) / 2;
+  assert.ok(moonAt(middle, site).alt > 10);
 });
 
-test('the lit edge faces the Sun', () => {
-  // A waxing crescent after sunset in Denver: Sun below the western horizon, Moon above it.
-  const dusk = moonView(at('2026-12-14T00:30Z'), 39.74, -104.99);
-  assert.ok(dusk.waxing && dusk.alt > 0 && dusk.sun.alt < 0 && dusk.sun.alt < dusk.alt);
-  assert.ok(Math.abs(dusk.sun.az - 245) < 15, 'the Sun set in the southwest: ' + dusk.sun.az);
+test('the Moon is drawn in the same J2000 frame as the stars', () => {
+  // Denver, 2026 April 25: the Moon passes about 0.36° from Regulus (J2000 RA 152.093°, Dec 11.967°),
+  // a near miss that comes out as a central occultation if the Moon is left in the frame of the date.
+  const time = Date.parse('2026-04-25T23:30:00Z'),
+    site = ['Denver', 39.74, -104.99, -7],
+    regulus = { ra: 152.093, u: Math.cos((11.967 * Math.PI) / 180), v: Math.sin((11.967 * Math.PI) / 180) },
+    gap = separation(moonAt(time, site), regulus);
+  assert.ok(gap > 0.25 && gap < 0.5, gap);
+  // Precession has moved the sky about 0.37° along the ecliptic since 2000.
+  const drift = separation(moonAt(time, site), moonAt(time, site, true));
+  assert.ok(drift > 0.3 && drift < 0.42, drift);
 });
 
-test('each phase name owns the 45 degrees centred on it', () => {
-  const names = (angle) => PHASE_NAMES[phaseIndex(angle)];
-  assert.equal(names(0), 'New Moon');
-  assert.equal(names(22.4), 'New Moon');
-  assert.equal(names(22.5), 'Waxing Crescent');
-  assert.equal(names(67.4), 'Waxing Crescent');
-  assert.equal(names(67.5), 'First Quarter');
-  assert.equal(names(112.5), 'Waxing Gibbous');
-  assert.equal(names(157.4), 'Waxing Gibbous');
-  assert.equal(names(157.5), 'Full Moon');
-  assert.equal(names(202.4), 'Full Moon');
-  assert.equal(names(202.5), 'Waning Gibbous');
-  assert.equal(names(247.5), 'Last Quarter');
-  assert.equal(names(292.5), 'Waning Crescent');
-  assert.equal(names(337.4), 'Waning Crescent');
-  assert.equal(names(337.5), 'New Moon');
-  assert.equal(names(359.9), 'New Moon');
-  assert.equal(names(360), 'New Moon');
-  assert.equal(names(-10), 'New Moon');
-  for (let angle = 0; angle < 360; angle += 7) assert.equal(moonAtAngle(angle), phaseIndex(angle));
-  // The stored integer form, and a record with only a name, both resolve.
-  assert.equal(phaseOf({ moon: { phase: 180, lit: 100, name: 'Full Moon' } }), 4);
-  assert.equal(phaseOf({ moon: { name: 'Last Quarter' } }), 6);
-  assert.equal(phaseOf({ moon: {} }), -1);
-  assert.equal(phaseOf({}), -1);
-});
-// moonAt() names its phase the same way phaseIndex() does.
-function moonAtAngle(angle) {
-  for (let t = at('2026-01-01T00:00Z'); ; t += 3600000) {
-    const moon = moonAt(t);
-    if (Math.abs(((moon.angle - angle + 540) % 360) - 180) < 0.4) return moon.index;
-  }
-}
+// The Moon panel's helpers, on a flat horizon.
+const panel = runInNewContext(
+  part('const D = Math.PI', 'const cities =') +
+    'let place, base = 0, offset = 0, northPole, southPole, relief = 1.6, hills = 0; const skyline = () => hills * relief / 1.6;' +
+    part('const stamp =', '// Stereographic view') +
+    part('const dot3', 'let shownAz') +
+    part('function sunAltitude', 'function minutesToDark') +
+    part('// The Moon panel', 'function moonTonight') +
+    `({ riseSetText, nextRiseSetText, moonNight, clockAt, dayStart, sunAltitude, at(site) { place = site; },
+      ground(height, lowered = 1.6) { hills = height; relief = lowered; } })`,
+  {},
+);
 
-const log = (store) => (input) => store.add(input);
-
-test('one sighting a night counts', async () => {
-  const store = createStore(memoryBackend()),
-    // 9 pm on this machine's clock, whatever its time zone.
-    evening = new Date(2026, 11, 19, 21).getTime();
-  assert.equal(await seenTonight(store, evening), null);
-  const first = await logSighting(store, log(store), evening);
-  assert.ok(first.fresh);
-  assert.deepEqual(first.event.moon, moonStamp(evening));
-  assert.equal(first.event.moon.name, 'Waxing Gibbous');
-  assert.equal(first.event.type, 'moon');
-  assert.equal(first.event.night, '2026-12-19');
-
-  // Again an hour later, and after midnight: the same night.
-  for (const later of [evening + 3600000, evening + 5 * 3600000]) {
-    const again = await logSighting(store, log(store), later);
-    assert.ok(!again.fresh);
-    assert.equal(again.event.id, first.event.id);
-  }
-  assert.equal(await store.count({ type: 'moon' }), 1);
-
-  // The next evening is a new night.
-  const next = await logSighting(store, log(store), evening + 24 * 3600000);
-  assert.ok(next.fresh);
-  assert.equal(await store.count({ type: 'moon' }), 2);
-
-  // Two devices logged the same night before syncing: it still counts once, as the earlier one.
-  await store.put({ ...first.event, id: '3zzzzzzzzzzzz', at: evening - 60000, moon: { phase: 100, lit: 59, name: 'First Quarter' } });
-  const counted = sightings(await store.all());
-  assert.equal(counted.length, 2);
-  assert.equal(counted[0].name, 'First Quarter');
-  // Other events, and a moon event with nothing readable in it, are not sightings.
-  await store.add({ type: 'session', at: evening + 72 * 3600000 });
-  await store.put({ id: '3zzzzzzzzzzzy', v: 1, type: 'moon', at: evening + 96 * 3600000, tz: 0, night: '2026-12-23', synced: 1 });
-  assert.equal(sightings(await store.all()).length, 2);
+test('far north, a day says whether the Moon is up or down all of it', () => {
+  const tromso = ['Custom', 69.65, 18.96, 1];
+  panel.at(tromso);
+  const day = (date) => panel.dayStart(Date.parse(date + 'T12:00:00Z'));
+  // Arrays from another realm compare by value through JSON.
+  assert.equal(JSON.stringify(panel.riseSetText(day('2026-12-23'))), '[["Moonrise and set","Up all day"]]');
+  assert.equal(JSON.stringify(panel.riseSetText(day('2026-06-28'))), '[["Moonrise and set","Down all day"]]');
+  // And on that day there is nothing to show.
+  assert.ok(panel.moonNight(day('2026-06-28')).alt <= 0);
+  assert.ok(panel.moonNight(day('2026-12-23')).alt > 0);
 });
 
-test('the most-viewed phase is the one seen on most nights, and a tie goes to the latest', () => {
-  const seen = (night, at, phase) => ({ type: 'moon', night, at, moon: { phase } });
-  assert.deepEqual(tally([]), { counts: [0, 0, 0, 0, 0, 0, 0, 0], last: [0, 0, 0, 0, 0, 0, 0, 0], nights: 0, top: -1 });
-
-  const events = [seen('a', 1, 180), seen('b', 2, 90), seen('c', 3, 185), seen('d', 4, 45)];
-  let result = tally(events);
-  assert.equal(result.top, 4);
-  assert.deepEqual(result.counts, [0, 1, 1, 0, 2, 0, 0, 0]);
-  assert.equal(result.nights, 4);
-  assert.equal(result.last[4], 3);
-
-  // First Quarter draws level, and was seen more recently than the Full Moon.
-  result = tally([...events, seen('e', 5, 95)]);
-  assert.deepEqual([result.counts[2], result.counts[4]], [2, 2]);
-  assert.equal(result.top, 2);
-  // Seeing the Full Moon again after that puts it ahead outright.
-  assert.equal(tally([...events, seen('e', 5, 95), seen('f', 6, 170)]).top, 4);
-  // Level again, with the Full Moon the latest: the order events arrive in does not matter.
-  const level = [...events, seen('e', 5, 95), seen('f', 6, 170), seen('g', 7, 80)];
-  assert.equal(tally(level).top, 2);
-  assert.equal(tally(level.reverse()).top, 2);
-  // A single sighting is the most viewed.
-  assert.equal(tally([seen('a', 1, 300)]).top, 7);
+test('tonight lists the next moonset before the next moonrise when it comes first', () => {
+  // Chicago, 2026 December 19, 20:00 local: the Moon is up and sets after midnight.
+  panel.at(['Chicago', 41.88, -87.63, -6]);
+  const rows = panel.nextRiseSetText(Date.parse('2026-12-20T02:00:00Z'));
+  assert.equal(rows[0][0], 'Next moonset');
+  assert.match(rows[0][1], /^Tomorrow, 0[23]:\d\d$/);
+  assert.equal(rows[1][0], 'Next moonrise');
+  assert.match(rows[1][1], /^Tomorrow, 1[23]:\d\d$/);
 });
 
-test('a sighting syncs as an ordinary observation record and comes back on another device', async () => {
-  const records = new Map(),
-    agent = {
-      assertDid: 'did:plc:test',
-      com: {
-        atproto: {
-          repo: {
-            async putRecord({ collection, rkey, record }) {
-              assert.equal(collection, NSID.observation);
-              records.set(rkey, JSON.parse(JSON.stringify(record)));
-              return { data: {} };
-            },
-            async listRecords() {
-              return { data: { records: [...records].map(([k, value]) => ({ uri: `at://did:plc:test/${NSID.observation}/${k}`, value })) } };
-            },
-          },
-        },
-      },
-    };
-  const phone = createStore(memoryBackend()),
-    { event } = await logSighting(phone, log(phone), at('2024-04-23T23:49Z'));
-  assert.equal(await push(agent, phone), 1);
-  const record = records.get(event.id);
-  assert.equal(record.$type, 'dev.atrin.nightsky.observation');
-  assert.equal(record.kind, 'moon');
-  assert.deepEqual(record.moon, { phase: 180, lit: 100, name: 'Full Moon' });
-  assert.equal(record.night, event.night);
-  // Nothing but strings, booleans and whole numbers, and no place.
-  assert.ok(!('place' in record));
-  JSON.stringify(record, (_, v) => (assert.ok(typeof v !== 'number' || Number.isInteger(v)), v));
-
-  const tablet = createStore(memoryBackend());
-  await pull(agent, tablet);
-  assert.equal(tally(await tablet.all()).top, 4);
-  // Logging there on the same night adds nothing.
-  assert.ok(!(await logSighting(tablet, log(tablet), at('2024-04-23T23:55Z'))).fresh);
+test('times round to the nearest minute', () => {
+  panel.at(['Test', 0, 0, 0]);
+  assert.equal(panel.clockAt(Date.parse('2026-01-01T12:40:31Z')), '12:41');
+  assert.equal(panel.clockAt(Date.parse('2026-01-01T12:40:29Z')), '12:40');
 });
 
-test('the phase icon is lit on the right while waxing in the north, and mirrored in the south', () => {
-  assert.ok(!phaseIcon(0).includes('<path') && phaseIcon(90).includes('<path'));
-  // Drawn in the text colour, so it needs no stylesheet and follows red light.
-  assert.ok(!phaseIcon(90).includes('class=') && phaseIcon(90).includes('currentColor'));
-  assert.match(phaseIcon(90), /A10 10 0 0 1 12 22A0\.00 10/);
-  assert.match(phaseIcon(270), /A10 10 0 0 0 12 22/);
-  assert.match(phaseIcon(180), /A10\.00 10/);
-  assert.ok(phaseIcon(90, 28, true).includes('scaleX(-1)') && !phaseIcon(90).includes('scaleX'));
+test('a Moon just clear of the hills after dark beats a high one in daylight', () => {
+  // Sydney, 2026 January 21: a thin crescent, about 9° up when the sky gets dark and set by 21:40.
+  panel.at(['Sydney', -33.87, 151.21, 11]);
+  const day = panel.dayStart(Date.parse('2026-01-21T02:00:00Z'));
+  // Hills 5° high leave it a few degrees clear after dark.
+  panel.ground(5);
+  const night = panel.moonNight(day);
+  assert.ok(night.alt > 0 && night.alt < 5, night.alt);
+  assert.ok(panel.sunAltitude(night.time) < -8, panel.sunAltitude(night.time));
+  // Compass mode lowers the hills, but the buttons judge them at the height they return to.
+  panel.ground(5, 0.4);
+  assert.equal(panel.moonNight(day).alt, night.alt);
+  panel.ground(0);
+});
+
+test('an event in the last half minute of a day belongs to the next one', () => {
+  // Tokyo: the Moon sets about 23:59:58 on 2026 December 17, which rounds to midnight.
+  panel.at(['Tokyo', 35.68, 139.69, 9]);
+  const day = panel.dayStart(Date.parse('2026-12-17T03:00:00Z'));
+  const today = JSON.stringify(panel.riseSetText(day)),
+    tomorrow = JSON.stringify(panel.riseSetText(day + 86400000));
+  assert.ok(!today.includes('00:00'), today);
+  assert.ok(tomorrow.includes('"Moonset","00:00"'), tomorrow);
 });

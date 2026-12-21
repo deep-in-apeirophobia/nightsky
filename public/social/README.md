@@ -8,7 +8,7 @@ A stargazing log kept on the device, and an optional atproto account that syncs 
 | --- | --- | --- |
 | `index.js` | Entry point. Everything a feature needs is exported from here. | no |
 | `store.js` | The event log: schema, cleaning, backends, queries. | no |
-| `moon.js` | Moon phase and position, in the sky and from a place. No imports, runs in Node. The chart imports it too. | no |
+| `moon.js` | Moon phase and position, in the sky and from a place. No imports, runs in Node. The chart has its own, finer Moon maths in `index.html`. | no |
 | `tid.js` | atproto TIDs, used as event ids and record keys. | no |
 | `config.js` | NSIDs, OAuth scopes, client metadata, `prefs`. | no |
 | `auth.js` | OAuth login, session restore, `getAgent()`. | only when signing in or signed in |
@@ -128,17 +128,17 @@ Moon helpers are exported from `index.js` too: `moonAt(time)` gives `{ angle, il
 
 ## The Moon
 
-The chart draws the Moon in Sky. Its inline code imports `moon.js` the first time Sky opens and places the Moon whenever the clock or the place changes, not per frame. When the Moon is tapped, or held in the pointing circle for a moment, the chart sends a DOM event:
+The chart draws the Moon in Sky and has a Moon calendar, both with their own maths in `index.html` (`moonAt`, `moonPhases`, `moonRiseSet`), which place it among the stars to about 0.1°. The modules here use `moon.js`, which runs in Node. The two name phases differently: the chart calls it a quarter only when the disc is close to half lit, while the log gives each of the eight phases an equal 45°. When the Moon is picked (by a tap, from Find or from the calendar), or held in the pointing circle for a moment, the chart sends a DOM event:
 
 ```js
 window.addEventListener('nightsky:moon', (e) => {
   e.detail.source   // 'tap' or 'aim'
-  e.detail.live     // the chart is within 20 minutes of now, so its Moon is the real one
-  e.detail.card()   // shows the Moon's readout and returns its empty <span id="moonSeen">
+  e.detail.live     // the chart is within 20 minutes of now and the Moon is above its hills, so it is the real one
+  e.detail.card()   // shows the Moon's readout and returns its <span id="moonSeen">
 });
 ```
 
-On a tap the readout is already showing. `moonlog.js` puts "I see it" in that span when `live` and nothing is logged tonight, and afterwards a line such as "Noted · Full Moon seen on 3 nights" with a "Moon log" link to Settings › Moon. Aiming offers once a night at most (`prefs` key `moon.offered`). `moon.seen` is set once there is a sighting, which is what lists the Moon page in Settings before the social features are turned on.
+On a tap the readout is already showing. If the chart's clock moves away from now while it shows, or back, the span is replaced and a new `tap` event sent. `moonlog.js` puts "I see it" in that span when `live` and nothing is logged tonight, and afterwards a line such as "Noted · Full Moon seen on 3 nights" with a "Moon log" link to Settings › Moon. Aiming offers once a night at most (`prefs` key `moon.offered`). `moon.seen` is set once there is a sighting, which is what lists the Moon page in Settings before the social features are turned on.
 
 ```js
 import { sightings, tally, seenTonight, logSighting, phaseIcon } from './moonlog.js';
