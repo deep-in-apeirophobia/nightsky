@@ -23,8 +23,10 @@ func handler() (http.Handler, error) {
 	}
 	// Minimal images have no system MIME table, and browsers want this type
 	// for an installable app.
-	if err := mime.AddExtensionType(".webmanifest", "application/manifest+json"); err != nil {
-		return nil, err
+	for ext, kind := range map[string]string{".webmanifest": "application/manifest+json", ".woff2": "font/woff2"} {
+		if err := mime.AddExtensionType(ext, kind); err != nil {
+			return nil, err
+		}
 	}
 	// Embedded files have no modification time, so revalidate by content.
 	etags := map[string]string{}
