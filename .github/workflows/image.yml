@@ -21,9 +21,12 @@ jobs:
       - run: go vet ./... && go test ./...
       - run: node --test test/*.test.mjs
       # Hosted runners come logged in to Docker Hub with a shared account that
-      # can be rejected; the base images are public.
-      - run: docker logout
-      - run: docker build .
+      # can be rejected; the base images are public. On main, publish builds the
+      # same image, so only pull requests build it here.
+      - if: github.event_name == 'pull_request'
+        run: |
+          docker logout
+          docker build .
   publish:
     needs: test
     if: github.event_name == 'push'
