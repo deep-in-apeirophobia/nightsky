@@ -1,0 +1,77 @@
+/* The sky itself and what lies directly on it. */
+#sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  outline-offset: -4px;
+}
+
+.free #sky {
+  cursor: grab;
+}
+
+/* Keyboard users reach this button first. It shows once it has the focus. */
+#skyList:focus {
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  z-index: 5;
+  background: var(--surface);
+}
+
+/* The last frame, fading out over the new one. */
+#ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Marks where the phone is pointing. */
+#reticle {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 8px #0006;
+}
+
+#reticle:after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  background: var(--gold);
+  border-radius: 50%;
+}
+
+/* The trail of the mark as it flies to the menu button. */
+#tail {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 170px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .touring #sky {
+    left: 50%;
+    width: 50%;
+  }
+  .touring #ghost {
+    display: none;
+  }
+  .touring #reticle {
+    left: 75%;
+  }
+}

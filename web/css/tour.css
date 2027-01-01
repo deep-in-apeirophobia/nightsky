@@ -1,0 +1,107 @@
+/* The tour's card: one stop at a time. */
+#tour {
+  margin: auto;
+  max-width: 520px;
+  text-align: left;
+}
+
+#tour h2 {
+  font:
+    italic 500 clamp(27px, 7.6vw, 38px)/1.08 Georgia,
+    'Times New Roman',
+    serif;
+  margin: 0 0 8px;
+}
+
+#tour p {
+  font-size: 15px;
+  line-height: 1.42;
+  margin-top: 6px;
+}
+
+#tour #steer {
+  color: var(--gold);
+  font-weight: 650;
+}
+
+#tour .check {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+#tour .spread {
+  flex-wrap: nowrap;
+}
+
+#tour .row:last-child {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+#tour .row:last-child .primary {
+  flex: 1;
+}
+
+#tour button {
+  border-radius: 28px;
+  background: var(--surface);
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+#tour button.primary {
+  background: var(--gold);
+}
+
+#tourEnd {
+  margin: -12px 0 -8px;
+}
+
+.touring #bearing,
+.touring #realign,
+.touring #where {
+  display: none;
+}
+
+.touring #foreground {
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--ink) 82%, transparent) 46px,
+    var(--ink) 60%
+  );
+}
+
+@media (max-height: 740px) {
+  #tour p {
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  #tour .check {
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  #tour p,
+  #tour .check {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  #tour h2 {
+    font-size: 24px;
+    margin-bottom: 4px;
+  }
+  #tour .row:last-child {
+    margin-top: 8px;
+  }
+  .touring #foreground {
+    left: 0;
+    width: 50%;
+    top: 60px;
+    overflow: auto;
+    pointer-events: auto;
+    padding-top: 8px;
+    background: var(--ink);
+  }
+}

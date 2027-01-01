@@ -1,0 +1,176 @@
+/* The bar along the top: the mark, the time and bearing, and the menu button. */
+#top {
+  position: absolute;
+  top: max(env(safe-area-inset-top), 3%, 16px);
+  left: var(--side);
+  right: var(--side);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.brand {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.21em;
+  gap: 11px;
+}
+
+.brand svg {
+  height: 34px;
+  width: 34px;
+  color: var(--gold);
+}
+
+.free .brand b {
+  display: none;
+}
+
+@media (max-height: 610px) {
+  #top {
+    top: max(8px, env(safe-area-inset-top));
+  }
+}
+
+@media (max-height: 360px) and (orientation: landscape) {
+  .brand b {
+    display: none;
+  }
+}
+
+#hud {
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.25;
+  text-shadow: 0 1px 8px #000c;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#clock {
+  position: relative;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 650;
+  text-shadow: inherit;
+  pointer-events: auto;
+}
+
+/* The text is small, the target isn't. */
+#clock:after {
+  content: '';
+  position: absolute;
+  inset: -12px -18px -22px -10px;
+}
+
+#clock[aria-expanded='true'],
+#clock.moved {
+  color: var(--gold);
+}
+
+#bearing {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+#corner {
+  position: relative;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+#hud,
+#switch,
+#corner,
+#mark,
+#launch,
+#placeBox {
+  transition:
+    opacity 0.5s,
+    transform 0.5s;
+}
+
+/* The comet moves this one frame by frame. */
+#mark {
+  transition: opacity 0.3s;
+}
+
+/* While the menu is open the mark is over there, spinning. */
+.docked #mark {
+  opacity: 0;
+  transition: none;
+}
+
+#menu {
+  position: relative;
+  pointer-events: auto;
+}
+
+#menu svg {
+  width: 25px;
+  height: 25px;
+}
+
+#menu .docked {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+  opacity: 0;
+}
+
+.docked #menu .docked {
+  opacity: 1;
+}
+
+.menuOpen #menu .bars {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+/* Leaves a challenge for the live sky. */
+#switch {
+  pointer-events: auto;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--gold);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--gold) 20%, transparent),
+    0 6px 28px #0007;
+}
+
+#switch svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* Looking, not tapping: the controls leave, and a tap brings them back. */
+.calm :is(#corner, #mark) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.calm #corner * {
+  pointer-events: none !important;
+}
+
+.calm #hud {
+  opacity: 0.6;
+  transform: translateX(-45px);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .touring #top {
+    right: auto;
+    gap: 20px;
+  }
+}

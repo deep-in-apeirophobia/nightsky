@@ -1,0 +1,228 @@
+/* The journal: a dot-grid field notebook written by hand, dark enough to keep night vision. */
+#panel.notebook {
+  min-height: min(760px, 88%);
+  --hand: Kalam, 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  --pen: Caveat, Kalam, 'Bradley Hand', cursive;
+  --page: color-mix(in srgb, var(--surface) 84%, #3a2f18);
+  --sketch: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--paper) 14%, transparent) 1.1px, transparent 1.7px) 11px
+      4px / 22px 22px,
+    var(--page);
+  background-attachment: local, scroll;
+  font-family: var(--hand);
+}
+
+#panel.notebook > .row:first-child {
+  position: sticky;
+  padding-top: 34px;
+  background: var(--page);
+}
+
+#panel.notebook > .row:first-child:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  height: 26px;
+  background:
+    radial-gradient(circle at 50% 70%, var(--ink) 0 4px, transparent 4.6px),
+    radial-gradient(
+      ellipse 4px 11px at 50% 34%,
+      transparent 2.4px,
+      color-mix(in srgb, var(--soft) 70%, transparent) 2.8px 3.8px,
+      transparent 4.2px
+    );
+  background-size: 26px 26px;
+  background-repeat: repeat-x;
+  background-position: center top;
+}
+
+.notebook h2 {
+  font: 700 38px/1 var(--pen);
+  letter-spacing: 0;
+  color: var(--gold);
+  rotate: -1.5deg;
+}
+
+.notebook .dividers {
+  display: flex;
+  gap: 5px;
+  padding: 0;
+  margin: 0 0 20px;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--paper) 18%, transparent);
+  border-radius: 0;
+  background: none;
+}
+
+.notebook .dividers button {
+  --tab: var(--gold);
+  flex: 1;
+  min-height: 40px;
+  padding: 4px 2px 0;
+  font: 700 19px/1 var(--pen);
+  color: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--tab) 32%, transparent);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: color-mix(in srgb, var(--tab) 9%, transparent);
+}
+
+.notebook .dividers button:nth-child(2) {
+  --tab: var(--cyan);
+}
+
+.notebook .dividers button:nth-child(3) {
+  --tab: var(--violet);
+}
+
+.notebook .dividers button:nth-child(4) {
+  --tab: var(--green);
+}
+
+.notebook .dividers [aria-selected='true'] {
+  color: var(--tab);
+  background: color-mix(in srgb, var(--tab) 24%, var(--page));
+  border-color: var(--tab);
+}
+
+#panel.notebook p,
+.notebook label,
+.notebook legend {
+  font-size: 17px;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--paper) 88%, var(--soft));
+}
+
+#panel.notebook .notice p,
+#panel.notebook #statisticsNote,
+#panel.notebook #savedNote {
+  font-size: 15px;
+}
+
+.notebook summary,
+.notebook h3 {
+  font: 700 26px/1.15 var(--pen);
+}
+
+.notebook summary {
+  padding: 10px 0;
+}
+
+.notebook summary::marker {
+  color: color-mix(in srgb, var(--paper) 35%, transparent);
+  font-size: 0.6em;
+}
+
+.notebook summary span {
+  display: inline-block;
+  width: 1em;
+  color: var(--gold);
+}
+
+.notebook h3 {
+  color: var(--gold);
+  margin: 28px 0 8px;
+}
+
+.notebook details {
+  border-bottom: 1.5px dashed var(--edge);
+}
+
+.notebook .notice,
+.notebook fieldset {
+  border: 1.5px solid color-mix(in srgb, var(--paper) 22%, transparent);
+  border-radius: var(--sketch);
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+.notebook fieldset {
+  border-style: dashed;
+}
+
+.notebook .notice b {
+  font: 700 23px/1.2 var(--pen);
+  color: var(--gold);
+}
+
+.notebook section button:not(.square) {
+  font-family: var(--hand);
+  font-size: 17px;
+  font-weight: 400;
+  border: 1.5px solid color-mix(in srgb, var(--paper) 30%, transparent);
+  border-radius: var(--sketch);
+  background: none;
+}
+
+.notebook section button.primary {
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.notebook .entry svg {
+  vertical-align: -4px;
+  margin-right: 8px;
+}
+
+.notebook textarea {
+  min-height: 211px;
+  padding: 0 4px;
+  font: 19px/30px var(--hand);
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(
+    transparent 0 29px,
+    color-mix(in srgb, var(--paper) 22%, transparent) 29px 30px
+  );
+  background-attachment: local;
+}
+
+.notebook textarea:focus-visible {
+  outline: 1px dashed var(--gold);
+}
+
+.notebook .tally {
+  margin-bottom: 0;
+}
+
+#panel.notebook .tally b {
+  font: 700 26px/1.2 var(--pen);
+  color: var(--gold);
+}
+
+.notebook progress {
+  appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
+  margin: 6px 0 18px;
+}
+
+.notebook progress::-webkit-progress-bar {
+  background: none;
+}
+
+.notebook progress::-webkit-progress-value {
+  border-radius: 8px;
+  background: var(--gold);
+}
+
+.notebook progress::-moz-progress-bar {
+  border-radius: 8px;
+  background: var(--gold);
+}
+
+.notebook .figure {
+  rotate: -1.2deg;
+  box-shadow: 0 8px 22px #0007;
+}
+
+.notebook .tick {
+  display: flex;
+  align-items: center;
+}

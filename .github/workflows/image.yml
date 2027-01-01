@@ -18,7 +18,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: go vet ./... && go test ./...
+      # The server embeds dist/, so build it before anything that compiles.
+      - run: go generate && go vet ./... && go test ./...
       - run: node --test test/*.test.mjs
       # Hosted runners come logged in to Docker Hub with a shared account that
       # can be rejected; the base images are public. On main, publish builds the

@@ -1,0 +1,63 @@
+/* Small star charts in the lessons and on the guide page (js/features/figure.js). */
+.figure {
+  width: 100%;
+  height: auto;
+  margin: 4px 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--ink);
+}
+
+.figure path {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1.2;
+  opacity: 0.75;
+  stroke-dasharray: 1;
+}
+
+.figure .go {
+  stroke: var(--gold);
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.figure .no {
+  stroke-dasharray: 0.02;
+  opacity: 0.6;
+}
+
+.figure circle {
+  fill: var(--paper);
+}
+
+.figure .fist {
+  fill: none;
+  stroke: var(--gold);
+  stroke-dasharray: 3 4;
+}
+
+.figure .warm {
+  fill: #ffab6b;
+}
+
+.red .figure .warm {
+  fill: var(--paper);
+}
+
+.figure text {
+  fill: var(--soft);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.figure .gold {
+  fill: var(--gold);
+  font-weight: 650;
+}
+
+.figure .big {
+  fill: var(--paper);
+  font-weight: 650;
+  font-size: 13px;
+}

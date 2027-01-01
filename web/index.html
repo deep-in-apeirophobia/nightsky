@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+    <!-- The build writes its version here. The service worker checks for it (sw.js). -->
+    <meta name="nightsky-app" content="{{version}}">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Nightsky">
+    <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+
+    <title>Nightsky: live star map and beginner’s guide to the night sky</title>
+    <meta name="description" content="Point your phone at the sky and learn to find the Big Dipper, Polaris, Orion and Sirius from where you are. A free live star map, guided tour and 13 short challenges. Works offline, no account.">
+    <link rel="canonical" href="https://nightsky.atrin.dev/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Nightsky">
+    <meta property="og:title" content="Nightsky: learn the night sky by eye">
+    <meta property="og:description" content="Point your phone at the sky and find the stars that are up where you are. Free, offline, no account.">
+    <meta property="og:url" content="https://nightsky.atrin.dev/">
+    <meta property="og:image" content="https://nightsky.atrin.dev/social.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A star map showing the line from Orion’s Belt to Sirius">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Nightsky",
+        "url": "https://nightsky.atrin.dev/",
+        "description": "A live star map, guided tour and beginner’s guide to the night sky that works offline.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "image": "https://nightsky.atrin.dev/social.jpg",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
+    <!-- The build writes the stylesheet and script below into the page (cmd/build). -->
+    <link rel="stylesheet" href="css/main.css">
+  </head>
+  <body>
+    <noscript>
+      <style>
+        main { display: none }
+        body { padding: 24px; color: #fffaf1; overflow: auto }
+        a { color: #ffce77 }
+      </style>
+      <h1>Nightsky</h1>
+      <p>
+        Nightsky is a live star map and beginner’s guide to the night sky. It needs JavaScript to run.
+        The <a href="./guide/">guide to finding stars</a> works without it.
+      </p>
+    </noscript>
+    <!-- Something to measure, for a frame that sizes itself to the page. -->
+    <div id="sizer"></div>
+
+    <main>
+      <button id="skyList">Choose sky targets from a list</button>
+      <div class="sr" id="announce" role="status"></div>
+      <canvas id="sky" tabindex="0" aria-label="Night sky"></canvas>
+      <div id="veil" hidden></div>
+
+      <div id="top">
+        <div class="brand row">
+          <svg id="mark" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+            <circle cx="20" cy="20" r="14" stroke-width="1.3"/>
+            <path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/>
+            <path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/>
+            <circle cx="20" cy="20" r="2" fill="var(--ink)"/>
+          </svg>
+          <b>Nightsky</b>
+          <div id="hud" hidden>
+            <button id="clock" aria-expanded="false" aria-controls="timeline"></button>
+            <div id="bearing"></div>
+          </div>
+        </div>
+        <div class="row" id="corner">
+          <button id="switch" aria-label="Open the live sky" title="Open the live sky"><svg data-icon="compass"></svg></button>
+          <button id="menu" class="glass" aria-label="Open menu" aria-expanded="false" aria-controls="sheet">
+            <svg class="bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M4 8.5h16M4 15.5h16"/>
+            </svg>
+            <svg class="docked" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+              <circle cx="20" cy="20" r="14" stroke-width="1.3"/>
+              <path d="M20 0L23 16 40 20 23 23 20 40 17 23 0 20 17 16Z" stroke="none" fill="currentColor"/>
+              <path d="M9 9L31 31M31 9L9 31" stroke-width="1.5"/>
+              <circle cx="20" cy="20" r="2" fill="var(--ink)"/>
+            </svg>
+          </button>
+          <div id="rail" inert>
+            <button id="find" class="glass" aria-label="Find a star" title="Find a star"><svg data-icon="search"></svg></button>
+            <button id="measure" class="glass" aria-pressed="false" aria-label="Measure the angle between two stars" title="Measure"><svg data-icon="ruler"></svg></button>
+            <button id="layers" class="glass" aria-label="Map layers" title="Map layers"><svg data-icon="layers"></svg></button>
+            <button id="moonTool" class="glass" aria-label="Moon phases and calendar" title="Moon"><svg data-icon="moon"></svg></button>
+          </div>
+        </div>
+        <div id="sheet" class="glass" inert>
+          <!-- The place selector moves here once a place is chosen (js/sky/place.js). -->
+          <div id="site" hidden><small id="coords"></small></div>
+          <nav id="dock">
+            <button id="tonight"><svg data-icon="route"></svg>Tour</button>
+            <button id="game"><svg data-icon="stars"></svg>Challenges</button>
+            <button id="explore"><svg data-icon="compass"></svg>Sky</button>
+            <button id="journal"><svg data-icon="book"></svg>Journal</button>
+          </nav>
+          <button id="realign" hidden></button>
+          <button id="pointMenu" hidden>Point at sky</button>
+          <div id="status"></div>
+          <div id="options">
+            <button id="install" aria-label="Install and offline status" title="Install and offline status"><svg data-icon="download"></svg></button>
+            <button id="sound" aria-pressed="false" aria-label="Sound" title="Sound"><svg data-icon="mute"></svg></button>
+            <button id="expand" aria-label="Full screen" title="Full screen"><svg data-icon="expand"></svg></button>
+          </div>
+        </div>
+      </div>
+      <canvas id="tail" aria-hidden="true"></canvas>
+      <div id="reticle" hidden></div>
+
+      <div id="foreground">
+        <div id="mission" aria-live="polite"></div>
+        <div id="where" hidden>
+          <div id="placeBox">
+            <span><svg data-icon="pin"></svg><select id="placeSelect" aria-label="Location"></select><svg data-icon="down"></svg></span>
+            <button id="locate" aria-label="Use my current location" title="Use my current location"><svg data-icon="locate"></svg></button>
+          </div>
+        </div>
+        <div id="tour" hidden></div>
+        <div id="launch">
+          <button id="aim"></button>
+          <button id="hint"><svg data-icon="hint"></svg>Hint</button>
+        </div>
+      </div>
+
+      <div id="timeline" class="glass" hidden>
+        <div class="row spread">
+          <div id="tlWhen" aria-live="polite"><b></b><small></small></div>
+          <button id="now" aria-pressed="false">Now</button>
+        </div>
+        <div id="tape" role="slider" tabindex="0" aria-label="Time" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0"><canvas></canvas><i id="knob"></i></div>
+      </div>
+
+      <div id="readout" class="glass" role="status" hidden></div>
+      <div id="shade" hidden></div>
+      <div id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden></div>
+
+      <!-- Shown in the journal, under More. -->
+      <div id="notes" hidden>
+        <details>
+          <summary>Before you head outside</summary>
+          <p><b>Pick your spot in daylight.</b> Find a safe, open view away from traffic and direct lights. A bright Moon washes out faint objects. Bring a reliable compass and map. These exercises give rough directions and should never be your only way home.</p>
+          <p><b>Give your eyes 20–30 minutes.</b> Put the screen away and avoid white light. If you need the guide, dim the display and switch to red light. Shield your eyes from nearby lamps.</p>
+          <p><b>Start big.</b> Face the direction along the bottom of the map. Find a triangle, curve or row of bright stars, match the gaps, then check the fainter neighbors. Patterns can be tilted or upside down. They change orientation as Earth turns.</p>
+          <p><b>Use your hand.</b> At arm’s length a closed fist covers about 10°, three middle fingers about 5° and a little finger about 1°. These are personal estimates. Stack alternating fists from a level horizon to measure height.</p>
+          <p><b>Look a little to one side.</b> For a faint patch, relax your gaze just beside it and try again. This is called averted vision. Compare the same spot several times before deciding what you saw.</p>
+        </details>
+        <details>
+          <summary>How the sky map works &amp; sources</summary>
+          <p>The game uses magnified practice views and an illustrated horizon. In Sky, the landscape is decorative. Use the altitude readout for the true geometric horizon.</p>
+          <p>Drag horizontally to turn and vertically to look up or down. Pinch or scroll to zoom. Tap any plotted star to read its altitude above a flat horizon and its azimuth clockwise from true north. A smaller magnitude means a brighter star. At the zenith, direction is undefined.</p>
+          <p>In Sky, pick your place, or tap the arrow beside it to use where you are. Once it’s set, you’ll find it in the menu. Tap the time at the top to change it. The controls fade while your phone moves or the screen sits untouched, and a tap brings them back. The timeline moves by minutes and hours near its middle and by whole days farther out, up to 45 days either way. Let go and the sky moves to the new time, which becomes the middle. The clock uses a fixed UTC offset, including across daylight saving changes. Lessons use example skies.</p>
+          <p>This is a teaching chart. It plots an approximate geometric sky even in daylight. It shows the Moon but omits the Sun, planets, refraction, precession, proper motion and local obstructions. Star sizes and colors are exaggerated. The mountain horizon and light haze are illustrative. Visibility settings are simplified magnitude cutoffs. The identification scenes are simulations.</p>
+          <p>Star data from David Nash, <a href="https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md">HYG 4.1</a>. The filtered, rounded catalog through magnitude 6.2 is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Coordinates use <a href="https://aa.usno.navy.mil/faq/alt_az">US Naval Observatory horizon geometry</a>.</p>
+          <p>Further reading from <a href="https://science.nasa.gov/solar-system/how-to-find-good-places-to-stargaze/">NASA on observing</a>, <a href="https://www.lpi.usra.edu/education/skytellers/polaris/">LPI on finding Polaris</a>, <a href="https://teara.govt.nz/en/diagram/7486/navigating-by-the-southern-cross">Te Ara on the Southern Cross</a> and <a href="https://skyandtelescope.org/astronomy-resources/why-do-stars-twinkle/">Sky &amp; Telescope on twinkling</a>.</p>
+        </details>
+      </div>
+    </main>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

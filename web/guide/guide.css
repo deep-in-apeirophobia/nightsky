@@ -1,0 +1,80 @@
+/* The guide, a plain page that works without scripts. */
+@import '../css/figure.css';
+
+:root {
+  color-scheme: dark;
+  --gold: #ffce77;
+  --paper: #fffaf1;
+  --soft: #cbd6e5;
+  --edge: #ffffff24;
+  --ink: #050914;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: linear-gradient(#050914, #102040 70vh, #050914 160vh) #050914;
+  color: var(--paper);
+  font:
+    17px/1.6 'Liberation Sans',
+    Arimo,
+    Arial,
+    Helvetica,
+    sans-serif;
+}
+main {
+  max-width: 660px;
+  margin: auto;
+  padding: 40px 22px 64px;
+}
+h1,
+h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(36px, 9vw, 54px);
+  margin: 28px 0 16px;
+}
+h2 {
+  font-size: clamp(26px, 6vw, 34px);
+  margin: 52px 0 12px;
+}
+a {
+  color: var(--gold);
+}
+.home {
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  font-weight: 700;
+}
+.button {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 14px 26px;
+  border-radius: 32px;
+  background: var(--gold);
+  color: #050914;
+  font-weight: 700;
+  text-decoration: none;
+}
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+small {
+  color: var(--soft);
+}
+
+.figure {
+  display: block;
+  margin: 18px 0;
+  border-radius: 18px;
+}

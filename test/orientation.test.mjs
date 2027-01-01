@@ -1,23 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { isInside, landOutline, landOutside } from '../web/js/draw/hills.js';
+import { levelAxes, phoneAxes, turnAxes } from '../web/js/lib/orientation.js';
+import { azimuthOf } from '../web/js/lib/vectors.js';
+import { projectAngles } from '../web/js/sky/projection.js';
+import { takeReading } from '../web/js/sky/sensor.js';
+import { motion, view } from '../web/js/state.js';
 
-const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-const math = html.slice(html.indexOf('const D = Math.PI'), html.indexOf('const data ='));
-const axes = html.slice(html.indexOf('const dot3'), html.indexOf('function updateBearing'));
-const { phoneAxes, heading, project, levelAxes, turnAxes } = runInNewContext(
-  math +
-    axes +
-    `
-    let pose, W=390, cy=422, F=350;
-    ({phoneAxes, heading, levelAxes, turnAxes, project(camera, a, b) {
-      pose = camera;
-      return motionProjection(a,b);
-    }})
-  `,
-  {},
-);
+Object.assign(view, { w: 390, h: 844, cy: 422, focal: 350 });
+function project(pose, azimuth, altitude) {
+  view.pose = pose;
+  return projectAngles(azimuth, altitude);
+}
 function near(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-8, actual + ' should equal ' + expected);
 }
@@ -30,7 +24,7 @@ test('upright phone points north and tilts toward the zenith', () => {
     [90, 135, 270, 45],
   ]) {
     const pose = phoneAxes(alpha, beta, 0, 0);
-    near(heading(pose.forward), bearing);
+    near(azimuthOf(pose.forward), bearing);
     const [x, y] = project(pose, bearing, altitude);
     near(x, 195);
     near(y, 422);
@@ -86,8 +80,13 @@ test('the touch view matches a phone held level', () => {
 
 test('blending turns the short way and lands on the goal', () => {
   const a = levelAxes(350, 10);
-  near(heading(turnAxes(a, levelAxes(10, 10), 0.5).forward), 0);
-  for (const goal of [levelAxes(170, 80), phoneAxes(200, 60, 40, 90), phoneAxes(91, 10, -70, 0), phoneAxes(180, 90, 180, 0)]) {
+  near(azimuthOf(turnAxes(a, levelAxes(10, 10), 0.5).forward), 0);
+  for (const goal of [
+    levelAxes(170, 80),
+    phoneAxes(200, 60, 40, 90),
+    phoneAxes(91, 10, -70, 0),
+    phoneAxes(180, 90, 180, 0),
+  ]) {
     const end = turnAxes(a, goal, 1);
     for (const axis of ['forward', 'right', 'up']) end[axis].forEach((v, i) => near(v, goal[axis][i]));
     let pose = a;
@@ -97,59 +96,34 @@ test('blending turns the short way and lands on the goal', () => {
 });
 
 test('one compass reading followed by silence does not freeze the map', () => {
-  const reading = html.slice(html.indexOf('function orientationReading'), html.indexOf('function motionHelp'));
-  const sensor = runInNewContext(
-    math +
-      axes +
-      `
-      let latest = null, source = '', compassOffset = null, northCorrection = 0, now = 0;
-      let tracking = true, aligning = false, motionTimeout, alignmentTimer;
-      const performance = { now: () => now }, clearTimeout = () => {};
-      ${reading}
-      ({ send(time, type, alpha) {
-        now = time;
-        orientationReading({ type, alpha, beta: 100, gamma: 0, absolute: type.endsWith('absolute') });
-        return latest.alpha;
-      }})
-    `,
-    {},
-  );
-  near(sensor.send(0, 'deviceorientationabsolute', 10), 10);
-  near(sensor.send(16, 'deviceorientation', 200), 10);
-  near(sensor.send(900, 'deviceorientation', 230), 40);
-  near(sensor.send(916, 'deviceorientationabsolute', 42), 42);
+  const send = (now, type, alpha) => {
+    takeReading({ type, alpha, beta: 100, gamma: 0, absolute: type.endsWith('absolute') }, now);
+    return motion.latest.alpha;
+  };
+  near(send(0, 'deviceorientationabsolute', 10), 10);
+  near(send(16, 'deviceorientation', 200), 10);
+  near(send(900, 'deviceorientation', 230), 40);
+  near(send(916, 'deviceorientationabsolute', 42), 42);
 });
 
 test('land stays below the horizon when the phone is nearly level', () => {
-  const land = html.slice(html.indexOf('function landOutline'), html.indexOf('function paintEarth'));
-  const wrongSide = runInNewContext(
-    math +
-      axes +
-      `
-      const W = 390, H = 844, cy = 422, F = 300;
-      let pose;
-      // A wavy ridge between 1 and 3 degrees high.
-      const hillHeight = (n, a) => 2 + sin(a * D * 9);
-      ${land}
-      ((azimuth, altitude) => {
-        pose = levelAxes(azimuth, altitude);
-        const line = landOutline(0, 0.5), outside = landOutside(line);
-        let wrong = 0;
-        for (const [up, ground] of [[12, false], [6, false], [-3, true], [-12, true]])
-          for (const turn of [-25, 0, 25]) {
-            const [x, y] = projectVector(horizonVector(azimuth + turn, up));
-            let inside = false;
-            for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
-              const [a, b] = line[i], [c, d] = line[j];
-              if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) inside = !inside;
-            }
-            if ((inside !== outside) !== ground) wrong++;
-          }
-        return wrong;
-      })
-    `,
-    {},
-  );
-  for (let altitude = -5; altitude <= 5; altitude += 0.1)
-    for (const azimuth of [0, 47.3, 181, 300.2]) assert.equal(wrongSide(azimuth, altitude), 0, `${azimuth} ${altitude}`);
+  // The nearest hills, as low as compass mode makes them.
+  view.relief = 0.4;
+  const spots = [
+    { altitude: 12, isLand: false },
+    { altitude: 6, isLand: false },
+    { altitude: -3, isLand: true },
+    { altitude: -12, isLand: true },
+  ];
+  for (let pitch = -5; pitch <= 5; pitch += 0.1)
+    for (const azimuth of [0, 47.3, 181, 300.2]) {
+      view.pose = levelAxes(azimuth, pitch);
+      const outline = landOutline(3, 0.5),
+        outside = landOutside(outline);
+      for (const { altitude, isLand } of spots)
+        for (const turn of [-25, 0, 25]) {
+          const inside = isInside(outline, ...projectAngles(azimuth + turn, altitude));
+          assert.equal(inside !== outside, isLand, `${azimuth + turn}° ${altitude}°, looking at ${pitch}°`);
+        }
+    }
 });

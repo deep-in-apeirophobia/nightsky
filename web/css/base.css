@@ -1,0 +1,248 @@
+* {
+  box-sizing: border-box;
+}
+
+/* The app fills the screen, and only the sky and its panels move. */
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #050914;
+  font: 14px/1.5 var(--font-sans);
+}
+
+#sizer {
+  height: 800px;
+}
+
+main {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 16px;
+  line-height: 1.45;
+  color-scheme: dark;
+  accent-color: var(--gold);
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+h3 {
+  margin: 22px 0 10px;
+}
+
+svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+.row,
+#top,
+#status,
+#readout,
+#meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.row {
+  flex-wrap: wrap;
+}
+
+.spread,
+#top,
+#readout {
+  justify-content: space-between;
+}
+
+.full {
+  width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.28;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  touch-action: manipulation;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.primary {
+  background: var(--gold);
+  color: var(--ink);
+  border: 0;
+  font-weight: 750;
+}
+
+.primary:hover {
+  filter: brightness(1.09);
+}
+
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+#sky:focus-visible {
+  outline: 2px solid var(--gold);
+}
+
+@media (hover: hover) {
+  button:hover,
+  summary:hover {
+    background: #ffffff19;
+  }
+}
+
+/* A round button for one icon. */
+#menu,
+.square,
+#dismiss {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+/* Clear glass: the sky stays visible through it, softened, with light caught along the rim. */
+.glass {
+  background:
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--shine) 17%, transparent),
+      color-mix(in srgb, var(--shine) 3%, transparent) 42%,
+      color-mix(in srgb, var(--shine) 9%, transparent)
+    ),
+    color-mix(in srgb, var(--surface) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--shine) 15%, transparent);
+  backdrop-filter: blur(9px) saturate(1.7) brightness(1.1);
+  box-shadow:
+    inset 0 1px 1px color-mix(in srgb, var(--shine) 34%, transparent),
+    inset 1px 0 1px color-mix(in srgb, var(--shine) 12%, transparent),
+    inset 0 -1px 1px color-mix(in srgb, var(--shine) 16%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--shine) 6%, transparent),
+    0 8px 30px #0006;
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+@media (max-height: 610px) {
+  .eyebrow {
+    font-size: 10px;
+  }
+}
+
+/* Read out by screen readers, but not shown. */
+.sr,
+#skyList:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+summary span,
+[aria-pressed='true'],
+.saved {
+  color: var(--gold);
+}
+
+label {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+
+select,
+textarea,
+input:not([type='checkbox']) {
+  width: 100%;
+  min-height: 46px;
+  display: block;
+  font-size: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 8px;
+  background: var(--ink);
+  margin-top: 5px;
+}
+
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 6px 12px 6px 0;
+  vertical-align: middle;
+}
+
+textarea {
+  min-height: 94px;
+}
+
+progress {
+  width: 100%;
+  height: 10px;
+  margin: 15px auto;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
