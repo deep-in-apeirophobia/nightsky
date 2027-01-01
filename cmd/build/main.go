@@ -102,7 +102,10 @@ func inline(page string, html []byte) ([]byte, error) {
 		})
 	}
 	replace(stylesheet, "<style>", "</style>")
-	replace(script, `<script type="module">`, "</script>")
+	// A plain script at the end of the page, not a module: browsers hold modules
+	// back, so visitors would first see the page unfinished. Modules are strict by
+	// nature, and a plain script has to ask for it.
+	replace(script, `<script>"use strict";`, "</script>")
 	return html, failed
 }
 
@@ -112,7 +115,7 @@ func bundle(entry, pageDir string) (string, error) {
 	result := api.Build(api.BuildOptions{
 		EntryPoints:       []string{entry},
 		Bundle:            true,
-		Format:            api.FormatESModule,
+		Format:            api.FormatIIFE,
 		Charset:           api.CharsetUTF8,
 		MinifySyntax:      true,
 		MinifyWhitespace:  true,

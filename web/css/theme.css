@@ -30,9 +30,17 @@ main {
   --violet: #c695ff;
   --red: #ff6058;
   --green: #63efa4;
+  /* The dot in the middle of the logo, the one thing that follows the device's light or dark mode. */
+  --mark-center: #fcfcfc;
   /* Space kept clear at the sides and foot of the screen. */
   --side: max(22px, env(safe-area-inset-left), env(safe-area-inset-right), 4%);
   --foot: max(26px, env(safe-area-inset-bottom), 4%);
+}
+
+@media (prefers-color-scheme: dark) {
+  main {
+    --mark-center: #0a0a0a;
+  }
 }
 
 /* Red light, which spares eyes that have adapted to the dark. */

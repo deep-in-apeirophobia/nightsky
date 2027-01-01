@@ -193,13 +193,18 @@ function paintWater({ g, random, w, h, lake, extent }) {
     [1, '#050914'],
   ]);
   g.fillRect(0, lake, w, h - lake);
-  // Reflect thin, irregular slices of the mountains in the lake.
-  const { scale } = view;
+  // Reflect thin, irregular slices of the mountains in the lake. They come from a copy: drawing a canvas
+  // onto itself makes the browser duplicate all of it for every slice, which took a second in total.
+  const { scale } = view,
+    mountains = layer();
+  mountains.width = back.width;
+  mountains.height = Math.ceil(lake * scale);
+  mountains.getContext('2d').drawImage(back, 0, 0);
   g.save();
   for (let y = 0; y < min(h - lake, extent); y++) {
     g.globalAlpha = 0.82 * (1 - y / extent);
     const dx = (random() - 0.5) * (2 + y * 0.36);
-    g.drawImage(back, 0, (lake - y - 1) * scale, back.width, scale, dx, lake + y, w, 1.3);
+    g.drawImage(mountains, 0, (lake - y - 1) * scale, back.width, scale, dx, lake + y, w, 1.3);
     for (let j = 0; j < w / 15; j++) {
       const x = random() * w,
         glint = abs(x / w - 0.63) < random() * 0.14;

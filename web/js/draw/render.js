@@ -55,14 +55,19 @@ export function measureDeck() {
 
 export function resize() {
   endGesture();
-  view.w = canvas.clientWidth;
-  view.h = canvas.clientHeight;
-  if (!view.w || !view.h) return;
-  view.scale = min(2, window.devicePixelRatio || 1);
-  canvas.width = view.w * view.scale;
-  canvas.height = view.h * view.scale;
-  ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
-  repaint();
+  const { clientWidth: w, clientHeight: h } = canvas,
+    scale = min(2, window.devicePixelRatio || 1),
+    isNew = w !== view.w || h !== view.h || scale !== view.scale;
+  Object.assign(view, { w, h, scale });
+  if (!w || !h) return;
+  // This also runs when only the controls have changed. Painting the scenery again is slow, so that
+  // waits for a new size.
+  if (isNew) {
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    repaint();
+  }
   measureDeck();
   settleLayout();
   render();

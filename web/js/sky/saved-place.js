@@ -6,7 +6,8 @@ import { recall, remember } from '../lib/storage.js';
 // Kept as a plain list, the form earlier versions of the app saved.
 export function savedPlace() {
   const saved = recall('place', null);
-  if (!saved) return null;
+  // Storage can hold anything, and this is read before the app starts.
+  if (!Array.isArray(saved)) return null;
   const [name, lat, lon, zone] = saved,
     isKnown = name === 'My location' || cityNamed(name);
   return { name: isKnown ? name : 'Custom', lat, lon, zone };
