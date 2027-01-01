@@ -1,0 +1,80 @@
+/* The strip near the top that names the chosen star, or leads the way to it. */
+#readout {
+  position: absolute;
+  top: calc(max(env(safe-area-inset-top), 3%, 16px) + 56px);
+  width: max-content;
+  max-width: 92%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 8px 8px 16px;
+  font-size: 14px;
+  border-radius: 20px;
+}
+
+#readout small {
+  display: block;
+  color: var(--soft);
+  letter-spacing: normal;
+  font-size: 14px;
+  text-transform: none;
+  font-weight: 450;
+  margin-top: 4px;
+}
+
+#readMore {
+  display: contents;
+}
+
+.free #readout {
+  padding: 5px 6px 5px 16px;
+  border-radius: 26px;
+  left: var(--side);
+  transform: none;
+  max-width: calc(100% - 2 * var(--side));
+}
+
+.free #readout button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+}
+
+@media (min-width: 650px) {
+  .free #readout {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(560px, calc(100% - 2 * var(--side) - 140px));
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  #readout {
+    top: 8px;
+    max-width: 49%;
+    left: 55%;
+  }
+  .free #readout {
+    max-width: 44%;
+  }
+}
+
+/* While the phone leads, only the directions stay. */
+.calm.tracking:not(.guiding) #readout {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.calm.guiding #readout {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  text-shadow: 0 1px 10px #000;
+}
+
+.calm.guiding #readout :is(small, button) {
+  opacity: 0;
+  pointer-events: none;
+}

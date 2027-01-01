@@ -1,0 +1,77 @@
+/* Fonts and colours. Drawing code reads the colours from here too (js/draw/colors.js). */
+@font-face {
+  font-family: Kalam;
+  src: url(../fonts/kalam.woff2) format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Caveat;
+  src: url(../fonts/caveat.woff2) format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: 'Liberation Sans', Arimo, Arial, Helvetica, sans-serif;
+}
+
+main {
+  --ink: #050914;
+  --paper: #fffaf1;
+  --soft: #cbd6e5;
+  --surface: #111b2c;
+  --edge: #ffffff20;
+  --shine: #fff;
+  --wash: #ffffff0b;
+  --gold: #ffce77;
+  --blue: #314eac;
+  --cyan: #69caff;
+  --violet: #c695ff;
+  --red: #ff6058;
+  --green: #63efa4;
+  /* The dot in the middle of the logo, the one thing that follows the device's light or dark mode. */
+  --mark-center: #fcfcfc;
+  /* Space kept clear at the sides and foot of the screen. */
+  --side: max(22px, env(safe-area-inset-left), env(safe-area-inset-right), 4%);
+  --foot: max(26px, env(safe-area-inset-bottom), 4%);
+}
+
+@media (prefers-color-scheme: dark) {
+  main {
+    --mark-center: #0a0a0a;
+  }
+}
+
+/* Red light, which spares eyes that have adapted to the dark. */
+main.red {
+  --ink: #090000;
+  --paper: #ff7566;
+  --soft: #ee6455;
+  --surface: #190504;
+  --edge: #ff483035;
+  --shine: #ff4830;
+  --wash: #ff483012;
+  --gold: #ff5345;
+  --blue: #900000;
+  --cyan: #c31200;
+  --violet: #ff1100;
+  --green: #ff6a4d;
+}
+
+.red #sky,
+.red #ghost {
+  filter: grayscale(1) sepia(1) saturate(12) hue-rotate(320deg) brightness(0.66);
+}
+
+@media (max-height: 740px) {
+  main {
+    --foot: max(17px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  main {
+    --foot: max(10px, env(safe-area-inset-bottom));
+  }
+}

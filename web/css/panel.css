@@ -1,0 +1,150 @@
+/* The sheet every menu item opens, and the shade behind it. */
+#shade {
+  position: absolute;
+  inset: 0;
+  background: #0307168c;
+  backdrop-filter: blur(6px);
+  z-index: 3;
+}
+
+/* Lets the real sky's map stay sharp while matching it to a star. */
+#shade.clear {
+  background: none;
+  backdrop-filter: none;
+}
+
+#panel {
+  position: absolute;
+  bottom: 0;
+  width: min(100%, 560px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-height: calc(94% - env(safe-area-inset-top));
+  padding: 0 22px max(env(safe-area-inset-bottom), 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 3;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  color: var(--paper);
+  border: 1px solid var(--edge);
+  scroll-padding-top: 82px;
+}
+
+#panel > .row:first-child {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  padding: 16px 0;
+  flex-wrap: nowrap;
+  z-index: 1;
+}
+
+@media (min-width: 650px) and (min-height: 520px) {
+  #panel {
+    bottom: 50%;
+    transform: translate(-50%, 50%);
+    border-radius: 28px;
+    max-height: 88%;
+  }
+}
+
+@media (max-height: 610px) {
+  #panel {
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 355px) {
+  #panel .row:has(#lat) {
+    display: block;
+  }
+}
+
+/* A copy of the panel, sliding away. */
+.leaving {
+  pointer-events: none;
+}
+
+#panel p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--soft);
+  margin: 0 0 14px;
+}
+
+#panel b,
+#panel a {
+  color: var(--paper);
+}
+
+#panel .entry,
+details,
+.notice,
+fieldset {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.entry small,
+.entry span {
+  display: block;
+  font-weight: 450;
+  color: var(--soft);
+}
+
+.entry small {
+  margin-top: 4px;
+}
+
+details {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 6px;
+}
+
+summary {
+  padding: 12px 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.notice,
+fieldset {
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  min-width: 0;
+}
+
+fieldset {
+  margin-top: 20px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--ink);
+}
+
+.tabs button {
+  min-height: 40px;
+  padding: 6px;
+  font-size: 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--soft);
+}
+
+.tabs [aria-selected='true'] {
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+  color: var(--gold);
+}

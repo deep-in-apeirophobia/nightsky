@@ -1,0 +1,124 @@
+/* Catches taps outside the open menu. */
+#veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* The tools slide out of the menu button, one after another. */
+#rail {
+  position: absolute;
+  top: 0;
+  right: 54px;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#rail button,
+#options button {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+#rail button {
+  --i: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc((var(--i) + 1) * 54px)) scale(0.5);
+}
+
+#rail :nth-child(2) {
+  --i: 1;
+}
+
+#rail :nth-child(3) {
+  --i: 2;
+}
+
+#rail :nth-child(4) {
+  --i: 3;
+}
+
+.menuOpen.free:not(.touring) #rail button {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+
+.menuOpen.free #rail button:active {
+  transform: scale(0.94);
+}
+
+#rail [aria-pressed='true'] {
+  border-color: var(--gold);
+}
+
+/* Everything but the tools. */
+#sheet {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(330px, 100%);
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 30px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-14px) scale(0.86);
+  transform-origin: calc(100% - 23px) -20px;
+  max-height: calc(100vh - 110px);
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+}
+
+.menuOpen #sheet {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+
+.menuOpen.free #hud,
+.menuOpen #readout,
+.menuOpen #switch {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#sheet button,
+#sheet #placeBox {
+  background: color-mix(in srgb, var(--shine) 7%, transparent);
+  border-color: transparent;
+}
+
+#dock {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#dock button {
+  flex-direction: column;
+  min-height: 78px;
+  padding: 10px 4px;
+  font-size: 14px;
+  border-radius: 20px;
+}
+
+#status {
+  justify-content: center;
+  color: var(--soft);
+  font-size: 14px;
+}
+
+#options {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}

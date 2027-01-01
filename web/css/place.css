@@ -1,0 +1,117 @@
+/* Where the sky is seen from. The selector waits at the foot of the sky until a place is chosen,
+   then lives in the menu. */
+#where {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  text-shadow: none;
+}
+
+.free #where {
+  margin-bottom: 16px;
+}
+
+#placeBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+#placeBox span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+#placeBox span svg {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+}
+
+#placeBox span svg:first-child {
+  left: 10px;
+  color: var(--gold);
+}
+
+#placeBox span svg:last-child {
+  right: 4px;
+  color: var(--soft);
+}
+
+#placeSelect {
+  appearance: none;
+  width: auto;
+  max-width: 60vw;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 24px 0 33px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+#placeSelect option {
+  background: var(--surface);
+}
+
+/* Use the device's location. */
+#locate {
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border-color: transparent;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+#locate svg {
+  width: 18px;
+  height: 18px;
+}
+
+#locate.busy svg {
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+
+#site small {
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+  color: var(--soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#sheet #placeBox span {
+  flex: 1;
+}
+
+#sheet #placeSelect {
+  width: 100%;
+  max-width: none;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .free #where {
+    margin: 0;
+  }
+}

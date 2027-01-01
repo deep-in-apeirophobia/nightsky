@@ -1,5 +1,7 @@
-// Command nightsky serves the app's static files, built into the binary.
+// Command nightsky serves the app, built into the binary.
 package main
+
+//go:generate go run ./cmd/build
 
 import (
 	"crypto/sha256"
@@ -13,11 +15,13 @@ import (
 	"time"
 )
 
-//go:embed public
+// Made from web/ by `go generate`.
+//
+//go:embed dist
 var embedded embed.FS
 
 func handler() (http.Handler, error) {
-	files, err := fs.Sub(embedded, "public")
+	files, err := fs.Sub(embedded, "dist")
 	if err != nil {
 		return nil, err
 	}

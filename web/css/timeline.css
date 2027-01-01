@@ -1,0 +1,123 @@
+/* The slider that opens from the clock and moves the sky through time. */
+#timeline {
+  position: absolute;
+  bottom: var(--foot);
+  left: 50%;
+  width: min(440px, 100% - 2 * var(--side));
+  transform: translateX(-50%);
+  padding: 12px 14px 10px;
+  border-radius: 26px;
+}
+
+/* The timeline takes the foot of the screen while it's open. */
+.timing :is(#launch, #where) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.timing :is(#launch, #where) * {
+  pointer-events: none !important;
+}
+
+#timeline .row {
+  flex-wrap: nowrap;
+}
+
+#tlWhen {
+  min-width: 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+#tlWhen small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+#now {
+  min-height: 38px;
+  padding: 6px 16px;
+  border-radius: 20px;
+}
+
+#now[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+
+/* The slider itself. Ticks and dates are drawn on its canvas. */
+#tape {
+  position: relative;
+  height: 58px;
+  margin-top: 8px;
+  touch-action: none;
+  cursor: ew-resize;
+  border-radius: 12px;
+}
+
+#tape canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#knob {
+  position: absolute;
+  top: 20px;
+  bottom: 2px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--gold);
+  border-radius: 2px;
+  pointer-events: none;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+
+#knob:after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: -8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 3px solid var(--surface);
+}
+
+#tape:focus-visible {
+  outline: 2px solid var(--gold);
+}
+
+/* While the timeline moves, everything but the slider steps back so the sky shows through. */
+#top,
+#readout,
+#now,
+#timeline {
+  transition:
+    filter 0.35s,
+    opacity 0.35s,
+    border-color 0.35s,
+    box-shadow 0.35s,
+    backdrop-filter 0.35s;
+}
+
+.scrubbing :is(#top, #readout, #now) {
+  filter: blur(12px);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.scrubbing #timeline {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.scrubbing #tlWhen,
+.scrubbing #tape canvas {
+  filter: drop-shadow(0 1px 5px #000) drop-shadow(0 0 12px #000a);
+}

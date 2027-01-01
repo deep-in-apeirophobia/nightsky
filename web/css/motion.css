@@ -1,0 +1,122 @@
+/* Movement, for everyone who hasn't asked for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter > * {
+    animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .enter > :nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .enter > :nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .enter > :nth-child(n + 4) {
+    animation-delay: 0.21s;
+  }
+  #panel:not(.leaving) {
+    animation: sheet 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #shade {
+    animation: appear 0.35s;
+  }
+  #reticle,
+  #launch {
+    animation: appear 0.6s;
+  }
+  button {
+    transition:
+      background-color 0.25s,
+      color 0.25s,
+      transform 0.15s;
+  }
+  #meter i {
+    transition: background-color 0.4s;
+  }
+  #menu svg {
+    transition:
+      opacity 0.3s,
+      transform 0.3s;
+  }
+  #menu .docked {
+    transition: none;
+  }
+  .docked #menu .docked {
+    animation: spin 7s linear infinite;
+  }
+  #rail button {
+    transition:
+      opacity 0.18s,
+      transform 0.24s ease-in,
+      visibility 0s 0.24s;
+  }
+  .menuOpen.free #rail button {
+    transition:
+      opacity 0.25s calc(90ms + var(--i) * 65ms),
+      transform 0.5s calc(90ms + var(--i) * 65ms) cubic-bezier(0.2, 1.35, 0.4, 1),
+      visibility 0s;
+  }
+  #sheet {
+    transition:
+      opacity 0.2s,
+      transform 0.24s ease-in,
+      visibility 0s 0.24s;
+  }
+  .menuOpen #sheet {
+    transition:
+      opacity 0.25s 0.12s,
+      transform 0.5s 0.12s cubic-bezier(0.2, 1.2, 0.4, 1),
+      visibility 0s;
+  }
+  .free #aim {
+    animation: appear 0.4s;
+  }
+  .free #aim svg {
+    animation: shake 0.9s 0.5s ease-in-out;
+  }
+  .figure .shape,
+  .figure .go {
+    animation: trace 1.5s ease-in-out both;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: rotate(-14deg);
+  }
+  40%,
+  80% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes sheet {
+  from {
+    opacity: 0;
+    translate: 0 48px;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
